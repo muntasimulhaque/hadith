@@ -1,0 +1,293 @@
+# Hadith: working rules
+
+**The first task of every session, before reading this file: `git fetch`, then
+`git pull origin main`.** The owner works from more than one machine, and a
+session that has not pulled has not started.
+
+A free, offline hadith reader for Android, in English and Bangla. It carries
+Sahih al-Bukhari and Sahih Muslim, in Arabic and English, and nothing else
+stands between the reader and the text.
+
+Store title: `Hadith: The Prophet's Guidance`. App title and launcher name:
+`Hadith`. Package: `io.github.muntasimulhaque.hadith`, permanent.
+
+## Why this file is short
+
+The code is the source of truth. Every settled decision lives in the KDoc
+beside the thing it decided, tagged `owner decision`, so
+`git grep "owner decision"` is the record of why the app is the way it is:
+the rubric that carries the chapters and never an action, the five text
+sizes, the hadith's number at its foot, the bar that steps aside as the
+reader reads. The code that draws a decision and the test that measures it
+keep it honest, and a decision that moves is edited where it lives.
+
+Prose that restates the code is a second story that drifts. Once it
+disagrees with the code, an agent has two answers and no way to pick. So this
+file holds only what no file of code can say: the boundaries the owner keeps,
+the vocabulary, the traps the tests taught us, the procedure of a release,
+and a map thin enough to make navigation faster. It is not the final word. If
+a change you believe in contradicts a rule, do not drop it silently and do not
+build against the rule either: name the conflict, make the case, and let the
+owner decide. An overridden rule is edited here in the same change, never left
+as a dead letter.
+
+## Every session
+
+1. Pull first, as above. Never in the same block as a read of this file, which
+   races the copy you are about to update.
+2. Do the work, then ask one question: anything else? The build waits for the
+   owner's word, and no `versionCode` moves until the session is done.
+3. Session end: write down what the next session needs, in the place that
+   keeps it. A design decision goes in the KDoc beside the code, tagged
+   `owner decision, <version>`; a trap goes under Traps below; a change to the
+   release procedure goes under Release; the release notes stay current in
+   `RELEASES.md`; the map below is checked against `settings.gradle.kts`; and
+   the tree is clean. The README is not a diary: it carries no status section,
+   no version history, and no hand-off record, now or ever.
+
+## The law
+
+1. **Offline, period.** The app never opens a network connection: the manifest
+   declares no `INTERNET` permission, there is no network code, and there is
+   no WebView. The content arrives by build and by update, never by download.
+   A reader's first tap lands on the text.
+2. **Permissions: exactly `POST_NOTIFICATIONS` and `RECEIVE_BOOT_COMPLETED`,
+   and never `USE_EXACT_ALARM` or `SCHEDULE_EXACT_ALARM`.** Play accepts an
+   exact alarm for an alarm clock or a calendar only, and it rejected the
+   Quran app over `USE_EXACT_ALARM`. The daily hadith is an inexact nudge at
+   an hour the reader chooses, never an appointment: WorkManager holds it as
+   one periodic piece of work, re-anchored to the next chosen hour at every
+   start, after a boot, after an update, and when the clock or the zone
+   changes (owner decision, 0.1). The notification permission is asked at
+   the moment the reader turns the daily hadith on, and nowhere else; where
+   the app asks is decided beside the code that asks, tagged
+   `owner decision`. Library-merged permissions are documented, not fought.
+   A new permission needs the owner's sign-off written here first.
+3. **No ads, trackers, analytics, or accounts.** AndroidX (WorkManager among
+   it, for the daily hadith), Kotlin, Compose, Material 3, and DataStore
+   only, with kotlinx.serialization in `tools/` alone. The reader's saved
+   hadith, reading position, and settings never
+   leave the device: there is no backup, no export, and no import. A new
+   dependency is proposed here first.
+4. **The text is untouchable.** Not one byte of hadith text, chapter title, or
+   translation is edited by hand or by code in the app. Content changes only
+   through `tools/`, from Sunnah.com's own API for the Arabic and the
+   English, and from a publisher's files for a Bangla translation, and every
+   build records its source, the date it was read, the counts the source
+   reported, and the database's checksum in `content/manifest.json`. The
+   numbering is Sunnah.com's, verbatim, suffixes included. A Bangla
+   translation enters only by the publisher's written permission, committed
+   verbatim under `licenses/content/permissions/` with its request, as the
+   Quran app keeps the Al-Bayan permission.
+5. **The app must not crash.** No `!!`, no unchecked casts, no swallowed
+   exceptions. State survives rotation, backgrounding, and process death. A
+   crash is a stop-the-line event.
+6. **Nothing may feel like AI slop.** No placeholder copy, dead buttons, lorem
+   text, stock iconography, or generic Material defaults. Every string is a
+   real sentence, every color is chosen, every icon is drawn for this app.
+7. **Accessibility is a rule, not a feature.** TalkBack works end to end, the
+   reading honors the system font scale at its own five steps, and contrast
+   targets live in the theme and are measured by a test.
+8. **Two UI languages, two translations, parity.** English is the default and
+   the fallback, and the app follows the phone's language silently: no
+   language screen stands before the reading. English and Bangla ship
+   together, the strings in each module's `values-bn`; a reader who wants
+   another language chooses it in Settings. The content follows the same
+   rule: the English reader reads Bukhari and Muslim in English, and the
+   Bangla reader reads them in Bangla, from a complete translation used by
+   written permission, never from a copy whose rights are unknown. 1.0 ships
+   with both when the permission is in hand; if it is slow or refused, 1.0
+   ships Arabic and English first and the Bangla translation follows (owner
+   decision, 0.1). Until it arrives, the Bangla interface shows the English
+   translation under the Arabic by default, and the reader can turn it off in
+   Settings. One translation shows on the page at a time by default, the
+   reader's own; the other is a switch away; and when two Bangla translations
+   are licensed, both ship as choices (owner decision, 0.1). Arabic is data,
+   not a locale, so the Arabic stays right to left on every phone. The
+   frozen names (`app_name`, `first_paint_title`, `first_paint_subtitle`, the
+   store title) are never translated.
+9. **Reader first.** The app opens on the hadith the reader left. There is no
+   home screen, no dashboard, and no permanent tab bar; Browse, Search, and
+   Settings are sheets raised from a slim bar, and Saved lives inside Browse.
+10. **Simple to the bone, fast to the point of invisible, quiet.** No wizard,
+    no dialog before the text, no feature that asks a choice before the
+    reading. Search answers as the reader types. Nothing blocks the main
+    thread. No streaks, badges, social, or guilt. The speed is measured, not
+    promised: cold start under one second, a fling with 95 percent of its
+    frames inside 16.7 ms, a search answered within 100 ms of the last
+    keystroke, the first run prepared within five seconds, all on the owner's
+    emulator, and the numbers written into the release notes (owner
+    decision, 0.1).
+11. **No AI attribution anywhere.** No `Co-Authored-By` trailers, no "generated
+    with" footers, no name in contributors, commits, or code.
+12. **The owner's law.** The build waits for the owner's word, and one build
+    carries the whole session. `versionCode` by 1; `versionName` up one tenth
+    within the major line, 0.9 then 1.0 (never 0.10, never two digits).
+13. **No workflow may gate on a hosted emulator.** A hosted emulator is a
+    signal, never a stop: the release gates run on the JVM, and the store
+    capture runs on the owner's own emulator.
+
+## Style
+
+- **No em dashes**, anywhere. `NoEmDashTest` scans the repo and fails the
+  build.
+- **US English**, everywhere: color, gray, center, license, behavior.
+- **User-facing strings** live in the `strings.xml` of the module that draws
+  them, nowhere in Kotlin. **Colors** live in the theme, nowhere else. A
+  sentence two modules need is written in each of them, and `CopyParityTest`
+  holds every English string to its Bangla.
+- **Small pieces, plain names.** Split early, and a name that says the idea
+  beats a name that says the screen.
+- **A test's name is a sentence.** In a JVM suite it is a backticked sentence
+  or a camelCase identifier that reads as one, one form per file, and a
+  backticked name where the sentence needs a comma or a possessive. A device
+  test's name is always an identifier, because the Android runtime cannot
+  hold a space in a method name.
+- **A settled decision is dated by its version**, not by the session that
+  made it: `owner decision, 0.1` is a thing a later reader can find in
+  `git log`, and "this session" names nothing once the session has ended.
+  `DecisionTagTest` fails the build over a tag that names no version.
+- **Small edits** are `node -e` replacements, and a CRLF file needs `\r?\n`
+  in the pattern or the replace silently no-ops. Grep afterwards to confirm.
+- **Verify by exit code**, never by grepping piped output.
+
+## Map
+
+| Path | What is there |
+| --- | --- |
+| `core/` | pure JVM Kotlin, no `android.*`: the reference, the collections, the search normalization, the search query, the match finder, the read models |
+| `data/` | read-only access to the content database (copied from the assets on first run, its search index built on the phone), the saved list, the reading position, the preferences |
+| `ui/` | the theme (paper, night, and the rubric), the type, the hand-drawn glyphs, the shared shapes (the sheet, the text button, the icon button, the choice row, the scale row) |
+| `feature-reading/` | the reading and its bar, the first paint, the hadith rows and the chapter headings, the hadith card, the share text |
+| `feature-search/` | the search sheet, its field, its filter, and its result rows |
+| `feature-browse/` | Browse (the books, the chapters, the Saved door) and the Saved sheet |
+| `feature-settings/` | Settings, About, and Privacy |
+| `app/` | the shell: the activity, the view model that holds the one state and the open sheet, the screen that composes the features and hosts the sheets, the daily hadith's scheduler, worker, receiver, and notification, the frozen names |
+| `tools/` | the offline pipeline (`--args="help"` lists it): `fetch` reads Sunnah.com's API and `fetch --dev` the two public sets for the development database, `build` writes the database and the manifest, `checkdb` and `search` are the content gates, `icon` draws the mark, `graphic` draws the store's feature graphic |
+| `content/` | `hadith.db` (committed), `manifest.json`, `audit-report.md`, and, when a Bangla translation is licensed, `bangla-<id>.db` with its audit; `raw/` is local and gitignored and holds every API response and every publisher's file the databases were built from |
+| `licenses/` | the SIL Open Font License 1.1 the five faces ship under, and `content/permissions/` with every publisher's written permission and its request |
+| `play-store/` | the listing, the icon, the feature graphic, the screenshots |
+| `docs/` | the Pages site and the privacy policy Play links to |
+| `.github/workflows/` | `build.yml` (gates, then the signed bundle), `screenshots.yml` (dispatch-only capture signal; the store set is local) |
+
+## Where the rest lives
+
+| Thing | Home |
+| --- | --- |
+| Every release's notes, the current one first | `RELEASES.md` |
+| Store copy and the version line | `play-store/listing.md` |
+| The content's source, read date, reported counts, and checksum | `content/manifest.json` |
+| Every settled design decision and the road not taken | the KDoc tagged `owner decision` |
+| A decision since overridden, and the reasoning that led here | `git log` |
+
+## Glossary
+
+- **the reading**: the hadith by hadith reader, one book at a time, in the
+  book's own order. There is one reading and it has no mode name.
+- **the reference**: `bukhari:1`, `muslim:8a`: the collection, a colon, and the
+  hadith's number with its suffix. It is the app's only way to name a hadith,
+  and it is what a saved entry and the reading position store.
+- **the book**: one of the two collections, Sahih al-Bukhari or Sahih Muslim.
+  A book's inner divisions are **chapters**, the author's own headings (the
+  bāb), shown inline where they fall in the reading.
+- **the rubric**: the one color besides ink, the vermilion of the red ink the
+  manuscripts wrote their headings in. It carries structure (a chapter's
+  titles, a hadith's number, the chapter the reader stands in) and the text a
+  search found. It never colors an action: every act wears ink (owner
+  decision, 0.1).
+- **the grade**: a hadith's authenticity as Sunnah.com records it. Every
+  hadith shows it on the page, in muted type before its number, and the card
+  shows it again (owner decision, 0.1).
+- **the deck**: the daily hadith's deck. Every hadith of the two books short
+  enough to fit a notification, shuffled by a fixed seed and dealt by the day
+  number, reshuffled every pass, so nothing about it is stored and every
+  reader reads the same hadith on the same day.
+- **the offer**: the one sheet that offers the daily hadith, after the
+  reader has passed the 50th hadith of a book, once per install.
+- **a translation**: one language's text under the Arabic. English ships
+  from Sunnah.com; a Bangla translation ships from its publisher by written
+  permission, one database per publisher, aligned to Sunnah.com's numbering
+  by the Arabic the publisher prints, never by hand.
+- **the hadith card**: the sheet one hadith opens. The hadith is already on
+  the reading, so the card shows its reference and its acts: Copy, Share, and
+  Save.
+- **the text button**: `ui`'s one shape for a word that acts. A heading, a
+  name, or a label is bare type; anything that answers a touch is a rounded
+  shape.
+- **the first paint**: the paper page the reader sees on the first run while
+  the database is copied and its search index is built, once.
+- **the fixture**: the small database `tools` builds from the JSON under
+  `tools/src/test/resources` so the app can be built and tested before the
+  full content is fetched. The **development database** is its large sibling,
+  built by `tools build --dev` from the two public JSON sets for the owner's
+  machine. Neither is ever shipped: `checkdb` fails a release build over
+  either (owner decision, 0.1).
+
+## Traps
+
+- **Sunnah.com's numbering has suffixes, and they are the number.** Sahih
+  Muslim runs from 1 to 3033 with a, b, c, and more on a number that carries
+  several narrations; Sahih al-Bukhari has a few (`402b`, `690b`). The number
+  is stored and shown as a string, verbatim, and ordered by its position in
+  the book, never by the digits alone.
+- **The public hadith datasets are not the text.** `fawazahmed0/hadith-api`
+  renumbers Sahih Muslim from 1 to 7563 and leaves 203 of its English
+  narrations empty; the Hugging Face set tagged MIT lacks 311 numbers of
+  Sahih al-Bukhari. Neither is shipped, and neither is a source: the database
+  is built from Sunnah.com's API and from nothing else (owner decision, 0.1).
+- **The API's body is HTML.** Every `body` arrives in `<p>` elements; the
+  pipeline turns each element into a paragraph and keeps the text, the ﷺ
+  glyph included, exactly as it came.
+- **The search index is built on the phone, so its normalizer is the app's.**
+  The normalizer lives in `core`, and `tools` and the app both call the same
+  code; a second copy would drift and the index would stop matching.
+
+## Verify
+
+```bash
+./gradlew :core:test :tools:test :data:testDebugUnitTest :ui:testDebugUnitTest :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+./gradlew :tools:run --args="checkdb"        # the content gate build.yml runs
+./gradlew :tools:run --args="search"         # the searches build.yml runs
+./gradlew :tools:run --args="help"           # the content pipeline, every step
+```
+
+The speed gates are measured on the owner's emulator against the development
+database with `adb shell am start -W` and `adb shell dumpsys gfxinfo
+io.github.muntasimulhaque.hadith framestats`, and the numbers go into the
+release notes of the version that first meets them.
+
+## Release
+
+A release is three steps and no more.
+
+1. **Gates.** The `gates` job of `build.yml` is the release gate: the whole
+   JVM suite, `checkdb`, `search`, lint, and `assembleDebug`, run locally with
+   the commands in Verify. Nothing else gates a release.
+2. **Version and record.** `versionCode` by 1, `versionName` up one tenth
+   within the major line. Write the release notes in `RELEASES.md`, newest
+   first; the hand-off record follows the run, in the same section.
+3. **Push and hand over.** The push to `main` lets `build.yml` produce the
+   signed bundle. From the newest green run on `main`, download
+   `hadith-signed-aab` into `play-store/aab/` with its `.sha256`, and give the
+   store note in the hand-over message itself, as bare paragraphs under 500
+   characters. Signing is proved by `jarsigner`'s words and its certificate
+   SHA-256, never by exit code alone. This path holds while every database
+   the app carries is public. When a licensed Bangla database may not be
+   published, the owner's machine imports it, assembles the bundle with the
+   vault's keystore, and verifies it the same way; CI still gates the public
+   part, and the release notes say which path built the bundle (owner
+   decision, 0.1).
+
+When a visible surface changed, capture the store set on the owner's emulator
+with the screenshot class named in `HADITH-PLAN.md`, read the frames, and copy
+them to `play-store/frames/`. When no visible surface changed, the committed
+set stands.
+
+## This machine
+
+- Every Gradle call begins with
+  `export JAVA_HOME="/c/Program Files/Android/Android Studio/jbr"`. It is the
+  only JDK here. `local.properties` holds `sdk.dir` and is gitignored.
+- `gh` is authenticated. The upload keystore lives in the owner's vault
+  outside the repository, and `app/build.gradle.kts` probes for it; CI signs
+  from the repository's four secrets and never from the vault.

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browse_sheet_name">ব্রাউজ</string>
+    <string name="browse_hadith_count">%1$dটি হাদিস</string>
+    <string name="browse_section_saved">সংরক্ষিত</string>
+    <string name="browse_saved_count">%1$dটি সংরক্ষিত</string>
+    <string name="browse_filter_hint">কিতাব বা অধ্যায়</string>
+    <string name="browse_book_head">কিতাব %1$d. %2$s</string>
+    <string name="browse_empty_filter">কোনো অধ্যায় মেলেনি</string>
+    <string name="browse_empty_filter_body">ছোট কোনো শব্দ চেষ্টা করুন, বা ছাঁকনি মুছে সব অধ্যায় দেখুন।</string>
+    <string name="saved_sheet_name">সংরক্ষিত</string>
+    <string name="saved_empty_title">এখনও কিছু সংরক্ষিত হয়নি</string>
+    <string name="saved_empty_body">একটি হাদিস খুলে সংরক্ষণ চাপুন। আপনার সংরক্ষিত হাদিসগুলো এখানে থাকবে, নতুনটি আগে।</string>
+    <string name="saved_removed">সংরক্ষিত থেকে মুছে ফেলা হয়েছে</string>
+    <string name="action_remove">মুছুন</string>
+</resources>

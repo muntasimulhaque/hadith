@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_sheet_name">Search</string>
+    <string name="search_hint">Search the hadith</string>
+    <string name="search_clear">Clear the text</string>
+    <string name="search_empty_title">Search by word or reference</string>
+    <string name="search_empty_body">Write any word in Arabic or English. A reference such as Bukhari 1 or Muslim 8 goes straight to that hadith. Put words in &quot;quotation marks&quot; to find them together.</string>
+    <string name="search_searching">Searching…</string>
+    <string name="search_no_matches">Nothing found.</string>
+    <string name="search_no_match_hint">Try a shorter word, or a reference such as Muslim 8.</string>
+    <string name="search_failed">The search could not be finished.</string>
+    <string name="search_failed_body">The text is on the phone; the search could not read it. Try again.</string>
+    <string name="search_retry">Retry</string>
+    <string name="search_go_to">Go to</string>
+    <string name="search_filter_all">All</string>
+    <string name="collection_bukhari">Sahih al-Bukhari</string>
+    <string name="collection_muslim">Sahih Muslim</string>
+</resources>

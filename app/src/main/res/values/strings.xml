@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The frozen names are never translated (AGENTS.md, the law, 8). -->
+    <string name="app_name" translatable="false">Hadith</string>
+    <string name="first_paint_title" translatable="false">حديث</string>
+    <string name="first_paint_subtitle" translatable="false">The Prophet\'s Guidance</string>
+    <string name="first_paint_preparing">Preparing the hadith…</string>
+    <string name="daily_channel_name">Daily hadith</string>
+    <string name="daily_channel_description">One hadith each day, at the time you choose.</string>
+    <string name="daily_notification_title" translatable="false">%1$s %2$s</string>
+    <string name="permission_notifications_denied">Notifications are off, so the daily hadith cannot arrive.</string>
+    <string name="notification_settings_unavailable">This phone has no notification settings screen.</string>
+    <string name="collection_bukhari">Sahih al-Bukhari</string>
+    <string name="collection_muslim">Sahih Muslim</string>
+</resources>

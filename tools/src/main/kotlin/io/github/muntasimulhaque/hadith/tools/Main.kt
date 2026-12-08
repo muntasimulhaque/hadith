@@ -1,0 +1,41 @@
+package io.github.muntasimulhaque.hadith.tools
+
+import java.io.File
+import kotlin.system.exitProcess
+
+/**
+ * The pipeline, one command at a time. It always runs from the repository root
+ * and it says what it did and what failed; the exit code is the verdict.
+ */
+fun main(args: Array<String>) {
+    val root = File(System.getProperty("user.dir"))
+    val command = args.firstOrNull() ?: "help"
+    val rest = args.drop(1)
+    val exit = when (command) {
+        "fetch" -> if ("--dev" in rest) Fetch(root).dev() else Fetch(root).api()
+        "build" -> when {
+            "--fixture" in rest -> Build.run(root, Build.Mode.Fixture)
+            "--dev" in rest -> Build.run(root, Build.Mode.Dev)
+            else -> Build.run(root, Build.Mode.Api)
+        }
+        "checkdb" -> CheckDb(root, release = "--release" in rest).run()
+        "search" -> SearchCheck(root).run()
+        "icon" -> Icon(root).run(checkOnly = "--check" in rest)
+        "graphic" -> Graphic(root).run(checkOnly = "--check" in rest)
+        "help", "--help" -> {
+            println("usage: tools <fetch|build|checkdb|search|icon|graphic>")
+            println("       tools fetch [--dev]")
+            println("       tools build [--fixture|--dev]")
+            println("       tools checkdb [--release]")
+            println("       tools search")
+            println("       tools icon [--check]")
+            println("       tools graphic [--check]")
+            0
+        }
+        else -> {
+            println("unknown command: " + command)
+            2
+        }
+    }
+    exitProcess(exit)
+}

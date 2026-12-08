@@ -1,0 +1,35 @@
+# Android and Gradle
+local.properties
+.gradle/
+.kotlin/
+build/
+.externalNativeBuild/
+.cxx/
+
+# IntelliJ and Android Studio
+.idea/
+*.iml
+
+# Keystores and secrets
+*.jks
+*.keystore
+keystore.properties
+
+# The API responses and the publishers' files the databases were built from:
+# local provenance, never pushed
+content/raw/
+
+# The database itself is built, never committed: the release's comes from
+# Sunnah.com's API in CI, and a development or fixture build stays on the
+# machine that made it (owner decision, 0.1).
+content/hadith.db
+content/manifest.json
+content/audit-report.md
+
+# The hand-off bundle and its checksum
+play-store/aab/*.aab
+play-store/aab/*.sha256
+
+# OS noise
+.DS_Store
+Thumbs.db

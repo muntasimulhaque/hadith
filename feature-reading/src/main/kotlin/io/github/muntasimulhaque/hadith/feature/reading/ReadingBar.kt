@@ -1,0 +1,70 @@
+package io.github.muntasimulhaque.hadith.feature.reading
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import io.github.muntasimulhaque.hadith.ui.glyph.Glyph
+import io.github.muntasimulhaque.hadith.ui.kit.GlyphButton
+import io.github.muntasimulhaque.hadith.ui.theme.LocalPalette
+import io.github.muntasimulhaque.hadith.ui.theme.Space
+import io.github.muntasimulhaque.hadith.ui.theme.uiMuted
+import io.github.muntasimulhaque.hadith.ui.theme.uiTitle
+
+/**
+ * The bar: the book and the chapter on the leading edge, the three doors on the
+ * trailing edge. It wears the page, no elevation and no hairline, and the
+ * chapter's line is the only quiet words on it (owner decision, 0.1).
+ */
+@Composable
+fun ReadingBar(
+    title: String,
+    subtitle: String,
+    onBrowse: () -> Unit,
+    onSearch: () -> Unit,
+    onSettings: () -> Unit,
+    modifier: Modifier = Modifier,
+    searchDescription: String = "Search",
+    settingsDescription: String = "Settings",
+    browseDescription: String = "Browse",
+) {
+    val palette = LocalPalette.current
+    Row(
+        modifier
+            .background(palette.background)
+            .height(Space.bar)
+            .padding(start = Space.page / 2, end = Space.page / 4),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            Modifier
+                .weight(1f)
+                .clip(RoundedCornerShape(Space.buttonCorner))
+                .clickable(role = Role.Button, onClickLabel = browseDescription, onClick = onBrowse)
+                .padding(horizontal = Space.page / 2, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.widthIn(max = 320.dp)) {
+                Text(title, style = uiTitle(), color = palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(subtitle, style = uiMuted(), color = palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        GlyphButton(Glyph.Search, searchDescription, onSearch)
+        GlyphButton(Glyph.Settings, settingsDescription, onSettings)
+    }
+}

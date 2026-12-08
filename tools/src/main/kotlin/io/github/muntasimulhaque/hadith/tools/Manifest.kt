@@ -1,0 +1,182 @@
+package io.github.muntasimulhaque.hadith.tools
+
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import java.io.File
+import java.security.MessageDigest
+
+/** The manifest and the audit: the record of where every byte came from. */
+object Manifest {
+
+    private const val DEV_SOURCE =
+        "Development build from fawazahmed0/hadith-api (Unlicense) for Sahih al-Bukhari and " +
+            "meeAtif/hadith_datasets (MIT, sourced from Sunnah.com) for Sahih Muslim and the chapter " +
+            "titles; never shipped, refused by checkdb for a release build"
+
+    private const val LICENSE =
+        "The Arabic text and the chapter titles are the works of their authors. The English translation " +
+            "of Sahih al-Bukhari is by Muhammad Muhsin Khan; of Sahih Muslim by Abdul Hamid Siddiqui. Text " +
+            "and numbering are used as Sunnah.com publishes them, with credit, in this free app; API access " +
+            "requested of Sunnah.com (github.com/sunnah-com/api/issues/4664)."
+
+    private const val LICENSE_BN =
+        "আরবি লেখা ও অধ্যায়ের শিরোনাম গ্রন্থকারদের নিজের। সহীহ বুখারীর ইংরেজি অনুবাদ মুহসিন খানের, " +
+            "সহীহ মুসলিমের আবদুল হামিদ সিদ্দিকীর। লেখা ও নম্বর Sunnah.com যেভাবে প্রকাশ করেছে সেভাবেই, " +
+            "কৃতিত্বসহ, এই বিনামূল্যের অ্যাপে ব্যবহৃত।"
+
+    class Counts(var hadith: Int = 0, var baseNumbers: Int = 0, var books: Int = 0, var chapters: Int = 0)
+
+    fun write(root: File, contentVersion: String, fixture: String, readAt: String) {
+        val db = File(root, "content/hadith.db")
+        val sha = sha256(db)
+        val counts = counts(db)
+        val manifest = buildJsonObject {
+            put("contentVersion", contentVersion)
+            put("source", if (fixture == "false") "Sunnah.com API v1 (https://api.sunnah.com/v1)" else DEV_SOURCE)
+            put("readAt", readAt)
+            put("license", LICENSE)
+            put("licenseBn", LICENSE_BN)
+            put("fixture", fixture)
+            put(
+                "database",
+                buildJsonObject {
+                    put("path", "content/hadith.db")
+                    put("bytes", db.length())
+                    put("sha256", sha)
+                }
+            )
+            put(
+                "counts",
+                buildJsonObject {
+                    for ((id, numbers) in counts) {
+                        put(
+                            id,
+                            buildJsonObject {
+                                put("hadith", numbers.hadith)
+                                put("baseNumbers", numbers.baseNumbers)
+                                put("books", numbers.books)
+                                put("chapters", numbers.chapters)
+                            }
+                        )
+                    }
+                }
+            )
+        }
+        File(root, "content/manifest.json")
+            .writeText(Json { prettyPrint = true }.encodeToString(manifest) + System.lineSeparator())
+        File(root, "content/audit-report.md").writeText(audit(fixture, readAt, sha, db.length(), counts, db))
+    }
+
+    fun sha256(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(1 shl 16)
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                digest.update(buffer, 0, read)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    private fun counts(db: File): Map<String, Counts> {
+        Sqlite(db).use { sqlite ->
+            val out = LinkedHashMap<String, Counts>()
+            sqlite.connection.createStatement().use { statement ->
+                statement.executeQuery(
+                    "SELECT collection_id, COUNT(*), COUNT(DISTINCT base_number) FROM hadith GROUP BY collection_id"
+                ).use { rows ->
+                    while (rows.next()) {
+                        out[rows.getString(1)] = Counts(hadith = rows.getInt(2), baseNumbers = rows.getInt(3))
+                    }
+                }
+                for ((id, counts) in out) {
+                    statement.executeQuery("SELECT COUNT(*) FROM book WHERE collection_id = '" + id + "'").use { rows ->
+                        if (rows.next()) counts.books = rows.getInt(1)
+                    }
+                    statement.executeQuery("SELECT COUNT(*) FROM chapter WHERE collection_id = '" + id + "'").use { rows ->
+                        if (rows.next()) counts.chapters = rows.getInt(1)
+                    }
+                }
+            }
+            return out
+        }
+    }
+
+    private fun audit(
+        fixture: String,
+        readAt: String,
+        sha: String,
+        bytes: Long,
+        counts: Map<String, Counts>,
+        db: File,
+    ): String {
+        val text = StringBuilder()
+        text.appendLine("# The content audit")
+        text.appendLine()
+        text.appendLine(
+            "The database was built from " +
+                (if (fixture == "false") "the Sunnah.com API." else "the development sets (fixture: " + fixture + ").")
+        )
+        text.appendLine("The newest source response was read at " + readAt + ".")
+        text.appendLine()
+        text.appendLine("| Collection | Hadith | Base numbers | Books | Chapters |")
+        text.appendLine("| --- | --- | --- | --- | --- |")
+        for ((id, numbers) in counts) {
+            text.appendLine(
+                "| " + id + " | " + numbers.hadith + " | " + numbers.baseNumbers + " | " +
+                    numbers.books + " | " + numbers.chapters + " |"
+            )
+        }
+        text.appendLine()
+        Sqlite(db).use { sqlite ->
+            sqlite.connection.createStatement().use { statement ->
+                val suffixed = LinkedHashMap<String, Int>()
+                statement.executeQuery(
+                    "SELECT collection_id, COUNT(*) FROM hadith WHERE suffix <> '' GROUP BY collection_id"
+                ).use { rows ->
+                    while (rows.next()) suffixed[rows.getString(1)] = rows.getInt(2)
+                }
+                text.appendLine(
+                    "Suffixed numbers: " +
+                        (if (suffixed.isEmpty()) "none." else suffixed.entries.joinToString(", ") { it.key + " " + it.value } + ".")
+                )
+                val emptyEnglish = LinkedHashMap<String, Int>()
+                statement.executeQuery(
+                    "SELECT collection_id, COUNT(*) FROM hadith WHERE trim(english) = '' GROUP BY collection_id"
+                ).use { rows ->
+                    while (rows.next()) emptyEnglish[rows.getString(1)] = rows.getInt(2)
+                }
+                text.appendLine(
+                    "Narrations without an English text: " +
+                        (if (emptyEnglish.isEmpty()) "none." else emptyEnglish.entries.joinToString(", ") { it.key + " " + it.value } + ".")
+                )
+                text.appendLine()
+                text.appendLine("## Spot checks")
+                text.appendLine()
+                for ((collection, number) in listOf("bukhari" to "1", "bukhari" to "7563", "muslim" to "8a")) {
+                    statement.executeQuery(
+                        "SELECT arabic, english, book_number, in_book_number FROM hadith " +
+                            "WHERE collection_id = '" + collection + "' AND number = '" + number + "'"
+                    ).use { rows ->
+                        if (rows.next()) {
+                            text.appendLine(
+                                "- " + collection + ":" + number + " is book " + rows.getInt(3) +
+                                    ", hadith " + rows.getInt(4) + ". Arabic: " +
+                                    rows.getString(1).take(60).replace("\n", " ") + " ... English: " +
+                                    rows.getString(2).take(60).replace("\n", " ") + " ..."
+                            )
+                        } else {
+                            text.appendLine("- " + collection + ":" + number + " is not in the database.")
+                        }
+                    }
+                }
+            }
+        }
+        text.appendLine()
+        text.appendLine("The database is " + bytes + " bytes, SHA-256 " + sha + ".")
+        return text.toString()
+    }
+}

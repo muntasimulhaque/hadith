@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">সেটিংস</string>
+    <string name="settings_language">ভাষা</string>
+    <string name="settings_language_system">সিস্টেম</string>
+    <string name="settings_title_appearance">থিম</string>
+    <string name="settings_theme_system">সিস্টেম</string>
+    <string name="settings_theme_light">লাইট</string>
+    <string name="settings_theme_dark">ডার্ক</string>
+    <string name="settings_title_text">লেখার আকার</string>
+    <string name="preview_english">কাজের ফল নিয়তের ওপর নির্ভর করে</string>
+    <string name="settings_title_translations">অনুবাদ</string>
+    <string name="settings_translation_english">ইংরেজি</string>
+    <string name="settings_translation_bangla">বাংলা</string>
+    <string name="settings_translation_none">না</string>
+    <string name="settings_title_daily">প্রতিদিনের হাদিস</string>
+    <string name="settings_daily_subtitle_on">দিনে একটি হাদিস, প্রায় %1$s</string>
+    <string name="settings_daily_off">প্রতিদিনের হাদিস বন্ধ আছে</string>
+    <string name="settings_daily_blocked">আপনার ফোন এই অ্যাপের নোটিফিকেশন দেখাচ্ছে না, তাই প্রতিদিনের হাদিস আসবে না।</string>
+    <string name="settings_title_daily_time">সময়</string>
+    <string name="settings_title_daily_picker">প্রতিদিনের হাদিস কখন আসবে</string>
+    <string name="settings_daily_picker_hour">ঘণ্টা</string>
+    <string name="settings_daily_picker_around">হাদিসটি এই ঘণ্টার আশেপাশেই আসবে।</string>
+    <string name="settings_cancel">বাতিল</string>
+    <string name="settings_set">নির্ধারণ করুন</string>
+    <string name="settings_title_about">অ্যাপ সম্পর্কে</string>
+    <string name="settings_version">সংস্করণ %1$s</string>
+    <string name="settings_title_credits">উৎস ও ফন্ট</string>
+    <string name="settings_title_privacy">গোপনীয়তা</string>
+    <string name="about_feedback">মতামত পাঠান</string>
+    <string name="about_body">হাদিস: নবীজির হেদায়েত বিনামূল্যে, অফলাইন ও ওপেন সোর্স। এতে কোনো বিজ্ঞাপন, অ্যাকাউন্ট বা ট্র্যাকিং নেই।</string>
+    <string name="about_content_source">সহীহ বুখারী (মুহসিন খান) ও সহীহ মুসলিম (আবদুল হামিদ সিদ্দিকী)-এর আরবি লেখা ও ইংরেজি অনুবাদ Sunnah.com থেকে, তার নম্বর অনুযায়ী।</string>
+    <string name="about_fonts">কিতাব, ইন্টার, লিটারাটা, নোটো সান্স বাংলা ও নোটো সেরিফ বাংলা SIL Open Font License 1.1-এর অধীনে ব্যবহৃত।</string>
+    <string name="about_version_license">সংস্করণ %1$s · MIT লাইসেন্স</string>
+    <string name="privacy_body">হাদিস কিছুই সংগ্রহ করে না। এর নেটওয়ার্কে যাওয়ার কোনো অনুমতি নেই, কোনো অ্যানালিটিক্স নেই, কোনো অ্যাকাউন্ট নেই। আপনার সংরক্ষিত হাদিস, পড়ার অবস্থান ও সেটিংস এই ফোনেই থাকে, অ্যাপ মুছে ফেলা ছাড়া অন্য কোথাও যায় না। একমাত্র নোটিফিকেশন প্রতিদিনের হাদিস, যা আপনি নিজে চালু করেন।</string>
+    <string name="action_close">বন্ধ</string>
+</resources>
