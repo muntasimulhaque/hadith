@@ -46,6 +46,11 @@ from the two public JSON sets and stamped `dev`; `checkdb --release` refuses
 it, and `build.yml`'s bundle job refuses to run without the key. A fixture or
 a development database never ships.
 
+**The build's two legs.** `build.yml`'s `gates` job runs the fixture, the whole
+JVM suite, `checkdb`, `search`, lint, and the debug APK, and it is green on
+`main`. Its `signed-bundle` job refuses to run without `SUNNAH_API_KEY`, and
+says so in one sentence: a fixture or a development database never ships.
+
 **Not in 0.1.** No Bangla translation is aboard: the Bangla interface reads the
 English translation under the Arabic, and a licensed Bangla translation of both
 books (Tawhid Publication and Hadith Academy were asked) joins in the version
