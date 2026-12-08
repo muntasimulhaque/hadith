@@ -53,17 +53,23 @@ class SearchRepository(private val database: ContentDatabase) {
                 hadith.english + " " + (banglaText ?: ""),
                 titles.first + " " + titles.second,
             )
+            // The page shows the words where they fell: an excerpt around the
+            // first match, cut at word boundaries, not the head of a narration
+            // that may run for a screen (owner decision, 0.1).
+            val arabicExcerpt = excerpt(hadith.arabic, query.terms)
+            val englishExcerpt = excerpt(hadith.english, query.terms)
+            val banglaExcerpt = banglaText?.let { excerpt(it, query.terms) }
             hits.add(
                 SearchHit(
                     hadith.reference,
                     titles.first,
                     titles.second,
-                    hadith.arabic,
-                    hadith.english,
-                    banglaText,
-                    MatchFinder.ranges(hadith.arabic, query.terms),
-                    MatchFinder.ranges(hadith.english, query.terms),
-                    if (banglaText != null) MatchFinder.ranges(banglaText, query.terms) else emptyList(),
+                    arabicExcerpt.first,
+                    englishExcerpt.first,
+                    banglaExcerpt?.first,
+                    arabicExcerpt.second,
+                    englishExcerpt.second,
+                    banglaExcerpt?.second ?: emptyList(),
                     score,
                 )
             )
@@ -150,6 +156,25 @@ class SearchRepository(private val database: ContentDatabase) {
         database.query("SELECT text FROM " + alias + ".bangla WHERE reference = ?", reference.toString()).use { rows ->
             return if (rows.moveToNext()) rows.getString(0) else null
         }
+    }
+
+    /**
+     * A window of the text around its first match, with the ranges moved into
+     * the window. A text with no match keeps its head.
+     */
+    private fun excerpt(text: String, terms: List<SearchQuery.Term>): Pair<String, List<IntRange>> {
+        val ranges = MatchFinder.ranges(text, terms)
+        val first = ranges.firstOrNull() ?: return text.take(240) to emptyList()
+        val start = (first.first - 90).coerceAtLeast(0)
+        val end = (first.last + 170).coerceAtMost(text.length)
+        var from = start
+        var to = end
+        while (from > 0 && text[from - 1].isLetterOrDigit()) from--
+        while (to < text.length && text[to].isLetterOrDigit()) to++
+        val window = text.substring(from, to).trim()
+        val shift = from + (text.substring(from, to).length - window.length)
+        val moved = MatchFinder.ranges(window, terms)
+        return window to moved
     }
 
     private fun titles(hadith: Hadith): Pair<String, String> {

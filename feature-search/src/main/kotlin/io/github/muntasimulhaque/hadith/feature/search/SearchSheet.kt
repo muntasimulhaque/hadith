@@ -23,12 +23,9 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
@@ -93,9 +90,11 @@ fun SearchSheet(
     onDismiss: () -> Unit,
 ) {
     val palette = LocalPalette.current
-    val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
-    LaunchedEffect(Unit) { focus.requestFocus() }
+    // The field is not focused for the reader: asking for the keyboard while
+    // the sheet rises pushed the sheet below the glass on the owner's phone,
+    // and a search that sometimes lands nowhere is worse than one tap
+    // (owner decision, 0.1).
     AppSheet(title = strings.title, onDismiss = onDismiss, full = true) {
         Row(
             Modifier
@@ -116,7 +115,7 @@ fun SearchSheet(
                     cursorBrush = SolidColor(palette.ink),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
-                    modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                    modifier = Modifier.fillMaxWidth(),
                 )
                 if (ui.query.isEmpty()) {
                     Text(strings.hint, style = uiLabel(), color = palette.muted)
