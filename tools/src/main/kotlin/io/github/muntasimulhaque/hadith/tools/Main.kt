@@ -22,7 +22,7 @@ fun main(args: Array<String>) {
         "pin" -> if ("--check" in rest) Pin(root).check() else Pin(root).print()
         "checkdb" -> CheckDb(root, release = "--release" in rest).run()
         "search" -> SearchCheck(root).run()
-        "icon" -> Icon(root).run(checkOnly = "--check" in rest, candidates = "--candidates" in rest)
+        "icon" -> Icon(root).run(checkOnly = "--check" in rest)
         "graphic" -> Graphic(root).run(checkOnly = "--check" in rest)
         "help", "--help" -> {
             println("usage: tools <fetch|build|verify|pin|checkdb|search|icon|graphic>")
@@ -32,7 +32,7 @@ fun main(args: Array<String>) {
             println("       tools pin [--check]")
             println("       tools checkdb [--release]")
             println("       tools search")
-            println("       tools icon [--check|--candidates]")
+            println("       tools icon [--check]")
             println("       tools graphic [--check]")
             0
         }

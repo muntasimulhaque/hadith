@@ -70,6 +70,18 @@ bundle costs about seven hundred requests against the API's plan: it fetches
 the content, builds it, gates it, signs it, and prints `jarsigner`'s own
 verdict.
 
+**The mark is the Arch.** The owner chose the pointed arch with one line of
+the rubric over the chain of links on 9 December 2026; the chain and the
+comparison sheet are gone from the tree, and `tools icon` draws the Arch at
+every size the launcher, the notification, and the store need.
+
+**A release downloads its content.** The database is published once as a
+release asset named by its hash, `content/pin.json` names that hash, and the
+bundle job downloads and verifies it instead of calling Sunnah.com. The live
+fetch moved to a refresh job a human runs, because the API's daily allowance
+was spent before the first release run and the run died on 429s; that run cost
+the day, not the project.
+
 **One language.** The interface is English and only English: there is no
 language row, no language preference, and no second set of strings, and a test
 fails the build if one appears. The content is the Arabic text with the English

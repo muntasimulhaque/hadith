@@ -255,16 +255,47 @@ as a dead letter.
   The normalizer lives in `core`, and `tools` and the app both call the same
   code; a second copy would drift and the index would stop matching.
 
-## The content a release carries
+## The content a release carries, and the budget it costs
 
-The database is published once, as a release asset under a tag named by its
-hash (`content-<first 12 of the hash>`), with its manifest and a `.sha256`.
-`content/pin.json` names the tag, the hash, and the size; `scripts/content.sh`
-downloads and verifies them; `tools pin` prints the pin a build would carry
-and `tools pin --check` compares the file on disk with it. A refresh is
-deliberate: the `refresh` job, run by hand, fetches at the plan's pace,
-proves the pages, and prints the pin; the owner publishes the new asset and
-updates the pin, never the release workflow.
+Sunnah.com's API is a library with a daily allowance, not a build resource.
+Its plan allows five requests a second and five thousand a day; the whole
+corpus is about three and a half thousand requests. The allowance is shared by
+every machine that carries the key, so it is gone the moment one of them
+spends it, and a fetch that starts without it dies halfway with 429s.
+
+**The rules, in the order they bind.**
+
+1. **The day's budget is a hard constraint.** It is not an inconvenience to
+   work around. Before any fetch, read `content/raw/sunnah/usage.json` for what
+   this machine has spent today, and say plainly what the fetch will cost and
+   what will be left. If the budget is short, stop and say so; never start a
+   fetch that will die halfway.
+2. **A release never fetches.** The signed-bundle job downloads the database
+   the project published, checks its hash against the pin, and stops if they
+   differ. There is no fallback to the API, no retry that becomes a fetch, and
+   no "just this once".
+3. **A fetch is a refresh, done on its own.** It is the `refresh` job, run by
+   hand, at the plan's pace (`tools fetch` paces itself and stops at 4,500
+   requests a day rather than earn a 429). It proves the pages, prints the pin
+   the new content would carry, and publishes nothing. A release is built from
+   what the refresh proved, never during it.
+4. **The pin is the contract.** `content/pin.json` names the content release's
+   tag, the database's SHA-256, and its size. `scripts/content.sh` downloads
+   the asset and verifies both; `tools pin` prints a pin from the built
+   content; `tools pin --check` compares the file on disk with the pin. A
+   release with a different hash is a red build, not a warning.
+
+**Where the content lives.** The database is a release asset under a tag named
+by its own hash (`content-<first 12 of the hash>`), with its `manifest.json`
+and its `.sha256`. It is not committed: a fifty megabyte binary in the tree
+would be paid for on every clone forever. `content/raw/` is local and
+gitignored; it is the provenance of a build, never an input to another one.
+
+**A session that means to build a release** checks `tools pin --check` first.
+If it says ok, the content on disk is the content the release carries, and the
+build can go straight to the bundle; if the tree has no database, run
+`bash scripts/content.sh` and it will be there, verified, without a single
+request to Sunnah.com.
 
 ## Verify
 
