@@ -12,7 +12,7 @@ fun main(args: Array<String>) {
     val command = args.firstOrNull() ?: "help"
     val rest = args.drop(1)
     val exit = when (command) {
-        "fetch" -> if ("--dev" in rest) Fetch(root).dev() else Fetch(root).api()
+        "fetch" -> if ("--dev" in rest) Fetch(root).dev() else Fetch(root).api(force = "--full" in rest)
         "build" -> when {
             "--fixture" in rest -> Build.run(root, Build.Mode.Fixture)
             "--dev" in rest -> Build.run(root, Build.Mode.Dev)
@@ -26,7 +26,7 @@ fun main(args: Array<String>) {
         "graphic" -> Graphic(root).run(checkOnly = "--check" in rest)
         "help", "--help" -> {
             println("usage: tools <fetch|build|verify|pin|checkdb|search|icon|graphic>")
-            println("       tools fetch [--dev]")
+            println("       tools fetch [--full|--dev]")
             println("       tools build [--fixture|--dev]")
             println("       tools verify")
             println("       tools pin [--check]")

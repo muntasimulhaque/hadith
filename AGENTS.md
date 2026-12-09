@@ -230,7 +230,7 @@ as a dead letter.
   and the book starts again one size down.
 - **Sunnah.com's plan is part of the pipeline, not a promise.** The plan allows
   five requests a second and five thousand a day. `tools fetch` paces itself
-  at one request every 300 milliseconds and keeps its day's count in
+  at one request every 500 milliseconds and keeps its day's count in
   `content/raw/sunnah/usage.json`, refusing the day's work at 4500 rather than
   earning a 429. The key lives in `SUNNAH_API_KEY`, never in a file, and the
   cache is refreshed at least monthly, as Sunnah.com asks (owner decision, 0.1).
@@ -291,35 +291,49 @@ and its `.sha256`. It is not committed: a fifty megabyte binary in the tree
 would be paid for on every clone forever. `content/raw/` is local and
 gitignored; it is the provenance of a build, never an input to another one.
 
-### The allowance runs by the day, and a fetch resumes, it does not retry
+### The monthly refresh: full, budgeted, and a task
 
-The allowance is counted per calendar day, by the machine's own date. The tool
-keeps the day's spend in `content/raw/sunnah/usage.json` (today's shape:
-`{"day":"2026-12-09","count":3405}`) and the cache it is spending on lives in
-`content/raw/sunnah/`. When the date in that file is not today, the day is
-new: the count starts again from zero, and a fetch that the limit interrupted
-is resumed, never retried the same day.
+Sunnah.com asks for the data to be refreshed at least monthly. The refresh is a
+**full** one, every month, of the whole corpus. A corrected typo changes no
+count, so a check of totals or per-book numbers cannot see it, and one wrong
+word in a hadith is not worth saving three thousand requests for. The whole
+corpus is about **3,400 requests** against a plan of **5,000 a day**, so the
+full refresh is affordable once a month and is the routine; there is no
+counts-only probe, no "nothing changed" early exit, and no partial refresh.
 
-A resume is safe and cheap. A book's file is written once, after all its pages
-are in memory, so an interrupted fetch leaves no half-file; and a file already
-on disk is never asked for again. `tools fetch` therefore continues from the
-first book it has not got, with no flags and no bookkeeping of yours.
+**How it is forced.** `tools fetch` never re-asks a file it already has, which
+is what makes an interrupted fetch resumable. The full refresh is therefore
+`tools fetch --full`: one named flag that asks again for every collection,
+every book's chapters, and every book's hadiths. The cache is never moved
+aside by hand.
 
-Plan the day before starting: the whole corpus is about **3,400 requests**
-against a plan of **5,000 a day**, and the tool stops itself at **4,500**. A
-first fetch on a fresh day spends roughly 3,400 and leaves about 1,600, which
-is one more full fetch and no more; a resume spends only what is missing.
+**The budget is checked before the first request.** Read
+`content/raw/sunnah/usage.json` for the day's spend and say what the refresh
+will cost (about 3,400) and what will be left (about 1,600 of the 5,000 plan;
+the tool stops itself at 4,500). If the day cannot cover it, stop and say so;
+never start a refresh that will die halfway. The allowance resets at the start
+of each calendar day, by the local date, and an interrupted refresh resumes the
+next day with the same command.
 
-A fetch is never part of a release, and never in the same sitting as one. It
-is the `refresh` job, run by hand; the release that follows consumes the pinned
-content only, and its hash is checked, not fetched.
+**When it is due.** `content/pin.json` carries the content's version, and
+`tools pin` prints its age and the date the next refresh falls due (thirty
+days after the version's own date); a version older than a month is due. This
+is a task someone runs, not a background hope: a session that finds it due says
+so before doing anything else.
 
-**A session that picks this up on a new day** does this, in order: read
-`content/raw/sunnah/usage.json` and confirm its date is not today; run
-`tools fetch` (it resumes from the first missing book); then `tools build`,
-`tools verify`, `tools checkdb --release`, and `tools search`; then publish the
-new database as a content release asset named by its hash and update
-`content/pin.json` with `tools pin`. Only then is a release run.
+**Where it runs.** On the owner's machine, because publishing the new database
+means writing a release asset, and the build workflow holds read permission
+only. The workflow's `refresh` job is a rehearsal: it fetches, builds, proves,
+and gates, and it publishes nothing. Widening the workflow's permission to let
+CI publish was considered and refused; the narrow path is the owner's own
+machine, where the pin is updated too.
+
+**What a refresh cannot yet do cheaply.** Whether the API sends `ETag` or
+`Last-Modified` is untested: every request of 9 December 2026 was answered 429
+once the day's allowance was spent, and no header was read. A session on a
+fresh allowance must check it, because a conditional request would let even the
+full pass re-ask only the pages that changed, with no loss of text coverage.
+That is an optimisation to test, never a reason to fetch less than everything.
 
 **A session that means to build a release** checks `tools pin --check` first.
 If it says ok, the content on disk is the content the release carries, and the

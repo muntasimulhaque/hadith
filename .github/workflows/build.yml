@@ -97,7 +97,12 @@ jobs:
             app/build/outputs/bundle/release/*.aab
             app/build/outputs/bundle/release/*.aab.sha256
 
-  # The one path that talks to Sunnah.com, and only when a human asks for it.
+  # A rehearsal, not the refresh: the refresh runs on the owner's machine, where
+  # the new database can be published and the pin updated; this job holds read
+  # permission only and publishes nothing. It fetches the whole corpus, builds,
+  # proves, and gates, so a refresh's steps are known to work before the day it
+  # matters (owner decision, 0.1).
+  #
   # It proves the pages are complete, then prints the pin the owner would
   # publish; it never publishes anything itself (owner decision, 0.1).
   refresh:
@@ -118,7 +123,7 @@ jobs:
             echo "::error::SUNNAH_API_KEY is not set, so nothing can be refreshed."
             exit 1
           fi
-          ./gradlew :tools:run --args="fetch" --console=plain
+          ./gradlew :tools:run --args="fetch --full" --console=plain
           ./gradlew :tools:run --args="build" --console=plain
           ./gradlew :tools:run --args="verify" --console=plain
           ./gradlew :tools:run --args="checkdb --release" --console=plain

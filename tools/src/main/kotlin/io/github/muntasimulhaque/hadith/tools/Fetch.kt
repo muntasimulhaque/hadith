@@ -91,7 +91,13 @@ class Fetch(private val root: File) {
         return 0
     }
 
-    fun api(): Int {
+    /**
+     * @param force ask again for every file, which is what a monthly refresh
+     *   does: a corrected typo changes no count, so the only way to carry a
+     *   correction is to read every page again (owner decision, 0.1). Without
+     *   it, a file on disk is never re-asked, so an interrupted refresh resumes.
+     */
+    fun api(force: Boolean = false): Int {
         val key = System.getenv("SUNNAH_API_KEY")
         if (key.isNullOrBlank()) {
             println("SUNNAH_API_KEY is not set. The key is requested at")
@@ -102,13 +108,13 @@ class Fetch(private val root: File) {
         dir.mkdirs()
         val headers = mapOf("X-API-Key" to key)
         for (name in listOf("bukhari", "muslim")) {
-            if (get("https://api.sunnah.com/v1/collections/" + name, File(dir, "collection-" + name + ".json"), headers) != 0) return 1
+            if (get("https://api.sunnah.com/v1/collections/" + name, File(dir, "collection-" + name + ".json"), headers, force) != 0) return 1
             val books = File(dir, "books-" + name + ".json")
-            if (getPaged("https://api.sunnah.com/v1/collections/" + name + "/books", books, headers) != 0) return 1
+            if (getPaged("https://api.sunnah.com/v1/collections/" + name + "/books", books, headers, force) != 0) return 1
             val numbers = bookNumbers(books)
             for (book in numbers) {
-                if (getPaged("https://api.sunnah.com/v1/collections/" + name + "/books/" + book + "/chapters", File(dir, "chapters-" + name + "-" + book + ".json"), headers) != 0) return 1
-                if (getPaged("https://api.sunnah.com/v1/collections/" + name + "/books/" + book + "/hadiths", File(dir, "hadiths-" + name + "-" + book + ".json"), headers) != 0) return 1
+                if (getPaged("https://api.sunnah.com/v1/collections/" + name + "/books/" + book + "/chapters", File(dir, "chapters-" + name + "-" + book + ".json"), headers, force) != 0) return 1
+                if (getPaged("https://api.sunnah.com/v1/collections/" + name + "/books/" + book + "/hadiths", File(dir, "hadiths-" + name + "-" + book + ".json"), headers, force) != 0) return 1
             }
         }
         File(dir, "read-at.txt").writeText(java.time.Instant.now().toString())
@@ -133,8 +139,8 @@ class Fetch(private val root: File) {
      * book starts again one size down. A file already on disk is never
      * re-asked (owner decision, 0.1).
      */
-    private fun getPaged(url: String, file: File, headers: Map<String, String>): Int {
-        if (file.isFile && file.length() > 2) {
+    private fun getPaged(url: String, file: File, headers: Map<String, String>, force: Boolean): Int {
+        if (!force && file.isFile && file.length() > 2) {
             println("have " + file.name)
             return 0
         }
@@ -179,8 +185,8 @@ class Fetch(private val root: File) {
         return 1
     }
 
-    private fun get(url: String, file: File, headers: Map<String, String>): Int {
-        if (file.isFile && file.length() > 2) {
+    private fun get(url: String, file: File, headers: Map<String, String>, force: Boolean): Int {
+        if (!force && file.isFile && file.length() > 2) {
             println("have " + file.name)
             return 0
         }

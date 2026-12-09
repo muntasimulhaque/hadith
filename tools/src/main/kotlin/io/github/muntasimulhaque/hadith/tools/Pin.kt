@@ -38,6 +38,7 @@ class Pin(private val root: File) {
         println("  \"source\": \"Sunnah.com API v1\",")
         println("  \"note\": \"The database a release downloads and verifies; published once by hand from a proved build.\"")
         println("}")
+        age(version)
         return 0
     }
 
@@ -67,6 +68,22 @@ class Pin(private val root: File) {
         }
         println("pin: ok (" + bytes + " bytes, " + sha.take(12) + ")")
         return 0
+    }
+
+    /**
+     * The monthly refresh is a task, not a hope: it falls due thirty days after
+     * the content version's own date, and a session reads that here (owner
+     * decision, 0.1).
+     */
+    private fun age(version: String) {
+        val parts = version.split(".")
+        if (parts.size < 3) return
+        val built = runCatching { java.time.LocalDate.of(parts[0].toInt(), parts[1].toInt(), parts[2].toInt()) }.getOrNull() ?: return
+        val today = java.time.LocalDate.now()
+        val days = java.time.temporal.ChronoUnit.DAYS.between(built, today)
+        val due = built.plusDays(30)
+        val state = if (days >= 30) "the monthly refresh is due" else "the next monthly refresh falls due on " + due
+        println("# content version " + version + " is " + days + " day(s) old; " + state)
     }
 
     private fun fail(): Int {
