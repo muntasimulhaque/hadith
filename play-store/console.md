@@ -1,41 +1,108 @@
-# The Play Console's forms, drafted
+# The Play Console, answered
 
-For the owner to paste. The executor never opens the console.
+Everything the console asks for, ready to paste. The app is English-only in its
+interface, and carries the Arabic hadith with the English translation.
 
-**Data safety.** Does your app collect or share any of the required user data
-types? No. Is all of the user data encrypted in transit? Not applicable, the app
-makes no network request. Does your app provide a way for users to request that
-their data be deleted? Not applicable, nothing leaves the device. The privacy
-policy URL is https://muntasimulhaque.github.io/hadith/privacy.html.
+## The listing
 
-**Ads.** Does your app contain ads? No.
+**App name (30 characters, the limit):**
+Hadith: The Prophet's Guidance
 
-**Content rating questionnaire.** Category: reference, book, or education.
-Violence, sexuality, profanity, controlled substances, gambling: none. User
-generated content, social features, location sharing, purchases: none. The
-resulting rating is expected to be Everyone / 3+.
+**Short description (80 characters or fewer):**
+Sahih al-Bukhari and Sahih Muslim, offline, in Arabic and English.
 
-**Target audience.** 13 and older, or all ages; the app has no advertising and
-no data collection, so the Families policy's extra requirements do not apply.
-The store listing is in English, and the app speaks English, with the Arabic text and its English translation.
+**Full description:**
 
-**App access.** All functionality is available without a login. No credentials
-are needed.
+Two books, and nothing else between you and them: Sahih al-Bukhari and Sahih
+Muslim, the two most authentic collections after the Quran, in Arabic with the
+English translations of Muhsin Khan and Abdul Hamid Siddiqui.
 
-**Government apps.** No.
+It is free. It has no ads, no account, and no tracking, and it never opens a
+network connection: the whole text is on your phone from the first tap.
 
-**News app.** No.
+The reading opens on the hadith you left, chapter by chapter, in the books' own
+order, with the authors' chapter titles in their place. One tap on a hadith
+brings its reference, its grade, and Copy, Share, and Save.
 
-**COVID-19 contact tracing.** No.
+Search any word in Arabic or English, with or without the vowel marks, and a
+reference such as Bukhari 1 or Muslim 8 goes straight to that hadith. A quoted
+span finds the words together.
 
-**Financial features.** None.
+Read it on a warm paper page or a night one, at five text sizes. One short
+hadith a day can arrive as a notification, around an hour you choose; it is off
+until you turn it on.
 
-**Health.** None.
+The numbering is Sunnah.com's, the lettered narrations included, and its
+chapter titles are kept as published. The Arabic text and the English
+translations are the works of their authors; the app credits them on its
+"Sources and fonts" page and here.
 
-**Permissions.** `POST_NOTIFICATIONS` (the daily hadith, asked at the moment
-the reader turns it on) and `RECEIVE_BOOT_COMPLETED` (to put the daily
-hadith's schedule back after a restart). No foreground service, no exact
-alarm, no network permission.
+No permission to reach the network. Nothing collected. Corrections and
+questions: muntasim.haque@gmail.com.
 
-**Foreground service declaration.** Not applicable: the app has no foreground
-service.
+**App icon:** play-store/icon-512.png (the Arch).
+**Feature graphic:** play-store/feature-graphic-1024x500.png.
+**Screenshots:** play-store/screenshots/ (phone, 1080 by 1920).
+
+## Data safety
+
+- Does your app collect or share any of the required user data types? **No.**
+- Is all of the user data encrypted in transit? **Not applicable: the app makes
+  no network request.**
+- Does your app provide a way for users to request that their data be deleted?
+  **Not applicable: nothing leaves the device.** The reader's saved hadith,
+  reading position, and settings are removed with the app.
+- Is your app's data collection independently validated? **No collection.**
+- Privacy policy URL:
+  **https://muntasimulhaque.github.io/hadith/privacy.html**
+
+## Ads
+
+- Does your app contain ads? **No.**
+- Does your app use an ad library? **No.**
+
+## Content rating questionnaire
+
+- Category: **Reference, news, or education.**
+- Violence, blood, sexuality, nudity, profanity, alcohol, tobacco, drugs,
+  gambling, horror, or crime: **none.**
+- User-generated content or social features: **none.**
+- Location sharing, purchases, or personal information requests: **none.**
+- The result expected: **Everyone / 3+.**
+
+## Target audience
+
+- Age groups: **13 and older** (the app is a reference work, and its content is
+  classical narration).
+- Is the app designed for children? **No.**
+- The app has no advertising and collects no data, so the Families policy's
+  extra requirements do not apply.
+
+## App access
+
+- All functionality is available without a login. **No credentials needed.**
+
+## Permissions declared
+
+- `POST_NOTIFICATIONS`: the daily hadith, asked at the moment the reader turns
+  it on, and nowhere else.
+- `RECEIVE_BOOT_COMPLETED`: puts that daily schedule back after a restart.
+- No network permission, no foreground service, no exact alarm.
+
+## Other declarations
+
+- Government app: **No.**
+- News app: **No.**
+- COVID-19 contact tracing: **No.**
+- Financial features: **None.**
+- Health: **None.**
+- Foreground service declaration: **Not applicable: there is no foreground
+  service.**
+
+## The bundle
+
+`play-store/aab/hadith-0.1.aab`, with `hadith-0.1.aab.sha256` beside it: run
+48250470556, tag `v0.1` at 5f466a6, 18,768,722 bytes, SHA-256 `827e42eb…c8c803`,
+signed and `jar verified`. **Do not upload it:** its manifest names no launcher
+icon, so it installs with Android's default icon. The bundle that carries the
+Arch is a new build after the manifest fix, and `RELEASES.md` says so.

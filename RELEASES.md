@@ -82,6 +82,29 @@ fetch moved to a refresh job a human runs, because the API's daily allowance
 was spent before the first release run and the run died on 429s; that run cost
 the day, not the project.
 
+**The hand-off.** The bundle staged for Play came from run 48250470556, whose
+head is the commit the tag `v0.1` now names, 5f466a6. It is 18,768,722 bytes,
+SHA-256 `827e42ebe05367b5e86bf31dd9dbdcb351be258fea1224d6bb7e066ceec8c803`,
+and `jarsigner` says `jar verified` for it; the signer's certificate SHA-256 is
+`53:7D:09:D2:03:00:12:9E:97:3B:79:45:31:6B:FE:24:CF:AD:CF:BC:77:EE:C5:22:9C:BF:30:17:0D:9D:E5:21`.
+It sits at `play-store/aab/hadith-0.1.aab` with its checksum beside it.
+
+**What this bundle does not contain, and one defect that stops the upload.**
+The commits after 5f466a6 are not in it: 786593a records the Arch as the mark
+and removes the chain tooling, and 0dfeee2 writes the allowance rules into
+AGENTS.md. Those are repository text and tooling, and neither changes the app.
+But the artifact also carries **no launcher icon**: the manifest never named
+one, so `android:icon` is absent and the release build's resource shrinking
+removed the mipmap files it could not see used. The app in this bundle installs
+with Android's default icon. The fix is two attributes,
+`android:icon="@mipmap/ic_launcher"` and
+`android:roundIcon="@mipmap/ic_launcher_round"`; the bundle that carries the
+Arch is a new build from a later commit and a new tag, and this one is not
+uploaded.
+
+**The store note (under 500 characters).**
+First release. Sahih al-Bukhari and Sahih Muslim, in Arabic with the English translations of Muhsin Khan and Abdul Hamid Siddiqui. The reading opens where you left it, chapter by chapter, with the authors' chapter titles in place. Search any word in Arabic or English, or jump by a reference such as Bukhari 1. Five text sizes, a paper page and a night one, and one short hadith a day if you ask for it. Free, offline, no ads, no account.
+
 **One language.** The interface is English and only English: there is no
 language row, no language preference, and no second set of strings, and a test
 fails the build if one appears. The content is the Arabic text with the English

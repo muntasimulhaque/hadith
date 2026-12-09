@@ -54,6 +54,11 @@ the daily hadith, off until you turn it on.
 
 ## Build it
 
+**From a release.** The bundle Play ships is built by the project's own
+workflow from the pinned content, not from a live fetch, and is signed with the
+project's upload key; `RELEASES.md` records the run, the size, and the hash of
+each one. A bundle is never published here.
+
 ```bash
 export JAVA_HOME="/c/Program Files/Android/Android Studio/jbr"
 ./gradlew :tools:run --args="build --fixture"     # a small database, for the gates
