@@ -11,7 +11,8 @@ import java.io.File
  */
 class CopyParityTest {
 
-    private val drawnText = Regex("""Text\(\s*(text\s*=\s*)?"([^"]{3,})"""")
+    // A boundary before Text, so newPlainText( is not a composable (0.3).
+    private val drawnText = Regex("""(?<![A-Za-z])Text\(\s*(text\s*=\s*)?"([^"]{3,})"""")
     private val labelArgument = Regex("""(onClickLabel|contentDescription|paneTitle|stateDescription)\s*=\s*"([^"]+)"""")
 
     @Test
@@ -31,7 +32,9 @@ class CopyParityTest {
         val found = ArrayList<String>()
         root.walkTopDown()
             .onEnter { it.name != "build" && it.name != ".gradle" && it.name != ".git" && it.name != ".kotlin" }
-            .filter { it.isFile && it.extension == "kt" && it.path.contains("/src/main/") }
+            // Slashes normalized: on Windows the separator is a backslash
+            // and a forward-slash check would scan nothing at all (0.3).
+            .filter { it.isFile && it.extension == "kt" && it.path.replace('\\', '/').contains("/src/main/") }
             .forEach { file ->
                 file.readLines().forEachIndexed { index, line ->
                     val hit = matches(line) ?: return@forEachIndexed

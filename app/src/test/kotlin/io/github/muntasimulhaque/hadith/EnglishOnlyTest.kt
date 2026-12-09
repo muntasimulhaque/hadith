@@ -45,8 +45,8 @@ class EnglishOnlyTest {
         root.walkTopDown()
             .onEnter { it.name != "build" && it.name != ".gradle" && it.name != ".git" }
             // The shipping sources only: this test's own patterns are not the
-            // app's words.
-            .filter { it.isFile && it.path.contains("/src/main/") && (it.extension == "kt" || it.name == "strings.xml") }
+            // app's words. Slashes normalized for Windows (owner decision, 0.3).
+            .filter { it.isFile && it.path.replace('\\', '/').contains("/src/main/") && (it.extension == "kt" || it.name == "strings.xml") }
             .forEach { file ->
                 val text = file.readText()
                 if (Regex("settings_language|setLanguage|rememberLocalizedContext|values-bn").containsMatchIn(text)) {
