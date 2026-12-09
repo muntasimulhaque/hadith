@@ -107,7 +107,10 @@ class SearchRepositoryTest {
             val bare = search.search(SearchQuery.parse("صلاة") as SearchQuery.Text, null, limit = 100).map { it.reference }.toSet()
             val withArticle = search.search(SearchQuery.parse("الصلاة") as SearchQuery.Text, null, limit = 100).map { it.reference }.toSet()
             println("صلاة results=" + bare.size + " الصلاة results=" + withArticle.size + " shared=" + bare.intersect(withArticle).size)
-            assertTrue(bare.intersect(withArticle).size >= 50)
+            // The same word either way: the two queries differ only in the
+            // order of their OR group, so the pages agree on any database.
+            assertEquals(bare, withArticle)
+            if (!it.isFixtureDatabase()) assertTrue(bare.size >= 50)
         }
     }
 

@@ -30,7 +30,8 @@ class ReadingRepositoryTest {
                 }
             }
             println("references round tripped: " + checked)
-            assertEquals(14736, checked)
+            assertTrue(checked > 0)
+            if (!it.isFixtureDatabase()) assertEquals(14736, checked)
             assertNotNull(reading)
         }
     }
@@ -79,6 +80,7 @@ class ReadingRepositoryTest {
         val connection = openContent()
         assumeTrue(connection != null)
         connection!!.use {
+            assumeTrue(!it.isFixtureDatabase())
             val reading = ReadingRepository(JdbcQuery(it))
             val window = reading.window(Collection.Bukhari, 500, 50)
             val first = window.first()
@@ -93,6 +95,7 @@ class ReadingRepositoryTest {
         val connection = openContent()
         assumeTrue(connection != null)
         connection!!.use {
+            assumeTrue(!it.isFixtureDatabase())
             val reading = ReadingRepository(JdbcQuery(it))
             val first = reading.chapterOf(Reference(Collection.Bukhari, "1"))
             assertNotNull(first)
@@ -115,6 +118,7 @@ class ReadingRepositoryTest {
         val connection = openContent()
         assumeTrue(connection != null)
         connection!!.use {
+            assumeTrue(!it.isFixtureDatabase())
             val reading = ReadingRepository(JdbcQuery(it))
             val bukhari = reading.chapters(Collection.Bukhari)
             val muslim = reading.chapters(Collection.Muslim)

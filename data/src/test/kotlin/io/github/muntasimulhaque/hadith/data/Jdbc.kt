@@ -19,6 +19,17 @@ fun openContent(): Connection? {
     return DriverManager.getConnection("jdbc:sqlite:" + db.absolutePath)
 }
 
+/**
+ * True when this database is the small fixture the gates build, not the
+ * owner's content. Tests that assert the real content's numbers (counts,
+ * a sort deep in a book) skip themselves there; structural tests run on
+ * both (owner decision, 0.3).
+ */
+fun Connection.isFixtureDatabase(): Boolean =
+    prepareStatement("SELECT value FROM meta WHERE key = 'fixture'").use { statement ->
+        statement.executeQuery().use { rows -> rows.next() && rows.getString(1) == "true" }
+    }
+
 /** A JDBC statement as [Query]. Columns are 0 based here and 1 based in JDBC. */
 class JdbcQuery(private val connection: Connection) : Query {
     override fun run(sql: String, vararg args: String): Rows {
