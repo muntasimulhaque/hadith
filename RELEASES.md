@@ -76,7 +76,13 @@ words until its semantics merged. All three are fixed.
 **The database and `content/pin.json` are unchanged from 0.2.** No request
 was made to Sunnah.com for this release.
 
-**The hand-off record follows the bundle.**
+**The hand-off.** Run 48357273011, tag `v0.3` at b2c0b75.
+`play-store/aab/hadith-0.3.aab`, **18,820,188 bytes**, SHA-256
+`38e31ba9960d912b12ab61f1030359e127f3447ba3eda68cbdaf508098ae9e4d`, and
+`jarsigner` says `jar verified`; the signer's certificate SHA-256 is
+`53:7D:09:D2:03:00:12:9E:97:3B:79:45:31:6B:FE:24:CF:AD:CF:BC:77:EE:C5:22:9C:BF:30:17:0D:9D:E5:21`,
+the same upload key as 0.1 and 0.2. The bundle's own gate ran against the
+pinned content downloaded by hash, never the API.
 
 ## 0.2
 
