@@ -90,7 +90,7 @@ jobs:
           keytool -printcert -jarfile "$bundle" | grep -E "SHA256|Owner" | head -4
           sha256sum "$bundle" | tee "$bundle.sha256"
           stat -c "bytes %s" "$bundle"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: hadith-signed-aab
           path: |
@@ -130,7 +130,7 @@ jobs:
           ./gradlew :tools:run --args="search" --console=plain
       - name: The pin this content would carry
         run: ./gradlew :tools:run --args="pin" --console=plain
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: refreshed-content-pin
           path: |
