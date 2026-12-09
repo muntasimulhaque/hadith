@@ -375,8 +375,11 @@ A release is three steps and no more.
    `refresh` job alone, run by hand, because a release that re-downloads the
    corpus spends the API's day and cannot be repeated (owner decision, 0.1). From the newest green run on `main`, download
    `hadith-signed-aab` into `play-store/aab/` with its `.sha256`, and give the
-   store note in the hand-over message itself, as bare paragraphs under 500
-   characters. Signing is proved by `jarsigner`'s words and its certificate
+   store note in the hand-over message itself, every time a bundle is
+   delivered, as bare paragraphs under 500 characters: no quotation marks, no
+   markdown, no bullets, no code fence, and no label characters around it,
+   because the store's field renders none of them and a pasted pair of quotes
+   is a defect in the listing (owner decision, 0.1). Signing is proved by `jarsigner`'s words and its certificate
    SHA-256, never by exit code alone. This path holds while every database
    the app carries is public, which it is.
 
