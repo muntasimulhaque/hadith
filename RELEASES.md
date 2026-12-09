@@ -84,6 +84,10 @@ was made to Sunnah.com for this release.
 the same upload key as 0.1 and 0.2. The bundle's own gate ran against the
 pinned content downloaded by hash, never the API.
 
+**Submitted.** 0.3 went to Google Play for review on 9 December 2026. The
+bundle's record above stands as the one that was uploaded; the same bytes
+remain downloadable from run 48357273011 by their hash.
+
 ## 0.2
 
 **0.2 is 0.1 with its icon.** The manifest never named a launcher icon, so the
