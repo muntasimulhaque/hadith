@@ -32,7 +32,7 @@ import io.github.muntasimulhaque.hadith.ui.theme.uiTitle
 
 /** A chapter's head: the author's Arabic title over its English one, in the rubric. */
 @Composable
-fun ChapterHeader(chapter: Chapter, step: Int, bangla: Boolean) {
+fun ChapterHeader(chapter: Chapter, step: Int) {
     val palette = LocalPalette.current
     Column2(
         Modifier
@@ -49,17 +49,10 @@ fun ChapterHeader(chapter: Chapter, step: Int, bangla: Boolean) {
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        if (chapter.titleEn.isNotBlank() && !bangla) {
+        if (chapter.titleEn.isNotBlank()) {
             Text(
                 chapter.titleEn,
                 style = chapterEnglish(step),
-                color = palette.rubric,
-                modifier = Modifier.fillMaxWidth().padding(top = Space.chapterGap),
-            )
-        } else if (chapter.titleEn.isNotBlank() && bangla) {
-            Text(
-                chapter.titleEn,
-                style = chapterEnglish(step, bangla = true),
                 color = palette.rubric,
                 modifier = Modifier.fillMaxWidth().padding(top = Space.chapterGap),
             )
@@ -72,7 +65,6 @@ fun ChapterHeader(chapter: Chapter, step: Int, bangla: Boolean) {
 fun HadithRow(
     entry: ReadingItem.Entry,
     translation: Boolean,
-    bangla: Boolean,
     step: Int,
     saved: Boolean,
     onClick: () -> Unit,
@@ -100,7 +92,7 @@ fun HadithRow(
         if (translation && hadith.english.isNotBlank()) {
             Text(
                 io.github.muntasimulhaque.hadith.ui.kit.withProphetsMark(hadith.english),
-                style = readingEnglish(step, bangla = bangla),
+                style = readingEnglish(step),
                 color = palette.readingInk,
                 modifier = Modifier.fillMaxWidth().padding(top = Space.arabicToEnglish),
             )

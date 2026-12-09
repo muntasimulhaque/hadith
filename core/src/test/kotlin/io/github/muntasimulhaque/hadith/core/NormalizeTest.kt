@@ -39,11 +39,6 @@ class NormalizeTest {
     }
 
     @Test
-    fun `bangla digits become ascii digits`() {
-        assertEquals("7563", SearchQuery.asciiDigits("৭৫৬৩"))
-    }
-
-    @Test
     fun `a word keeps its run and its own rule`() {
         val words = Normalize.words("قال The 12")
         assertEquals(3, words.size)
@@ -52,9 +47,4 @@ class NormalizeTest {
         assertEquals("12", words[2].text)
     }
 
-    @Test
-    fun `a bengali vowel sign survives normalization`() {
-        assertEquals("করেন", Normalize.bangla("করেন"))
-        assertEquals("করন", Normalize.bangla("করন"))
-    }
 }

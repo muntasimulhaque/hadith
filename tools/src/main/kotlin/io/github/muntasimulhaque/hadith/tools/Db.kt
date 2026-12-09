@@ -72,12 +72,13 @@ object Db {
             )
 
             val order = listOf("bukhari", "muslim")
+            // The reading's order is the source's own: a book's narrations as
+            // it lists them, lettered variants and named entries included.
             val sorted = set.hadiths.sortedWith(
                 compareBy(
                     { order.indexOf(it.collection) },
                     { it.book },
-                    { it.number.takeWhile { c -> c.isDigit() }.toIntOrNull() ?: 0 },
-                    { it.number },
+                    { it.ordinal },
                 )
             )
 
@@ -109,7 +110,7 @@ object Db {
                 ).use { insert ->
                     for ((sort, hadith) in sorted.withIndex()) {
                         val bookKey = hadith.collection + "/" + hadith.book
-                        val position = (inBook[bookKey] ?: 0) + 1
+                        val position = hadith.ordinal + 1
                         inBook[bookKey] = position
                         insert.setInt(1, sort)
                         insert.setString(2, hadith.collection)

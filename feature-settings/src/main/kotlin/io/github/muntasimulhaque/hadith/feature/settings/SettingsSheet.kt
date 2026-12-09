@@ -22,7 +22,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
-import io.github.muntasimulhaque.hadith.data.ContentDatabase
 import io.github.muntasimulhaque.hadith.ui.kit.ActionRow
 import io.github.muntasimulhaque.hadith.ui.kit.AppSheet
 import io.github.muntasimulhaque.hadith.ui.kit.ChoiceRow
@@ -41,12 +40,9 @@ import io.github.muntasimulhaque.hadith.ui.theme.uiMuted
 
 /** What Settings draws, handed from the app. */
 data class SettingsUi(
-    val language: String = "system",
     val theme: String = "system",
     val step: Int = 3,
     val english: Boolean = true,
-    val bangla: String? = null,
-    val translations: List<ContentDatabase.Translation> = emptyList(),
     val dailyEnabled: Boolean = false,
     val dailyMinute: Int = 7 * 60,
     val dailyBlocked: Boolean = false,
@@ -56,10 +52,8 @@ data class SettingsUi(
 /** Every sentence Settings, About, and Privacy say, in one place. */
 data class SettingsStrings(
     val title: String,
-    val language: String,
     val system: String,
     val english: String,
-    val bangla: String,
     val appearance: String,
     val light: String,
     val dark: String,
@@ -67,10 +61,8 @@ data class SettingsStrings(
     val previewArabic: String,
     val previewEnglish: String,
     val translations: String,
+    val translationShow: String,
     val translationEnglish: String,
-    val translationBangla: String,
-    val translationNone: String,
-    val translationBy: String,
     val daily: String,
     val dailyOn: String,
     val dailyOff: String,
@@ -95,7 +87,7 @@ data class SettingsStrings(
 )
 
 /**
- * Settings: language, theme, size, the translations, the daily hadith, and
+ * Settings: theme, size, the translation, the daily hadith, and
  * the record of where the text came from. Every row says what it does and
  * nothing asks a question before the reading (owner decision, 0.1).
  */
@@ -103,11 +95,9 @@ data class SettingsStrings(
 fun SettingsSheet(
     ui: SettingsUi,
     strings: SettingsStrings,
-    onLanguage: (String) -> Unit,
     onTheme: (String) -> Unit,
     onStep: (Int) -> Unit,
     onEnglish: (Boolean) -> Unit,
-    onBangla: (String?) -> Unit,
     onDaily: (Boolean) -> Unit,
     onMinute: (Int) -> Unit,
     onAbout: () -> Unit,
@@ -118,11 +108,6 @@ fun SettingsSheet(
     val palette = LocalPalette.current
     AppSheet(title = strings.title, onDismiss = onDismiss, full = true) {
         Column(Modifier.fillMaxWidth().heightIn(min = 320.dp).verticalScroll(rememberScrollState())) {
-            SectionHead(strings.language)
-            ChoiceRow(strings.system, ui.language == "system") { onLanguage("system") }
-            ChoiceRow(strings.english, ui.language == "en") { onLanguage("en") }
-            ChoiceRow(strings.bangla, ui.language == "bn") { onLanguage("bn") }
-
             SectionHead(strings.appearance)
             ChoiceRow(strings.system, ui.theme == "system") { onTheme("system") }
             ChoiceRow(strings.light, ui.theme == "light") { onTheme("light") }
@@ -145,7 +130,7 @@ fun SettingsSheet(
                 )
                 Text(
                     strings.previewEnglish,
-                    style = readingEnglish(ui.step, bangla = ui.language == "bn"),
+                    style = readingEnglish(ui.step),
                     color = palette.readingInk,
                     modifier = Modifier.fillMaxWidth().padding(top = Spacer12),
                 )
@@ -153,23 +138,11 @@ fun SettingsSheet(
 
             SectionHead(strings.translations)
             SwitchRow(
-                label = strings.translationEnglish,
+                label = strings.translationShow,
                 checked = ui.english,
+                subtitle = strings.translationEnglish,
                 onCheckedChange = onEnglish,
             )
-            if (ui.translations.any { it.attached != null }) {
-                for (translation in ui.translations.filter { it.attached != null }) {
-                    ChoiceRow(
-                        label = strings.translationBangla,
-                        selected = ui.bangla == translation.id,
-                        subtitle = String.format(strings.translationBy, translation.name),
-                        onClick = { onBangla(translation.id) },
-                    )
-                }
-                if (ui.bangla != null) {
-                    ChoiceRow(strings.translationNone, selected = false) { onBangla(null) }
-                }
-            }
 
             SectionHead(strings.daily)
             SwitchRow(

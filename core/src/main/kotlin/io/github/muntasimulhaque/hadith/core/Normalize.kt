@@ -42,21 +42,6 @@ object Normalize {
     fun english(text: String): String =
         collapse(StringBuilder(Normalizer.normalize(text, Normalizer.Form.NFKC).lowercase()))
 
-    /**
-     * The Bangla text as the index sees it.
-     *
-     * The tokenizer keeps diacritics for every script (remove_diacritics=0),
-     * because Bengali's candrabindu and anusvara are marks and are part of the
-     * word, so the Bangla side is normalized here instead: composed, then
-     * compatibility-composed, then composed again, so that every way of
-     * writing a vowel sign is one way (owner decision, 0.1).
-     */
-    fun bangla(text: String): String {
-        val once = Normalizer.normalize(text, Normalizer.Form.NFC)
-        val twice = Normalizer.normalize(once, Normalizer.Form.NFKC)
-        return collapse(StringBuilder(Normalizer.normalize(twice, Normalizer.Form.NFC)))
-    }
-
     /** True when [token] holds a character of the Arabic block. */
     fun isArabic(token: String): Boolean = token.any { it.code in 0x0600..0x06FF }
 

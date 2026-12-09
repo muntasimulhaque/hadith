@@ -24,7 +24,7 @@ sealed interface SearchQuery {
         private val bare = Regex("^(\\d+)([a-z]?)$")
 
         fun parse(raw: String): SearchQuery {
-            val text = asciiDigits(raw).trim()
+            val text = raw.trim()
             if (text.isEmpty()) return Empty
             bare.matchEntire(text)?.let {
                 val (digits, suffix) = it.destructured
@@ -36,13 +36,6 @@ sealed interface SearchQuery {
                 return ReferenceJump(Reference(collection, digits + suffix))
             }
             return words(text)
-        }
-
-        /** Bangla digits become ASCII digits, so a number is one number. */
-        fun asciiDigits(text: String): String = buildString(text.length) {
-            for (ch in text) {
-                append(if (ch in '\u09E6'..'\u09EF') ('0' + (ch - '\u09E6')) else ch)
-            }
         }
 
         /**
@@ -61,14 +54,9 @@ sealed interface SearchQuery {
         /** The terms of [text] written in Arabic script. */
         fun arabicTerms(terms: List<Term>): List<Term> = terms.filter { Normalize.isArabic(it.text) }
 
-        /** The terms of [text] written in Bangla script. */
-        fun banglaTerms(terms: List<Term>): List<Term> = terms.filter { term ->
-            term.text.any { it.code in 0x0980..0x09FF }
-        }
-
-        /** The terms of [text] written in the Latin script, or in neither of the two above. */
+        /** The terms of [text] written in the Latin script. */
         fun latinTerms(terms: List<Term>): List<Term> =
-            terms.filter { !Normalize.isArabic(it.text) && it.text.none { c -> c.code in 0x0980..0x09FF } }
+            terms.filter { !Normalize.isArabic(it.text) }
 
         private fun words(input: String): SearchQuery {
             val terms = ArrayList<Term>()

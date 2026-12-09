@@ -17,9 +17,9 @@ and number stand at its foot, the number in the rubric. Tapping a hadith
 raises its card: its reference, its grade, and Copy, Share, and Save, every one
 of them in ink.
 
-The search answers as the reader types: words in Arabic or English (or Bangla,
-when a licensed translation is aboard), diacritics optional, the last word a
-prefix, a quoted span a phrase, and a bare number or `bukhari 1` a jump. A
+The search answers as the reader types: words in Arabic or English,
+diacritics optional, the last word a prefix, a quoted span a phrase, and a
+bare number or `bukhari 1` a jump. A
 found word is washed in the rubric. Browse lists the two books, their chapters,
 and the reader's saved hadith; Settings holds the language, the theme, the five
 text sizes, the translations, the daily hadith, and the record of where the
@@ -70,7 +70,8 @@ bundle costs about seven hundred requests against the API's plan: it fetches
 the content, builds it, gates it, signs it, and prints `jarsigner`'s own
 verdict.
 
-**Not in 0.1.** No Bangla translation is aboard: the Bangla interface reads the
-English translation under the Arabic, and a licensed Bangla translation of both
-books (Tawhid Publication and Hadith Academy were asked) joins in the version
-that receives its written permission. No widget.
+**One language.** The interface is English and only English: there is no
+language row, no language preference, and no second set of strings, and a test
+fails the build if one appears. The content is the Arabic text with the English
+translation. A second language would need its own translation pass and the
+owner's word first. No widget.

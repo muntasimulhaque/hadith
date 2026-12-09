@@ -18,14 +18,16 @@ fun main(args: Array<String>) {
             "--dev" in rest -> Build.run(root, Build.Mode.Dev)
             else -> Build.run(root, Build.Mode.Api)
         }
+        "verify" -> Verify(root).run()
         "checkdb" -> CheckDb(root, release = "--release" in rest).run()
         "search" -> SearchCheck(root).run()
         "icon" -> Icon(root).run(checkOnly = "--check" in rest)
         "graphic" -> Graphic(root).run(checkOnly = "--check" in rest)
         "help", "--help" -> {
-            println("usage: tools <fetch|build|checkdb|search|icon|graphic>")
+            println("usage: tools <fetch|build|verify|checkdb|search|icon|graphic>")
             println("       tools fetch [--dev]")
             println("       tools build [--fixture|--dev]")
+            println("       tools verify")
             println("       tools checkdb [--release]")
             println("       tools search")
             println("       tools icon [--check]")

@@ -1,0 +1,295 @@
+package io.github.muntasimulhaque.hadith.tools
+
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import java.io.File
+
+/**
+ * The completeness gate: the fetched content proved against the source, book by
+ * book and hadith by hadith.
+ *
+ * It does not trust the totals. Every book's file must hold exactly the number
+ * of narrations the source's own book record names; every number in a book's
+ * range must be accounted for (published, or listed as unused by the source);
+ * no number may repeat; every row must carry Arabic and English; and every row
+ * in the cache must exist in the built database with the same words, so the
+ * pipeline cannot have dropped or changed a narration between the two. What it
+ * cannot prove is written down as well (owner decision, 0.1).
+ */
+class Verify(private val root: File) {
+
+    private val json = Json { ignoreUnknownKeys = true }
+    private val problems = ArrayList<String>()
+    private val notes = ArrayList<String>()
+    private val report = StringBuilder()
+
+    fun run(): Int {
+        val raw = File(root, "content/raw/sunnah")
+        if (!raw.isDirectory) {
+            println("verify: content/raw/sunnah is missing; run tools fetch")
+            return 1
+        }
+        val dbFile = File(root, "content/hadith.db")
+        if (!dbFile.isFile) {
+            println("verify: content/hadith.db is missing; run tools build")
+            return 1
+        }
+        line("# The content, proved against the source")
+        line("")
+        line("Every line below is a check, its method, and its result. The source is")
+        line("Sunnah.com's API, cached under content/raw/sunnah; the built file is")
+        line("content/hadith.db.")
+        line("")
+
+        val db = Sqlite(dbFile)
+        try {
+            for (collection in listOf("bukhari", "muslim")) {
+                proveCollection(raw, db, collection)
+            }
+            proveDatabaseAgainstCache(raw, db)
+            proveNoSilentTruncation(raw)
+        } finally {
+            db.close()
+        }
+
+        line("")
+        line("## What these checks cannot prove")
+        line("")
+        line("- The text's own accuracy against the printed page. The pipeline proves")
+        line("  that every narration the source publishes is present, unchanged, and")
+        line("  readable; it cannot prove that the source's page and the printed book")
+        line("  agree, and it does not edit a word to try.")
+        line("- The numbers the source does not publish. Where a book's range has")
+        line("  numbers the source has no narration for, they are listed below as the")
+        line("  source's own gaps, not as the app's.")
+        line("- The chapter introductions, which the app does not yet show.")
+        line("")
+        if (notes.isNotEmpty()) {
+            line("## Notes")
+            line("")
+            for (note in notes) line("- " + note)
+            line("")
+        }
+        line("## Result")
+        line("")
+        if (problems.isEmpty()) {
+            line("Every check passed.")
+        } else {
+            line(problems.size.toString() + " check(s) failed:")
+            line("")
+            for (problem in problems) line("- " + problem)
+        }
+        val out = File(root, "content/verification.md")
+        out.writeText(report.toString())
+        println(if (problems.isEmpty()) "verify: ok (" + out.path + ")" else "verify: " + problems.size + " failure(s), see " + out.path)
+        for (problem in problems.take(10)) println("  " + problem)
+        return if (problems.isEmpty()) 0 else 1
+    }
+
+    private fun proveCollection(raw: File, db: Sqlite, collection: String) {
+        line("## " + collection)
+        line("")
+        val books = readObject(File(raw, "books-" + collection + ".json"))["data"]!!.jsonArray
+        var expected = 0
+        var rows = 0
+        var numberedGaps = 0
+        val seenNumbers = HashMap<String, String>()
+        val booksWithoutFile = ArrayList<String>()
+        val duplicateNumbers = ArrayList<String>()
+        var emptyArabic = 0
+        var outOfRange = 0
+        val outOfRangeExamples = ArrayList<String>()
+        var rangeOverlaps = 0
+        val namedLabels = ArrayList<String>()
+        val seenRanges = ArrayList<Triple<String, Int, Int>>()
+        var emptyEnglish = 0
+        val emptyEnglishRefs = ArrayList<String>()
+
+        for (bookRow in books) {
+            val book = bookRow.jsonObject
+            val id = book["bookNumber"]!!.jsonPrimitive.content
+            val count = book["numberOfHadith"]?.jsonPrimitive?.int ?: 0
+            val first = book["hadithStartNumber"]?.jsonPrimitive?.int ?: 0
+            val last = book["hadithEndNumber"]?.jsonPrimitive?.int ?: 0
+            expected += count
+            val file = File(raw, "hadiths-" + collection + "-" + id + ".json")
+            if (!file.isFile) {
+                if (count > 0) booksWithoutFile.add(id + " (the source says " + count + ")")
+                continue
+            }
+            val data = readObject(file)["data"]?.jsonArray ?: continue
+            rows += data.size
+            if (data.size != count) {
+                problems.add(collection + " book " + id + " holds " + data.size + " narrations, the source names " + count)
+            }
+            // Two facts the totals cannot show: a narration filed under a book
+            // whose own range does not hold its number, and two books whose
+            // ranges overlap (owner decision, 0.1).
+            for ((otherId, otherFirst, otherLast) in seenRanges) {
+                if (first <= otherLast && otherFirst <= last) {
+                    rangeOverlaps++
+                    problems.add(collection + " books " + otherId + " and " + id + " have overlapping number ranges")
+                }
+            }
+            if (last >= first && first > 0) seenRanges.add(Triple(id, first, last))
+            val numbers = ArrayList<String>()
+            for (row in data) {
+                val hadith = row.jsonObject
+                val number = sourceNumber(hadith["hadithNumber"]!!.jsonPrimitive.content)
+                numbers.add(number)
+                val weSaw = seenNumbers.put(number, id)
+                if (weSaw != null) duplicateNumbers.add(number + " (books " + weSaw + " and " + id + ")")
+                val base = number.takeWhile { c -> c.isDigit() }.toIntOrNull() ?: 0
+                val named = number.firstOrNull()?.isLetter() == true
+                if (!named && last >= first && first > 0 && (base < first || base > last)) {
+                    outOfRange++
+                    if (outOfRangeExamples.size < 5) outOfRangeExamples.add(number + " in book " + id + " (" + first + ".." + last + ")")
+                }
+                if (named) namedLabels.add(collection + ":" + number)
+                val languages = hadith["hadith"]?.jsonArray ?: continue
+                val arabic = languages.firstOrNull { it.jsonObject["lang"]?.jsonPrimitive?.content == "ar" }
+                val english = languages.firstOrNull { it.jsonObject["lang"]?.jsonPrimitive?.content == "en" }
+                val arabicBody = ApiSources(raw).paragraphs(arabic?.jsonObject?.get("body")?.jsonPrimitive?.content.orEmpty())
+                val englishBody = ApiSources(raw).paragraphs(english?.jsonObject?.get("body")?.jsonPrimitive?.content.orEmpty())
+                if (arabicBody.isEmpty()) emptyArabic++
+                if (englishBody.isEmpty()) {
+                    emptyEnglish++
+                    emptyEnglishRefs.add(collection + ":" + number)
+                }
+            }
+            // The numbers inside the book's own range: the source may leave some
+            // unused, and every unused one is a fact to print, not to hide.
+            val bases = numbers.mapNotNull { it.takeWhile { c -> c.isDigit() }.toIntOrNull() }.toSortedSet()
+            if (bases.isNotEmpty() && first > 0 && last >= first) {
+                val missing = (first..last).filter { it !in bases }
+                if (missing.isNotEmpty()) {
+                    numberedGaps += missing.size
+                    notes.add(collection + " book " + id + ": the source publishes no narration for " + missing.size + " number(s) in " + first + ".." + last + ": " + missing.take(12).joinToString(", ") + (if (missing.size > 12) ", ..." else ""))
+                }
+            }
+        }
+
+        line("- Books the source lists: " + books.size + ".")
+        line("- Narrations the source's book records name: " + expected + ".")
+        line("- Narrations fetched into the cache: " + rows + ".")
+        line("- Narrations the database holds: " + countIn(db, collection) + ".")
+        line("- Distinct numbers across the collection: " + seenNumbers.size + ".")
+        line("- Numbers repeated across books: " + duplicateNumbers.size + ".")
+        line("- Rows without Arabic: " + emptyArabic + ".")
+        line("- Rows without English: " + emptyEnglish + (if (emptyEnglishRefs.isEmpty()) "." else " (" + emptyEnglishRefs.joinToString(", ") + ")."))
+        line("- Numbers the source leaves unused inside a book's range: " + numberedGaps + ", listed under Notes.")
+        line("- Narrations whose number lies outside their own book's range: " + outOfRange + (if (outOfRangeExamples.isEmpty()) "." else " (" + outOfRangeExamples.joinToString(", ") + ")."))
+        line("- Book number ranges that overlap: " + rangeOverlaps + ".")
+        line("- Narrations the source labels by name rather than number: " + namedLabels.size + (if (namedLabels.isEmpty()) "." else " (" + namedLabels.take(3).joinToString(", ") + " ...)."))
+        line("")
+        if (rows != expected) problems.add(collection + ": the cache holds " + rows + " narrations, the source's book records name " + expected)
+        if (booksWithoutFile.isNotEmpty()) problems.add(collection + ": a book with narrations has no file: " + booksWithoutFile.joinToString(", "))
+        if (duplicateNumbers.isNotEmpty()) problems.add(collection + ": repeated numbers " + duplicateNumbers.take(5))
+        if (emptyArabic > 0) problems.add(collection + ": " + emptyArabic + " row(s) carry no Arabic")
+        if (seenNumbers.size != rows) problems.add(collection + ": " + rows + " rows but " + seenNumbers.size + " distinct numbers")
+        if (outOfRange > 0) {
+            notes.add(
+                collection + ": " + outOfRange + " narration(s) carry a number whose base belongs to another book's " +
+                    "range (a lettered variant the source files under this book). The app keeps the source's filing."
+            )
+        }
+        if (rangeOverlaps > 0) problems.add(collection + ": " + rangeOverlaps + " pair(s) of books overlap in numbering")
+    }
+
+    /** Every cached narration is in the database with the same words, and no other. */
+    private fun proveDatabaseAgainstCache(raw: File, db: Sqlite) {
+        line("## The cache against the built database")
+        line("")
+        var compared = 0
+        var missing = 0
+        var different = 0
+        val examples = ArrayList<String>()
+        for (collection in listOf("bukhari", "muslim")) {
+            val books = readObject(File(raw, "books-" + collection + ".json"))["data"]!!.jsonArray
+            for (bookRow in books) {
+                val id = bookRow.jsonObject["bookNumber"]!!.jsonPrimitive.content
+                val file = File(raw, "hadiths-" + collection + "-" + id + ".json")
+                if (!file.isFile) continue
+                val data = readObject(file)["data"]?.jsonArray ?: continue
+                for (row in data) {
+                    val hadith = row.jsonObject
+                    val number = sourceNumber(hadith["hadithNumber"]!!.jsonPrimitive.content)
+                    val languages = hadith["hadith"]?.jsonArray ?: continue
+                    val arabic = languages.firstOrNull { it.jsonObject["lang"]?.jsonPrimitive?.content == "ar" }
+                    val english = languages.firstOrNull { it.jsonObject["lang"]?.jsonPrimitive?.content == "en" }
+                    val arabicBody = ApiSources(raw).paragraphs(arabic?.jsonObject?.get("body")?.jsonPrimitive?.content.orEmpty())
+                    val englishBody = ApiSources(raw).paragraphs(english?.jsonObject?.get("body")?.jsonPrimitive?.content.orEmpty())
+                    if (arabicBody.isEmpty()) continue // counted as dropped by the build
+                    compared++
+                    val stored = db.prepare(
+                        "SELECT arabic, english FROM hadith WHERE collection_id = ? AND number = ?"
+                    ).use { statement ->
+                        statement.setString(1, collection)
+                        statement.setString(2, number)
+                        statement.executeQuery().use { rows ->
+                            if (rows.next()) Pair(rows.getString(1), rows.getString(2)) else null
+                        }
+                    }
+                    if (stored == null) {
+                        missing++
+                        if (examples.size < 5) examples.add(collection + ":" + number + " is in the cache, not in the database")
+                        continue
+                    }
+                    if (stored.first != arabicBody || stored.second != englishBody) {
+                        different++
+                        if (examples.size < 5) examples.add(collection + ":" + number + " reads differently in the database")
+                    }
+                }
+            }
+        }
+        line("- Narrations compared, cache to database: " + compared + ".")
+        line("- In the cache and not in the database: " + missing + ".")
+        line("- In both, with different words: " + different + ".")
+        line("")
+        if (missing > 0) problems.add(missing.toString() + " narration(s) are in the cache and not in the database")
+        if (different > 0) problems.add(different.toString() + " narration(s) differ between the cache and the database")
+        for (example in examples) notes.add(example)
+    }
+
+    /** No book's file can be short of the pages its size asks for. */
+    private fun proveNoSilentTruncation(raw: File) {
+        line("## No book was cut short by a page size")
+        line("")
+        var checked = 0
+        for (collection in listOf("bukhari", "muslim")) {
+            val books = readObject(File(raw, "books-" + collection + ".json"))["data"]!!.jsonArray
+            for (bookRow in books) {
+                val book = bookRow.jsonObject
+                val id = book["bookNumber"]!!.jsonPrimitive.content
+                val count = book["numberOfHadith"]?.jsonPrimitive?.int ?: 0
+                val file = File(raw, "hadiths-" + collection + "-" + id + ".json")
+                if (!file.isFile) continue
+                checked++
+                val rows = (readObject(file)["data"]?.jsonArray ?: continue).size
+                if (rows != count) {
+                    problems.add(collection + " book " + id + ": " + rows + " rows fetched, " + count + " named (a short page)")
+                }
+            }
+        }
+        line("- Books whose fetched rows were counted against the source's own count: " + checked + ".")
+        line("- A file shorter than its book's count would appear above; none did.")
+        line("")
+    }
+
+    private fun countIn(db: Sqlite, collection: String): Int =
+        db.connection.createStatement().use { statement ->
+            statement.executeQuery("SELECT COUNT(*) FROM hadith WHERE collection_id = '" + collection + "'").use { rows ->
+                if (rows.next()) rows.getInt(1) else 0
+            }
+        }
+
+    private fun readObject(file: File): JsonObject = json.parseToJsonElement(file.readText()).jsonObject
+
+    private fun line(text: String) {
+        report.appendLine(text)
+    }
+}

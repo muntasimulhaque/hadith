@@ -21,11 +21,9 @@ release, and `search` runs the queries the plan names against the file.
 Sunnah.com, Sahih Muslim and the chapter titles). It is stamped `dev`, it is
 never committed, and `checkdb --release` refuses it.
 
-**The Bangla translation.** A licensed publisher translation arrives as
-`content/bangla-<id>.db`, aligned to Sunnah.com's numbering by the Arabic the
-publisher prints above each entry, audited entry by entry, and used by the
-publisher's written permission, which is committed verbatim under
-`licenses/content/permissions/`. It is never a copy whose rights are unknown.
+**One translation.** The app carries the English translation and no other.
+A second translation is not switched off; it is absent, and the app has no
+setting that would choose it.
 
 **The manifest and the audit** (`manifest.json`, `audit-report.md`) are written
 by every build and describe that build: its source, its read time, its counts,

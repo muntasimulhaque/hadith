@@ -2,7 +2,7 @@
   <img src="play-store/icon-512.png" width="128" alt="The app icon: a pointed arch with one red line of the rubric across it, on a leather ground">
 </p>
 <h1 align="center">Hadith: The Prophet's Guidance</h1>
-<p align="center">A free, offline hadith reader for Android, built to be read.<br>English and বাংলা.</p>
+<p align="center">A free, offline hadith reader for Android, built to be read.<br>Arabic with the English translation.</p>
 
 <p align="center">
   <a href="https://github.com/muntasimulhaque/hadith/actions/workflows/build.yml"><img src="https://github.com/muntasimulhaque/hadith/actions/workflows/build.yml/badge.svg" alt="Build status"></a>
@@ -27,11 +27,8 @@ ads, no trackers, and nothing collected.
 
 Sahih al-Bukhari and Sahih Muslim, in Arabic with the English translations of
 Muhsin Khan and Abdul Hamid Siddiqui, and the authors' chapter titles, built
-from Sunnah.com's API with its numbering. The English and Bangla interfaces
-ship together. A Bangla translation of the two books joins when its publisher's
-written permission arrives; the plan and the request are in
-[`HADITH-PLAN.md`](https://github.com/muntasimulhaque/hadith) history and in
-`licenses/content/permissions/`.
+from Sunnah.com's API with its numbering. The interface speaks English, and
+only English: one language, no language setting (owner decision, 0.1).
 
 ## The reading
 

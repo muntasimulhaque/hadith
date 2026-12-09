@@ -63,7 +63,6 @@ data class SearchUi(
     val failed: Boolean = false,
     val ran: Boolean = false,
     val translation: Boolean = true,
-    val bangla: Boolean = false,
     val step: Int = 3,
     val collectionTitles: Map<Collection, String> = emptyMap(),
 ) {
@@ -232,19 +231,7 @@ private fun ResultRow(hit: SearchHit, ui: SearchUi, strings: SearchStrings, onCl
             Snippet(
                 hit.english,
                 hit.englishRanges,
-                readingEnglish(ui.step, bangla = ui.bangla),
-                palette.readingInk,
-                palette.rubricFound,
-                Modifier.padding(top = 4.dp),
-                maxLines = 2,
-            )
-        }
-        val banglaText = hit.bangla
-        if (banglaText != null && hit.banglaRanges.isNotEmpty()) {
-            Snippet(
-                banglaText,
-                hit.banglaRanges,
-                readingEnglish(ui.step, bangla = true),
+                readingEnglish(ui.step),
                 palette.readingInk,
                 palette.rubricFound,
                 Modifier.padding(top = 4.dp),

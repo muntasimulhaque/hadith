@@ -35,7 +35,6 @@ fun SavedSheet(
     strings: BrowseStrings,
     collectionTitles: Map<io.github.muntasimulhaque.hadith.core.Collection, String>,
     translation: Boolean,
-    bangla: Boolean,
     step: Int,
     onOpen: (Reference) -> Unit,
     onRemove: (Reference) -> Unit,
@@ -73,7 +72,7 @@ fun SavedSheet(
                         if (translation && hadith.english.isNotBlank()) {
                             Text(
                                 hadith.english.take(120),
-                                style = readingEnglish(step, bangla = bangla),
+                                style = readingEnglish(step),
                                 color = palette.muted,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,

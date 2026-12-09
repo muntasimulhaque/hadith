@@ -1,6 +1,7 @@
 package io.github.muntasimulhaque.hadith.core
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -18,7 +19,18 @@ class ReferenceTest {
         assertNull(Reference.parse("muslim"))
         assertNull(Reference.parse(":1"))
         assertNull(Reference.parse("other:1"))
-        assertNull(Reference.parse("bukhari:x"))
+        assertNull(Reference.parse("bukhari:"))
+        assertNull(Reference.parse("bukhari:1:2"))
+    }
+
+    @Test
+    fun `a narration the source names rather than numbers is a reference too`() {
+        // Sunnah.com labels most of Muslim's introduction "Introduction 8".
+        val named = Reference.parse("muslim:Introduction 8")
+        assertNotNull(named)
+        assertEquals("Introduction 8", named!!.number)
+        assertEquals(0, named.baseNumber)
+        assertEquals("muslim:Introduction 8", named.toString())
     }
 
     @Test

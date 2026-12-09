@@ -42,7 +42,6 @@ fun ReadingScreen(
     title: String,
     subtitle: String,
     translation: Boolean,
-    bangla: Boolean,
     step: Int,
     saved: Set<String>,
     listState: LazyListState,
@@ -92,11 +91,10 @@ fun ReadingScreen(
                 contentType = { item -> if (item is ReadingItem.Heading) "heading" else "entry" },
             ) { item ->
                 when (item) {
-                    is ReadingItem.Heading -> ChapterHeader(item.chapter, step, bangla)
+                    is ReadingItem.Heading -> ChapterHeader(item.chapter, step)
                     is ReadingItem.Entry -> HadithRow(
                         entry = item,
                         translation = translation,
-                        bangla = bangla,
                         step = step,
                         saved = item.hadith.reference.toString() in saved,
                         onClick = { onOpenCard(item) },

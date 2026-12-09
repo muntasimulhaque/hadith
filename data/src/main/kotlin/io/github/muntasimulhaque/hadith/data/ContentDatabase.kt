@@ -15,15 +15,12 @@ class ContentException(val storage: Boolean, cause: Throwable? = null) :
  *
  * The file ships inside the app with its search index already built by tools,
  * because an index of this size would cost the phone seconds and battery on
- * its first run, and the speed gates ask for one. It is copied once per app
- * version into filesDir and opened read only; a Bangla translation, when one
- * is licensed, arrives as its own file and is attached beside it (owner
- * decision, 0.1).
+ * its first run, and the speed gates ask for one. It is copied once per content
+ * version into filesDir and opened read only (owner decision, 0.1).
  */
 class ContentDatabase private constructor(
     private val db: SQLiteDatabase,
     val contentVersion: String,
-    val translations: List<Translation>,
     val onDevice: File,
 ) {
 
@@ -33,10 +30,7 @@ class ContentDatabase private constructor(
         db.close()
     }
 
-    /** Every table the app reads, with the attachment prefix of its database. */
     fun query(sql: String, vararg args: String): Cursor = db.rawQuery(sql, args)
-
-    data class Translation(val id: String, val name: String, val attached: String?)
 
     companion object {
         const val ASSET = "hadith.db"
@@ -63,19 +57,7 @@ class ContentDatabase private constructor(
                     SQLiteDatabase.OPEN_READONLY,
                 )
                 val contentVersion = meta(db, "content_version") ?: "unknown"
-                val bangla = context.assets.list("")?.filter { it.startsWith("bangla-") && it.endsWith(".db") }.orEmpty()
-                val translations = ArrayList<Translation>()
-                translations.add(Translation("english", "English", null))
-                for (name in bangla) {
-                    val id = name.removePrefix("bangla-").removeSuffix(".db")
-                    val file = File(context.filesDir, name)
-                    if (!file.isFile) {
-                        copyAsset(context, file, name)
-                    }
-                    db.execSQL("ATTACH DATABASE ? AS ?", arrayOf(file.absolutePath, "bn_" + id))
-                    translations.add(Translation(id, banglaName(id), "bn_" + id))
-                }
-                return ContentDatabase(db, contentVersion, translations, target)
+                return ContentDatabase(db, contentVersion, target)
             } catch (e: IOException) {
                 throw ContentException(storage = true, cause = e)
             } catch (e: Throwable) {
@@ -116,11 +98,5 @@ class ContentDatabase private constructor(
             else @Suppress("DEPRECATION") info.versionCode.toLong()
         }
 
-        /** The publisher's name for a translation id, until its manifest names it. */
-        private fun banglaName(id: String): String = when (id) {
-            "tawhid" -> "তাওহীদ পাবলিকেশন্স"
-            "academy" -> "হাদীস একাডেমী"
-            else -> id
-        }
     }
 }

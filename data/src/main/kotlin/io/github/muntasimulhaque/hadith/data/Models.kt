@@ -9,7 +9,7 @@ import io.github.muntasimulhaque.hadith.core.Reference
 /** What the reading shows, and where it stands. */
 sealed interface ContentState {
     data object Loading : ContentState
-    data class Ready(val contentVersion: String, val translations: List<ContentDatabase.Translation>) : ContentState
+    data class Ready(val contentVersion: String) : ContentState
     data class Failed(val storage: Boolean) : ContentState
 }
 
@@ -20,10 +20,8 @@ data class SearchHit(
     val chapterTitleAr: String,
     val arabic: String,
     val english: String,
-    val bangla: String?,
     val arabicRanges: List<IntRange>,
     val englishRanges: List<IntRange>,
-    val banglaRanges: List<IntRange>,
     val score: Int,
 )
 

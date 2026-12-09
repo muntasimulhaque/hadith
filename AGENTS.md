@@ -4,7 +4,7 @@
 `git pull origin main`.** The owner works from more than one machine, and a
 session that has not pulled has not started.
 
-A free, offline hadith reader for Android, in English and Bangla. It carries
+A free, offline hadith reader for Android, in English, carrying
 Sahih al-Bukhari and Sahih Muslim, in Arabic and English, and nothing else
 stands between the reader and the text.
 
@@ -72,13 +72,10 @@ as a dead letter.
 4. **The text is untouchable.** Not one byte of hadith text, chapter title, or
    translation is edited by hand or by code in the app. Content changes only
    through `tools/`, from Sunnah.com's own API for the Arabic and the
-   English, and from a publisher's files for a Bangla translation, and every
+   English, and every
    build records its source, the date it was read, the counts the source
    reported, and the database's checksum in `content/manifest.json`. The
-   numbering is Sunnah.com's, verbatim, suffixes included. A Bangla
-   translation enters only by the publisher's written permission, committed
-   verbatim under `licenses/content/permissions/` with its request, as the
-   Quran app keeps the Al-Bayan permission.
+   numbering is Sunnah.com's, verbatim, suffixes included.
 5. **The app must not crash.** No `!!`, no unchecked casts, no swallowed
    exceptions. State survives rotation, backgrounding, and process death. A
    crash is a stop-the-line event.
@@ -88,24 +85,18 @@ as a dead letter.
 7. **Accessibility is a rule, not a feature.** TalkBack works end to end, the
    reading honors the system font scale at its own five steps, and contrast
    targets live in the theme and are measured by a test.
-8. **Two UI languages, two translations, parity.** English is the default and
-   the fallback, and the app follows the phone's language silently: no
-   language screen stands before the reading. English and Bangla ship
-   together, the strings in each module's `values-bn`; a reader who wants
-   another language chooses it in Settings. The content follows the same
-   rule: the English reader reads Bukhari and Muslim in English, and the
-   Bangla reader reads them in Bangla, from a complete translation used by
-   written permission, never from a copy whose rights are unknown. 1.0 ships
-   with both when the permission is in hand; if it is slow or refused, 1.0
-   ships Arabic and English first and the Bangla translation follows (owner
-   decision, 0.1). Until it arrives, the Bangla interface shows the English
-   translation under the Arabic by default, and the reader can turn it off in
-   Settings. One translation shows on the page at a time by default, the
-   reader's own; the other is a switch away; and when two Bangla translations
-   are licensed, both ship as choices (owner decision, 0.1). Arabic is data,
-   not a locale, so the Arabic stays right to left on every phone. The
-   frozen names (`app_name`, `first_paint_title`, `first_paint_subtitle`, the
-   store title) are never translated.
+8. **One interface language: English.** The app speaks English and only
+   English. There is no language row, no language preference, no per-screen
+   override, no deep link that changes language, and no `values-bn`: a second
+   language is not switched off, it is absent, and `EnglishOnlyTest` fails the
+   build over a `values-` folder, a Bengali letter in a string, or a language
+   selector's remains (owner decision, 0.1). The content is Arabic with the
+   English translation, one translation at a time, and the reader may hide it
+   in Settings. Arabic is data, not a locale, so the Arabic stays right to
+   left. A second interface language needs a real translation pass, its own
+   `values-xx` folder, and the owner's word first; the frozen names
+   (`app_name`, `first_paint_title`, `first_paint_subtitle`, the store title)
+   are never translated.
 9. **Reader first.** The app opens on the hadith the reader left. There is no
    home screen, no dashboard, and no permanent tab bar; Browse, Search, and
    Settings are sheets raised from a slim bar, and Saved lives inside Browse.
@@ -135,7 +126,7 @@ as a dead letter.
 - **User-facing strings** live in the `strings.xml` of the module that draws
   them, nowhere in Kotlin. **Colors** live in the theme, nowhere else. A
   sentence two modules need is written in each of them, and `CopyParityTest`
-  holds every English string to its Bangla.
+  holds every string to the one language it is written in.
 - **Small pieces, plain names.** Split early, and a name that says the idea
   beats a name that says the screen.
 - **A test's name is a sentence.** In a JVM suite it is a backticked sentence
@@ -164,7 +155,7 @@ as a dead letter.
 | `feature-settings/` | Settings, About, and Privacy |
 | `app/` | the shell: the activity, the view model that holds the one state and the open sheet, the screen that composes the features and hosts the sheets, the daily hadith's scheduler, worker, receiver, and notification, the frozen names |
 | `tools/` | the offline pipeline (`--args="help"` lists it): `fetch` reads Sunnah.com's API and `fetch --dev` the two public sets for the development database, `build` writes the database and the manifest, `checkdb` and `search` are the content gates, `icon` draws the mark, `graphic` draws the store's feature graphic |
-| `content/` | `hadith.db` (committed), `manifest.json`, `audit-report.md`, and, when a Bangla translation is licensed, `bangla-<id>.db` with its audit; `raw/` is local and gitignored and holds every API response and every publisher's file the databases were built from |
+| `content/` | the built `hadith.db` and its `manifest.json` and `audit-report.md` (all build outputs, gitignored); `verification.md`, the proof of the fetched content; `raw/` is local and gitignored and holds every API response the database was built from |
 | `licenses/` | the SIL Open Font License 1.1 the five faces ship under, and `content/permissions/` with every publisher's written permission and its request |
 | `play-store/` | the listing, the icon, the feature graphic, the screenshots |
 | `docs/` | the Pages site and the privacy policy Play links to |
@@ -205,9 +196,8 @@ as a dead letter.
 - **the offer**: the one sheet that offers the daily hadith, after the
   reader has passed the 50th hadith of a book, once per install.
 - **a translation**: one language's text under the Arabic. English ships
-  from Sunnah.com; a Bangla translation ships from its publisher by written
-  permission, one database per publisher, aligned to Sunnah.com's numbering
-  by the Arabic the publisher prints, never by hand.
+  from Sunnah.com, and it is English: the app carries one translation, and a
+  reader may hide it.
 - **the hadith card**: the sheet one hadith opens. The hadith is already on
   the reading, so the card shows its reference and its acts: Copy, Share, and
   Save.
@@ -298,11 +288,7 @@ A release is three steps and no more.
    store note in the hand-over message itself, as bare paragraphs under 500
    characters. Signing is proved by `jarsigner`'s words and its certificate
    SHA-256, never by exit code alone. This path holds while every database
-   the app carries is public. When a licensed Bangla database may not be
-   published, the owner's machine imports it, assembles the bundle with the
-   vault's keystore, and verifies it the same way; CI still gates the public
-   part, and the release notes say which path built the bundle (owner
-   decision, 0.1).
+   the app carries is public, which it is.
 
 When a visible surface changed, capture the store set on the owner's emulator
 with the screenshot class named in `HADITH-PLAN.md`, read the frames, and copy

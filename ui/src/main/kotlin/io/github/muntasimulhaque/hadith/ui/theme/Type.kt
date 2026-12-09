@@ -15,11 +15,11 @@ import io.github.muntasimulhaque.hadith.ui.R
 /**
  * The app's voices, and the five steps of its text.
  *
- * Kitab sets every Arabic: the hadith, the chapter's Arabic title, the first
- * paint's word. Literata sets the English reading. Inter sets what the app
- * says about itself. Two Noto faces, Sans and Serif, do the same two jobs in
- * Bengali. The steps are in sp, so the system font scale applies on top of
- * them (owner decision, 0.1).
+ * Kitab sets every Arabic: the hadith, the chapter's Arabic title. Literata
+ * sets the English reading. Inter sets what the app says about itself. The
+ * steps are in sp, so the system font scale applies on top of them (owner
+ * decision, 0.1). The interface speaks English, and only English, in this
+ * release.
  */
 
 private fun cut(
@@ -44,15 +44,6 @@ val Literata = FontFamily(
     cut(R.font.literata_variable, FontWeight.Medium),
     cut(R.font.literata_italic_variable, FontWeight.Normal, FontStyle.Italic),
 )
-val NotoSansBengali = FontFamily(
-    cut(R.font.noto_sans_bengali, FontWeight.Normal),
-    cut(R.font.noto_sans_bengali, FontWeight.Medium),
-)
-val NotoSerifBengali = FontFamily(
-    cut(R.font.noto_serif_bengali, FontWeight.Normal),
-    cut(R.font.noto_serif_bengali, FontWeight.Medium),
-)
-
 /** The five steps: 1 the smallest, 3 the default, 5 the largest. */
 object Steps {
     val arabic = listOf(20f, 23f, 26f, 29f, 32f)
@@ -70,7 +61,7 @@ private fun trim() = LineHeightStyle(
 )
 
 @Composable
-fun readingArabic(step: Int, bangla: Boolean = false): TextStyle = TextStyle(
+fun readingArabic(step: Int): TextStyle = TextStyle(
     fontFamily = Kitab,
     fontSize = Steps.arabicSize(step).sp,
     lineHeight = (Steps.arabicSize(step) * 1.85f).sp,
@@ -79,8 +70,8 @@ fun readingArabic(step: Int, bangla: Boolean = false): TextStyle = TextStyle(
 )
 
 @Composable
-fun readingEnglish(step: Int, bangla: Boolean = false): TextStyle = TextStyle(
-    fontFamily = if (bangla) NotoSerifBengali else Literata,
+fun readingEnglish(step: Int): TextStyle = TextStyle(
+    fontFamily = Literata,
     fontSize = Steps.englishSize(step).sp,
     lineHeight = (Steps.englishSize(step) * 1.5f).sp,
     lineHeightStyle = trim(),
@@ -97,8 +88,8 @@ fun chapterArabic(step: Int): TextStyle = TextStyle(
 )
 
 @Composable
-fun chapterEnglish(step: Int, bangla: Boolean = false): TextStyle = TextStyle(
-    fontFamily = if (bangla) NotoSansBengali else Inter,
+fun chapterEnglish(step: Int): TextStyle = TextStyle(
+    fontFamily = Inter,
     fontSize = (Steps.englishSize(step) - 4f).sp,
     fontWeight = FontWeight.Medium,
     lineHeight = ((Steps.englishSize(step) - 4f) * 1.4f).sp,
@@ -106,22 +97,22 @@ fun chapterEnglish(step: Int, bangla: Boolean = false): TextStyle = TextStyle(
 )
 
 @Composable
-fun uiLabel(bangla: Boolean = false): TextStyle = TextStyle(
-    fontFamily = if (bangla) NotoSansBengali else Inter,
+fun uiLabel(): TextStyle = TextStyle(
+    fontFamily = Inter,
     fontSize = 14.sp,
     lineHeight = 20.sp,
     fontSynthesis = FontSynthesis.None,
 )
 
 @Composable
-fun uiLabelMedium(bangla: Boolean = false): TextStyle = uiLabel(bangla).copy(fontWeight = FontWeight.Medium)
+fun uiLabelMedium(): TextStyle = uiLabel().copy(fontWeight = FontWeight.Medium)
 
 @Composable
-fun uiMuted(bangla: Boolean = false): TextStyle = uiLabel(bangla).copy(fontSize = 12.sp, lineHeight = 16.sp)
+fun uiMuted(): TextStyle = uiLabel().copy(fontSize = 12.sp, lineHeight = 16.sp)
 
 @Composable
-fun uiTitle(bangla: Boolean = false): TextStyle = TextStyle(
-    fontFamily = if (bangla) NotoSansBengali else Inter,
+fun uiTitle(): TextStyle = TextStyle(
+    fontFamily = Inter,
     fontSize = 16.sp,
     fontWeight = FontWeight.Medium,
     lineHeight = 22.sp,

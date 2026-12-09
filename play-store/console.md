@@ -17,7 +17,7 @@ resulting rating is expected to be Everyone / 3+.
 
 **Target audience.** 13 and older, or all ages; the app has no advertising and
 no data collection, so the Families policy's extra requirements do not apply.
-The store listing is in English, and the app speaks English and Bangla.
+The store listing is in English, and the app speaks English, with the Arabic text and its English translation.
 
 **App access.** All functionality is available without a login. No credentials
 are needed.

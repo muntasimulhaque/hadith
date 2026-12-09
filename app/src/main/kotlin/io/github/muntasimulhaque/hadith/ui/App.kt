@@ -52,7 +52,6 @@ import io.github.muntasimulhaque.hadith.ui.kit.TextButton
 import io.github.muntasimulhaque.hadith.ui.theme.HadithTheme
 import io.github.muntasimulhaque.hadith.ui.theme.LocalPalette
 import io.github.muntasimulhaque.hadith.ui.theme.Space
-import io.github.muntasimulhaque.hadith.ui.theme.rememberLocalizedContext
 import io.github.muntasimulhaque.hadith.ui.theme.uiLabel
 import io.github.muntasimulhaque.hadith.ui.theme.uiTitle
 import io.github.muntasimulhaque.hadith.feature.browse.R as BrowseR
@@ -65,8 +64,7 @@ fun App(model: MainViewModel) {
     val state = model.state
     val context = LocalContext.current
     HadithTheme(dark = state.dark) {
-        val localized = rememberLocalizedContext(state.language)
-        CompositionLocalProvider(LocalContext provides localized) {
+        run {
             Box(Modifier.fillMaxSize().background(LocalPalette.current.background)) {
                 when (val content = state.content) {
                     is ContentState.Loading -> FirstPaint(
@@ -88,7 +86,6 @@ private fun Reading(model: MainViewModel) {
     val state = model.state
     val context = LocalContext.current
     val listState = rememberLazyListState()
-    val banglaUi = state.language == "bn"
     val title = stringResource(
         if (state.collection == Collection.Bukhari) ReadingR.string.collection_bukhari
         else ReadingR.string.collection_muslim
@@ -104,7 +101,6 @@ private fun Reading(model: MainViewModel) {
         title = title,
         subtitle = subtitle,
         translation = state.english,
-        bangla = banglaUi,
         step = state.step,
         saved = state.saved.toSet(),
         listState = listState,
@@ -170,7 +166,7 @@ private fun Reading(model: MainViewModel) {
             }
         }
         Sheet.Search -> SearchSheet(
-            ui = state.search.copy(step = state.step, bangla = banglaUi, translation = state.english),
+            ui = state.search.copy(step = state.step, translation = state.english),
             strings = SearchStrings(
                 title = stringResource(SearchR.string.search_sheet_name),
                 hint = stringResource(SearchR.string.search_hint),
@@ -199,7 +195,6 @@ private fun Reading(model: MainViewModel) {
                 collection = state.collection,
                 savedCount = state.saved.size,
                 step = state.step,
-                bangla = banglaUi,
                 currentChapter = model.currentChapterId(),
             ),
             strings = browseStrings(),
@@ -217,7 +212,6 @@ private fun Reading(model: MainViewModel) {
                 Collection.Muslim to stringResource(ReadingR.string.collection_muslim),
             ),
             translation = state.english,
-            bangla = banglaUi,
             step = state.step,
             onOpen = { model.closeSheet(); model.open(it, scroll = true) },
             onRemove = { model.toggleSaved(it) },
@@ -225,22 +219,17 @@ private fun Reading(model: MainViewModel) {
         )
         Sheet.Settings -> SettingsSheet(
             ui = state.settings.copy(
-                language = state.language,
                 theme = state.theme,
                 step = state.step,
                 english = state.english,
-                bangla = state.banglaId,
-                translations = model.translations(),
                 dailyEnabled = state.daily,
                 dailyMinute = state.dailyMinute,
                 version = state.version,
             ),
             strings = settingsStrings(),
-            onLanguage = model::setLanguage,
             onTheme = model::setTheme,
             onStep = model::setStep,
             onEnglish = model::setEnglish,
-            onBangla = model::setBangla,
             onDaily = model::setDaily,
             onMinute = model::setDailyMinute,
             onAbout = { model.sheet(Sheet.About) },
@@ -391,10 +380,8 @@ private fun browseStrings(): BrowseStrings = BrowseStrings(
 @Composable
 private fun settingsStrings(): SettingsStrings = SettingsStrings(
     title = stringResource(SettingsR.string.settings_title),
-    language = stringResource(SettingsR.string.settings_language),
-    system = stringResource(SettingsR.string.settings_language_system),
-    english = stringResource(SettingsR.string.settings_language_en),
-    bangla = stringResource(SettingsR.string.settings_language_bn),
+    system = stringResource(SettingsR.string.settings_theme_system),
+    english = stringResource(SettingsR.string.settings_translation_english),
     appearance = stringResource(SettingsR.string.settings_title_appearance),
     light = stringResource(SettingsR.string.settings_theme_light),
     dark = stringResource(SettingsR.string.settings_theme_dark),
@@ -402,10 +389,8 @@ private fun settingsStrings(): SettingsStrings = SettingsStrings(
     previewArabic = stringResource(SettingsR.string.preview_arabic),
     previewEnglish = stringResource(SettingsR.string.preview_english),
     translations = stringResource(SettingsR.string.settings_title_translations),
+    translationShow = stringResource(SettingsR.string.settings_translation_show),
     translationEnglish = stringResource(SettingsR.string.settings_translation_english),
-    translationBangla = stringResource(SettingsR.string.settings_translation_bangla),
-    translationNone = stringResource(SettingsR.string.settings_translation_none),
-    translationBy = stringResource(SettingsR.string.settings_translation_by),
     daily = stringResource(SettingsR.string.settings_title_daily),
     dailyOn = stringResource(SettingsR.string.settings_daily_subtitle_on),
     dailyOff = stringResource(SettingsR.string.settings_daily_off),

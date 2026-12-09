@@ -89,7 +89,7 @@ class DevSources(private val raw: File) {
             }
             val inBook = (bukhariCounts[book] ?: 0) + 1
             bukhariCounts[book] = inBook
-            hadiths.add(SourceHadith("bukhari", number, book, chapterId, arabic, english, "Sahih", "صحيح", null))
+            hadiths.add(SourceHadith("bukhari", number, inBook - 1, book, chapterId, arabic, english, "Sahih", "صحيح", null))
         }
         for ((number, title) in bukhariSections.entries.sortedBy { it.key }) {
             if (number == 0) continue
@@ -131,7 +131,7 @@ class DevSources(private val raw: File) {
             if (arabic.isEmpty()) continue
             val inBook = (muslimCounts[book] ?: 0) + 1
             muslimCounts[book] = inBook
-            hadiths.add(SourceHadith("muslim", number, book, chapterId, arabic, english, "Sahih", "صحيح", null))
+            hadiths.add(SourceHadith("muslim", number, inBook - 1, book, chapterId, arabic, english, "Sahih", "صحيح", null))
         }
         for ((number, title) in muslimSections.entries.sortedBy { it.key }) {
             if ((muslimCounts[number] ?: 0) == 0) continue

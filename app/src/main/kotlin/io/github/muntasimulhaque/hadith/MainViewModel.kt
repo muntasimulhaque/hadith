@@ -29,12 +29,10 @@ import kotlinx.coroutines.withContext
 /** The one state the app draws, and the one place it changes. */
 data class AppState(
     val content: ContentState = ContentState.Loading,
-    val language: String = "system",
     val theme: String = "system",
     val dark: Boolean = false,
     val step: Int = 3,
     val english: Boolean = true,
-    val banglaId: String? = null,
     val collection: Collection = Collection.Bukhari,
     val items: List<ReadingItem> = emptyList(),
     val atStart: Boolean = true,
@@ -82,20 +80,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch(Dispatchers.IO) {
             prefs.all.collectLatest { snapshot ->
                 state = state.copy(
-                    language = snapshot.language,
                     theme = snapshot.theme,
                     dark = isDark(snapshot.theme),
                     step = snapshot.textStep,
                     english = snapshot.english,
-                    banglaId = snapshot.bangla,
                     daily = snapshot.daily,
                     dailyMinute = snapshot.dailyMinute,
                     settings = state.settings.copy(
-                        language = snapshot.language,
                         theme = snapshot.theme,
                         step = snapshot.textStep,
                         english = snapshot.english,
-                        bangla = snapshot.bangla,
                         dailyEnabled = snapshot.daily,
                         dailyMinute = snapshot.dailyMinute,
                     ),
@@ -127,8 +121,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
                 val count = withContext(Dispatchers.IO) { graph.reading.count(Collection.Bukhari) }
                 state = state.copy(
-                    content = ContentState.Ready(database.contentVersion, database.translations),
-                    settings = state.settings.copy(translations = database.translations),
+                    content = ContentState.Ready(database.contentVersion),
                     search = state.search.copy(collectionTitles = titles()),
                 )
 
@@ -284,7 +277,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     }
                     is SearchQuery.Text -> {
                         val hits: List<SearchHit> = withContext(Dispatchers.IO) {
-                            graph.search.search(query, state.search.filter, state.settings.translations.firstOrNull { it.id == state.banglaId }, limit = 100)
+                            graph.search.search(query, state.search.filter, limit = 100)
                         }
                         state = state.copy(search = state.search.copy(results = hits, jumps = emptyList(), searching = false, ran = true))
                     }
@@ -300,11 +293,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         search(state.search.query)
     }
 
-    fun setLanguage(value: String) = viewModelScope.launch { prefs.setLanguage(value) }
     fun setTheme(value: String) = viewModelScope.launch { prefs.setTheme(value) }
     fun setStep(value: Int) = viewModelScope.launch { prefs.setTextStep(value) }
     fun setEnglish(value: Boolean) = viewModelScope.launch { prefs.setEnglish(value) }
-    fun setBangla(value: String?) = viewModelScope.launch { prefs.setBangla(value) }
 
     fun setDaily(enabled: Boolean) {
         viewModelScope.launch {
@@ -354,10 +345,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     /** The hadith of a card whose window has moved on. */
     fun hadithOf(reference: Reference): Hadith? =
         runCatching { graph.search.resolve(reference) }.getOrNull()
-
-    /** Every translation the install carries, English first. */
-    fun translations(): List<io.github.muntasimulhaque.hadith.data.ContentDatabase.Translation> =
-        runCatching { graph.database.translations }.getOrDefault(emptyList())
 
     fun currentChapterId(): String? =
         (state.items.firstOrNull { it is ReadingItem.Entry } as? ReadingItem.Entry)?.hadith?.chapterId

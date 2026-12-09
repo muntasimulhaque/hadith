@@ -22,9 +22,9 @@ Search any word in Arabic or English, with or without the vowel marks, and a
 reference such as Bukhari 1 or Muslim 8 goes straight to that hadith. A quoted
 span finds the words together.
 
-Read it in English or in বাংলা, in a warm paper page or a night one, at five
-text sizes. One short hadith a day can arrive as a notification, around an hour
-you choose; it is off until you turn it on.
+Read it on a warm paper page or a night one, at five text sizes, in the
+app's single language, English. One short hadith a day can arrive as a
+notification, around an hour you choose; it is off until you turn it on.
 
 The numbering is Sunnah.com's, the lettered narrations included, and its
 chapter titles are kept as published. The Arabic text and the English

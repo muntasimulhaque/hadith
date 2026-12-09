@@ -55,7 +55,6 @@ data class BrowseUi(
     val savedCount: Int = 0,
     val currentChapter: String? = null,
     val filter: String = "",
-    val bangla: Boolean = false,
     val step: Int = 3,
 )
 

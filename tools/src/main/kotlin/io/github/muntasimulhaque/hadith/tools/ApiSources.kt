@@ -63,12 +63,14 @@ class ApiSources(private val raw: File) {
                 val hadithFile = File(raw, "hadiths-" + name + "-" + bookId + ".json")
                 if (!hadithFile.isFile) continue
                 val rows = json.parseToJsonElement(hadithFile.readText()).jsonObject["data"]?.jsonArray ?: JsonArray(emptyList())
-                for (hadithRow in rows) {
+                for ((rowIndex, hadithRow) in rows.withIndex()) {
                     val hadith = hadithRow.jsonObject
                     // The API writes a lettered narration as "8 a"; the app's
                     // reference is "muslim:8a", and its number is the one
                     // Sunnah.com prints (owner decision, 0.1).
-                    val numberText = hadith["hadithNumber"]!!.jsonPrimitive.content.replace(" ", "")
+                    // "8 a" is the lettered narration "8a"; "Introduction 8" is
+                    // a name the source gives, and it keeps its shape.
+                    val numberText = sourceNumber(hadith["hadithNumber"]!!.jsonPrimitive.content)
                     val chapterId = hadith["chapterId"]?.jsonPrimitive?.content ?: ""
                     val languages = hadith["hadith"]?.jsonArray ?: JsonArray(emptyList())
                     val english = languages.firstOrNull { it.jsonObject["lang"]?.jsonPrimitive?.content == "en" }
@@ -101,6 +103,7 @@ class ApiSources(private val raw: File) {
                         SourceHadith(
                             name,
                             numberText,
+                            rowIndex,
                             number,
                             chapterId,
                             bodyAr,

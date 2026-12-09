@@ -28,8 +28,9 @@ data class Reference(val collection: Collection, val number: String) {
             if (colon <= 0) return null
             val collection = Collection.fromId(text.substring(0, colon)) ?: return null
             val number = text.substring(colon + 1)
-            if (number.isEmpty() || !number.first().isDigit()) return null
-            if (!number.all { it.isDigit() || it in 'a'..'z' }) return null
+            if (number.isEmpty()) return null
+            if (!number.first().isDigit() && !number.first().isLetter()) return null
+            if (!number.all { it.isDigit() || it.isLetter() || it == ' ' }) return null
             return Reference(collection, number)
         }
     }

@@ -13,21 +13,18 @@ import io.github.muntasimulhaque.hadith.core.SearchQuery
  * the words fell.
  *
  * The Arabic and the English are one index each, so a query in both scripts
- * intersects them here; a Bangla translation, when one is attached, is a third
- * index read from its own database. Nothing is interpolated into SQL: every
- * value is a bound argument (owner decision, 0.1).
+ * intersects them here. Nothing is interpolated into SQL: every value is a
+ * bound argument (owner decision, 0.1).
  */
 class SearchRepository(private val database: ContentDatabase) {
 
     fun search(
         query: SearchQuery.Text,
         collection: Collection?,
-        translation: ContentDatabase.Translation?,
         limit: Int = 100,
     ): List<SearchHit> {
         val arabic = SearchQuery.arabicTerms(query.terms)
         val latin = SearchQuery.latinTerms(query.terms)
-        val bangla = SearchQuery.banglaTerms(query.terms)
         val sets = ArrayList<Set<Int>>()
         if (arabic.isNotEmpty()) sets.add(match("fts_ar", SearchQuery.matchOf(arabic)))
         if (latin.isNotEmpty()) sets.add(match("fts_en", SearchQuery.matchOf(latin)))
@@ -38,19 +35,15 @@ class SearchRepository(private val database: ContentDatabase) {
         }
         val candidates = LinkedHashSet<Int>(rowids)
         candidates.addAll(chapters(SearchQuery.matchOf(query.terms)))
-        if (bangla.isNotEmpty() && translation?.attached != null) {
-            candidates.addAll(banglaRefs(translation, SearchQuery.matchOf(bangla)))
-        }
         val hits = ArrayList<SearchHit>()
         for (sort in candidates) {
             val hadith = hadithAt(sort) ?: continue
             if (collection != null && hadith.reference.collection != collection) continue
             val titles = titles(hadith)
-            val banglaText = if (translation?.attached != null) banglaText(translation, hadith.reference) else null
             val score = Ranking.score(
                 query.terms,
                 hadith.arabic,
-                hadith.english + " " + (banglaText ?: ""),
+                hadith.english,
                 titles.first + " " + titles.second,
             )
             // The page shows the words where they fell: an excerpt around the
@@ -58,7 +51,6 @@ class SearchRepository(private val database: ContentDatabase) {
             // that may run for a screen (owner decision, 0.1).
             val arabicExcerpt = excerpt(hadith.arabic, query.terms)
             val englishExcerpt = excerpt(hadith.english, query.terms)
-            val banglaExcerpt = banglaText?.let { excerpt(it, query.terms) }
             hits.add(
                 SearchHit(
                     hadith.reference,
@@ -66,10 +58,8 @@ class SearchRepository(private val database: ContentDatabase) {
                     titles.second,
                     arabicExcerpt.first,
                     englishExcerpt.first,
-                    banglaExcerpt?.first,
                     arabicExcerpt.second,
                     englishExcerpt.second,
-                    banglaExcerpt?.second ?: emptyList(),
                     score,
                 )
             )
@@ -135,27 +125,6 @@ class SearchRepository(private val database: ContentDatabase) {
             }
         }
         return ids
-    }
-
-    private fun banglaRefs(translation: ContentDatabase.Translation, expression: String): Set<Int> {
-        val alias = translation.attached ?: return emptySet()
-        val sorts = LinkedHashSet<Int>()
-        database.query("SELECT reference FROM " + alias + ".fts_bn WHERE " + alias + ".fts_bn MATCH ? LIMIT 2000", expression).use { rows ->
-            while (rows.moveToNext()) {
-                val reference = Reference.parse(rows.getString(0)) ?: continue
-                database.query("SELECT sort FROM hadith WHERE collection_id = ? AND number = ?", reference.collection.id, reference.number).use { found ->
-                    if (found.moveToNext()) sorts.add(found.getInt(0))
-                }
-            }
-        }
-        return sorts
-    }
-
-    private fun banglaText(translation: ContentDatabase.Translation, reference: Reference): String? {
-        val alias = translation.attached ?: return null
-        database.query("SELECT text FROM " + alias + ".bangla WHERE reference = ?", reference.toString()).use { rows ->
-            return if (rows.moveToNext()) rows.getString(0) else null
-        }
     }
 
     /**

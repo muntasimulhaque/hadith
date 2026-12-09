@@ -20,6 +20,8 @@ data class SourceChapter(
 data class SourceHadith(
     val collection: String,
     val number: String,
+    /** Its place in its book, as the source lists it: the reading's order. */
+    val ordinal: Int,
     val book: Int,
     val chapterId: String,
     val arabic: String,
@@ -39,6 +41,15 @@ data class ContentSet(
     /** Narrations the source had no readable text for, counted per collection. */
     val dropped: Map<String, Int> = emptyMap(),
 )
+
+/**
+ * The number as the source writes it, with one rule for both sides.
+ *
+ * "8 a" is the lettered narration "8a"; "Introduction 8" is a name the source
+ * gives a narration, and it keeps its space. The build and the proof call this
+ * one function so they cannot disagree (owner decision, 0.1).
+ */
+fun sourceNumber(raw: String): String = raw.replace(Regex("(?<=\\d) (?=[a-z])"), "")
 
 /** The hadith's number as a source writes it: 402.2 is Sunnah.com's 402b. */
 fun numberFrom(value: Double): String {
