@@ -13,7 +13,7 @@ lifecycle = "2.11.0"
 datastore = "1.2.1"
 # WorkManager holds the daily hadith's schedule in the system's own scheduler
 # (owner decision, 0.1).
-work = "2.11.2"
+work = "2.12.0"
 testExtJunit = "1.2.1"
 testRunner = "1.6.2"
 desugarJdkLibs = "2.1.5"
