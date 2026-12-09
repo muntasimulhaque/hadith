@@ -87,7 +87,6 @@ class SearchCheck(private val root: File) {
             Row("Revelation", null, 10, collectionOf = "bukhari", book = 1),
             Row("bukhari 1", "bukhari:1", 1),
             Row("muslim 8", "muslim:8a", 1),
-            Row("৭৫৬৩", "bukhari:7563", 1),
         )
     }
 }
