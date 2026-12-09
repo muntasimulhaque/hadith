@@ -6,6 +6,11 @@ on:
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
+    inputs:
+      refresh:
+        description: "Fetch the content from Sunnah.com and print the new pin (spends the API's daily budget)"
+        type: boolean
+        default: false
 
 concurrency:
   group: build-${{ github.ref }}
@@ -35,9 +40,9 @@ jobs:
       - name: Lint and the debug APK
         run: ./gradlew :app:lintDebug :app:assembleDebug --console=plain
 
-  # A bundle costs about seven hundred requests against Sunnah.com's plan, so
-  # it is made for a release and not for every push: a tag, or a dispatch
-  # (owner decision, 0.1).
+  # A release downloads the content the project published and proved; it never
+  # calls Sunnah.com. The database is named by its own hash, the pin names that
+  # hash, and a mismatch stops the build with both numbers in the message.
   signed-bundle:
     needs: gates
     if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
@@ -49,23 +54,12 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
-      - name: The key is present
-        env:
-          SUNNAH_API_KEY: ${{ secrets.SUNNAH_API_KEY }}
-        run: |
-          if [ -z "$SUNNAH_API_KEY" ]; then
-            echo "::error::SUNNAH_API_KEY is not set, so the content cannot be built from Sunnah.com and no bundle is made."
-            echo "::error::A fixture or a development database never ships (AGENTS.md, the law, 4)."
-            exit 1
-          fi
-      - name: The content, from Sunnah.com
-        env:
-          SUNNAH_API_KEY: ${{ secrets.SUNNAH_API_KEY }}
-        run: |
-          ./gradlew :tools:run --args="fetch" --console=plain
-          ./gradlew :tools:run --args="build" --console=plain
-          ./gradlew :tools:run --args="checkdb --release" --console=plain
-          ./gradlew :tools:run --args="search" --console=plain
+      - name: The pinned content
+        run: bash scripts/content.sh
+      - name: The content gate on the release build
+        run: ./gradlew :tools:run --args="checkdb --release" --console=plain
+      - name: The search gate on the release build
+        run: ./gradlew :tools:run --args="search" --console=plain
       - name: The upload keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -95,9 +89,45 @@ jobs:
           echo "$report" | grep -q "jar verified" || { echo "::error::the bundle is not signed"; exit 1; }
           keytool -printcert -jarfile "$bundle" | grep -E "SHA256|Owner" | head -4
           sha256sum "$bundle" | tee "$bundle.sha256"
+          stat -c "bytes %s" "$bundle"
       - uses: actions/upload-artifact@v4
         with:
           name: hadith-signed-aab
           path: |
             app/build/outputs/bundle/release/*.aab
             app/build/outputs/bundle/release/*.aab.sha256
+
+  # The one path that talks to Sunnah.com, and only when a human asks for it.
+  # It proves the pages are complete, then prints the pin the owner would
+  # publish; it never publishes anything itself (owner decision, 0.1).
+  refresh:
+    if: github.event_name == 'workflow_dispatch' && inputs.refresh
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: The content, from Sunnah.com, at the plan's pace
+        env:
+          SUNNAH_API_KEY: ${{ secrets.SUNNAH_API_KEY }}
+        run: |
+          if [ -z "$SUNNAH_API_KEY" ]; then
+            echo "::error::SUNNAH_API_KEY is not set, so nothing can be refreshed."
+            exit 1
+          fi
+          ./gradlew :tools:run --args="fetch" --console=plain
+          ./gradlew :tools:run --args="build" --console=plain
+          ./gradlew :tools:run --args="verify" --console=plain
+          ./gradlew :tools:run --args="checkdb --release" --console=plain
+          ./gradlew :tools:run --args="search" --console=plain
+      - name: The pin this content would carry
+        run: ./gradlew :tools:run --args="pin" --console=plain
+      - uses: actions/upload-artifact@v4
+        with:
+          name: refreshed-content-pin
+          path: |
+            content/manifest.json
+            content/verification.md

@@ -255,6 +255,17 @@ as a dead letter.
   The normalizer lives in `core`, and `tools` and the app both call the same
   code; a second copy would drift and the index would stop matching.
 
+## The content a release carries
+
+The database is published once, as a release asset under a tag named by its
+hash (`content-<first 12 of the hash>`), with its manifest and a `.sha256`.
+`content/pin.json` names the tag, the hash, and the size; `scripts/content.sh`
+downloads and verifies them; `tools pin` prints the pin a build would carry
+and `tools pin --check` compares the file on disk with it. A refresh is
+deliberate: the `refresh` job, run by hand, fetches at the plan's pace,
+proves the pages, and prints the pin; the owner publishes the new asset and
+updates the pin, never the release workflow.
+
 ## Verify
 
 ```bash
@@ -280,10 +291,13 @@ A release is three steps and no more.
    within the major line. Write the release notes in `RELEASES.md`, newest
    first; the hand-off record follows the run, in the same section.
 3. **Tag and hand over.** Push to `main` runs the gates. A tag `v<version>`
-   (or a manual dispatch) runs the bundle: it fetches the content from
-   Sunnah.com, builds it, checks it, signs the bundle, and uploads it, because
-   a bundle costs about seven hundred requests against the API's plan and is
-   not made on every push. From the newest green run on `main`, download
+   (or a manual dispatch) runs the bundle, and it never calls Sunnah.com: it
+   downloads the database the project published as a release asset named by its
+   own hash, checks that hash against `content/pin.json`, and stops with both
+   numbers in the message when they differ. The signing, `jarsigner`'s own
+   verdict, and the bundle's SHA-256 follow. The live fetch lives in the
+   `refresh` job alone, run by hand, because a release that re-downloads the
+   corpus spends the API's day and cannot be repeated (owner decision, 0.1). From the newest green run on `main`, download
    `hadith-signed-aab` into `play-store/aab/` with its `.sha256`, and give the
    store note in the hand-over message itself, as bare paragraphs under 500
    characters. Signing is proved by `jarsigner`'s words and its certificate

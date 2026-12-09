@@ -19,18 +19,20 @@ fun main(args: Array<String>) {
             else -> Build.run(root, Build.Mode.Api)
         }
         "verify" -> Verify(root).run()
+        "pin" -> if ("--check" in rest) Pin(root).check() else Pin(root).print()
         "checkdb" -> CheckDb(root, release = "--release" in rest).run()
         "search" -> SearchCheck(root).run()
-        "icon" -> Icon(root).run(checkOnly = "--check" in rest)
+        "icon" -> Icon(root).run(checkOnly = "--check" in rest, candidates = "--candidates" in rest)
         "graphic" -> Graphic(root).run(checkOnly = "--check" in rest)
         "help", "--help" -> {
-            println("usage: tools <fetch|build|verify|checkdb|search|icon|graphic>")
+            println("usage: tools <fetch|build|verify|pin|checkdb|search|icon|graphic>")
             println("       tools fetch [--dev]")
             println("       tools build [--fixture|--dev]")
             println("       tools verify")
+            println("       tools pin [--check]")
             println("       tools checkdb [--release]")
             println("       tools search")
-            println("       tools icon [--check]")
+            println("       tools icon [--check|--candidates]")
             println("       tools graphic [--check]")
             0
         }

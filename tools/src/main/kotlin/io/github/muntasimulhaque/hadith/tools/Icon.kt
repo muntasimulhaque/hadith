@@ -26,8 +26,10 @@ class Icon(private val root: File) {
     private val field = Color(0x5A2A20)
     private val paper = Color(0xFBF9F4)
     private val rubric = Color(0xC8503A)
+    private val ink = Color(0x292622)
 
-    fun run(checkOnly: Boolean): Int {
+    fun run(checkOnly: Boolean, candidates: Boolean = false): Int {
+        if (candidates) return drawCandidates()
         val out = File(root, "play-store")
         out.mkdirs()
         val icon512 = draw(512)
@@ -81,6 +83,78 @@ class Icon(private val root: File) {
         File(root, "app/src/main/res/drawable/ic_mark.xml").writeText(notificationMark())
         println("icon: drawn")
         return 0
+    }
+
+    /**
+     * The two candidates on one sheet, labelled, at the sizes a launcher shows:
+     * the Arch (the mark the app carries now) and the Chain (the isnad: every
+     * narration reaches the reader through a chain of narrators).
+     */
+    private fun drawCandidates(): Int {
+        val dir = File(root, "play-store/candidates")
+        dir.mkdirs()
+        for (size in listOf(512, 96, 48)) {
+            ImageIO.write(draw(size), "png", File(dir, "arch-" + size + ".png"))
+            ImageIO.write(drawChain(size), "png", File(dir, "chain-" + size + ".png"))
+        }
+        val sheet = BufferedImage(1024, 620, BufferedImage.TYPE_INT_RGB)
+        val g = sheet.createGraphics()
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
+        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON)
+        g.color = paper
+        g.fillRect(0, 0, 1024, 620)
+        g.drawImage(draw(256), 96, 120, null)
+        g.drawImage(drawChain(256), 576, 120, null)
+        g.color = ink
+        g.font = font("inter_variable.ttf", java.awt.Font.BOLD, 30f)
+        g.drawString("The Arch", 96, 430)
+        g.drawString("The Chain", 576, 430)
+        g.color = Color(0x5D5A55)
+        g.font = font("inter_variable.ttf", java.awt.Font.PLAIN, 18f)
+        g.drawString("A chapter's gate, one line of rubric", 96, 470)
+        g.drawString("Three links: the isnad of every narration", 576, 470)
+        g.dispose()
+        ImageIO.write(sheet, "png", File(dir, "compare.png"))
+        println("icon: candidates drawn (play-store/candidates/compare.png)")
+        return 0
+    }
+
+    private fun font(name: String, style: Int, size: Float): java.awt.Font {
+        val file = File(root, "ui/src/main/res/font/" + name)
+        return if (file.isFile) java.awt.Font.createFont(java.awt.Font.TRUETYPE_FONT, file).deriveFont(style, size)
+        else java.awt.Font(java.awt.Font.SERIF, style, size.toInt())
+    }
+
+    /**
+     * The Chain: three rings, each overlapping the next, in paper on the same
+     * leather ground. The links are drawn in order, so each ring covers the one
+     * before it at the crossing, the way a chain reads.
+     */
+    private fun drawChain(size: Int): BufferedImage {
+        val image = BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB)
+        val g = image.createGraphics()
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
+        g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY)
+        val unit = size / 108.0
+        g.color = field
+        g.fillRect(0, 0, size, size)
+        val outer = 15.0 * unit
+        val inner = 8.5 * unit
+        for (y in listOf(33.0, 54.0, 75.0)) {
+            val center = java.awt.geom.Point2D.Double(54 * unit, y * unit)
+            val ring = java.awt.geom.Area(java.awt.geom.Ellipse2D.Double(center.x - outer, center.y - outer, outer * 2, outer * 2))
+            ring.subtract(java.awt.geom.Area(java.awt.geom.Ellipse2D.Double(center.x - inner, center.y - inner, inner * 2, inner * 2)))
+            g.color = paper
+            g.fill(ring)
+            // A hairline of the field around each ring, so two rings that meet
+            // read as two links rather than one blob at 48 pixels.
+            g.color = field
+            g.stroke = BasicStroke((1.6 * unit).toFloat())
+            g.draw(java.awt.geom.Ellipse2D.Double(center.x - outer - 0.8 * unit, center.y - outer - 0.8 * unit, (outer + 0.8 * unit) * 2, (outer + 0.8 * unit) * 2))
+            g.draw(java.awt.geom.Ellipse2D.Double(center.x - inner + 0.8 * unit, center.y - inner + 0.8 * unit, (inner - 0.8 * unit) * 2, (inner - 0.8 * unit) * 2))
+        }
+        g.dispose()
+        return image
     }
 
     private fun draw(size: Int): BufferedImage {
