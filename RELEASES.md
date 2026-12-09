@@ -4,6 +4,36 @@ Every release of Hadith: The Prophet's Guidance, newest first, the current
 release included. The reason a decision was made lives in the KDoc beside the
 code it decided, tagged `owner decision`, and in `git log`.
 
+## 0.2
+
+**0.2 is 0.1 with its icon.** The manifest never named a launcher icon, so the
+release build's resource shrinking removed the mipmaps and 0.1's bundle would
+have installed with Android's default mark. Two attributes,
+`android:icon="@mipmap/ic_launcher"` and
+`android:roundIcon="@mipmap/ic_launcher_round"`, put the Arch back; the
+version steps to 2 / 0.2 because a new bundle was signed.
+
+**The hand-off.** Run 48262839645, tag `v0.2` at d8be083.
+`play-store/aab/hadith-0.2.aab`, **18,779,256 bytes**, SHA-256
+`079e3ca4eb808425c6c3858ea4d688654629bbad294c31693ca19478b500eabc`, and
+`jarsigner` says `jar verified`; the signer's certificate SHA-256 is
+`53:7D:09:D2:03:00:12:9E:97:3B:79:45:31:6B:FE:24:CF:AD:CF:BC:77:EE:C5:22:9C:BF:30:17:0D:9D:E5:21`.
+
+**The icon, proved from the artifact rather than the build.** The bundle's own
+manifest, read with `bundletool`, carries `android:icon="@mipmap/ic_launcher"`
+and `android:roundIcon="@mipmap/ic_launcher_round"`; its resource table holds
+both at densities 160, 240, 320, 480, and 640, and the adaptive icon at
+`anydpi` for API 26 and up; and every PNG inside is pixel-for-pixel the tree's
+Arch, round variant included, at 48, 72, 96, 144, and 192.
+
+**The store note (under 500 characters).**
+First release. Sahih al-Bukhari and Sahih Muslim, in Arabic with the English
+translations of Muhsin Khan and Abdul Hamid Siddiqui. The reading opens where
+you left it, chapter by chapter, with the authors' chapter titles in place.
+Search any word in Arabic or English, or jump by a reference such as Bukhari 1.
+Five text sizes, a paper page and a night one, and one short hadith a day if
+you ask for it. Free, offline, no ads, no account.
+
 ## 0.1
 
 **0.1 is the first build: the reading, the search, Browse, Saved, Settings,
@@ -87,7 +117,8 @@ head is the commit the tag `v0.1` now names, 5f466a6. It is 18,768,722 bytes,
 SHA-256 `827e42ebe05367b5e86bf31dd9dbdcb351be258fea1224d6bb7e066ceec8c803`,
 and `jarsigner` says `jar verified` for it; the signer's certificate SHA-256 is
 `53:7D:09:D2:03:00:12:9E:97:3B:79:45:31:6B:FE:24:CF:AD:CF:BC:77:EE:C5:22:9C:BF:30:17:0D:9D:E5:21`.
-It sits at `play-store/aab/hadith-0.1.aab` with its checksum beside it.
+It sat at `play-store/aab/hadith-0.1.aab` (history: that file was deleted and
+never uploaded; 0.2 replaced it).
 
 **What this bundle does not contain, and one defect that stops the upload.**
 The commits after 5f466a6 are not in it: 786593a records the Arch as the mark

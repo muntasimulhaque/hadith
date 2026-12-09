@@ -101,8 +101,8 @@ questions: muntasim.haque@gmail.com.
 
 ## The bundle
 
-`play-store/aab/hadith-0.1.aab`, with `hadith-0.1.aab.sha256` beside it: run
-48250470556, tag `v0.1` at 5f466a6, 18,768,722 bytes, SHA-256 `827e42eb…c8c803`,
-signed and `jar verified`. **Do not upload it:** its manifest names no launcher
-icon, so it installs with Android's default icon. The bundle that carries the
-Arch is a new build after the manifest fix, and `RELEASES.md` says so.
+`play-store/aab/hadith-0.2.aab`, with `hadith-0.2.aab.sha256` beside it: run
+48262839645, tag `v0.2` at d8be083, **18,779,256 bytes**, SHA-256
+`079e3ca4eb808425c6c3858ea4d688654629bbad294c31693ca19478b500eabc`, signed and
+`jar verified`. This bundle carries the Arch at every launcher density, proved
+from its own manifest and resource table.

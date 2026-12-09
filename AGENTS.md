@@ -155,6 +155,7 @@ as a dead letter.
 | `feature-settings/` | Settings, About, and Privacy |
 | `app/` | the shell: the activity, the view model that holds the one state and the open sheet, the screen that composes the features and hosts the sheets, the daily hadith's scheduler, worker, receiver, and notification, the frozen names |
 | `tools/` | the offline pipeline (`--args="help"` lists it): `fetch` reads Sunnah.com's API and `fetch --dev` the two public sets for the development database, `build` writes the database and the manifest, `checkdb` and `search` are the content gates, `icon` draws the mark, `graphic` draws the store's feature graphic |
+| `play-store/aab/` | the one bundle staged for the store, named for its version, with its `.sha256`; gitignored |
 | `content/` | the built `hadith.db` and its `manifest.json` and `audit-report.md` (all build outputs, gitignored); `verification.md`, the proof of the fetched content; `raw/` is local and gitignored and holds every API response the database was built from |
 | `licenses/` | the SIL Open Font License 1.1 the five faces ship under, and `content/permissions/` with every publisher's written permission and its request |
 | `play-store/` | the listing, the icon, the feature graphic, the screenshots |
