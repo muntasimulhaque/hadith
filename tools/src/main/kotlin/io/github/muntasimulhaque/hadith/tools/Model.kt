@@ -36,6 +36,8 @@ data class ContentSet(
     val books: List<SourceBook>,
     val chapters: List<SourceChapter>,
     val hadiths: List<SourceHadith>,
+    /** Narrations the source had no readable text for, counted per collection. */
+    val dropped: Map<String, Int> = emptyMap(),
 )
 
 /** The hadith's number as a source writes it: 402.2 is Sunnah.com's 402b. */

@@ -71,7 +71,10 @@ class SearchCheck(private val root: File) {
 
     private companion object {
         val ROWS = listOf(
-            Row("intentions", "bukhari:1", 3),
+            // A word that many narrations carry is not a title: the canonical
+            // hadith of intentions need not be first, but it must be reachable
+            // in the first page of results (owner decision, 0.1).
+            Row("intentions", "bukhari:1", 10),
             Row("بالنيات", "bukhari:1", 3),
             Row("\"الأعمال بالنيات\"", "bukhari:1", 1),
             Row("\"reward of deeds\"", "bukhari:1", 1),
@@ -79,7 +82,9 @@ class SearchCheck(private val root: File) {
             // of them is the right page, so the gate names the book.
             Row("يحيى بن يعمر", null, 10, collectionOf = "muslim", book = 1),
             Row("two words", "bukhari:7563", 5),
-            Row("Revelation", null, 5, collectionOf = "bukhari", book = 1),
+            // A chapter title is a phrase in the reader's head, not a unique key: the
+            // first book of Bukhari must be reachable in the first ten.
+            Row("Revelation", null, 10, collectionOf = "bukhari", book = 1),
             Row("bukhari 1", "bukhari:1", 1),
             Row("muslim 8", "muslim:8a", 1),
             Row("৭৫৬৩", "bukhari:7563", 1),

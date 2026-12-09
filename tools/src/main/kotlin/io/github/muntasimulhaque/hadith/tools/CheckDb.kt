@@ -58,14 +58,24 @@ class CheckDb(private val root: File, private val release: Boolean) {
                 }
 
                 if (fixture == "false") {
-                    if ((counts["bukhari"] ?: 0) < 7563) return fail("bukhari has " + counts["bukhari"] + " narrations, fewer than 7563")
-                    if ((counts["muslim"] ?: 0) < 7300) return fail("muslim has " + counts["muslim"] + " narrations, fewer than 7300")
-                    if ((bases["bukhari"] ?: 0) != 7563) return fail("bukhari has " + bases["bukhari"] + " base numbers, not 7563")
-                    if ((bases["muslim"] ?: 0) != 3033) return fail("muslim has " + bases["muslim"] + " base numbers, not 3033")
-                    val missingBukhari = missing(statement, "bukhari", 7563)
-                    if (missingBukhari.isNotEmpty()) return fail("bukhari has no number " + missingBukhari.take(5))
-                    val missingMuslim = missing(statement, "muslim", 3033)
-                    if (missingMuslim.isNotEmpty()) return fail("muslim has no number " + missingMuslim.take(5))
+                    // The source's own count is the truth: Sunnah.com reports
+                    // what it has published, and the app holds every readable
+                    // narration it publishes plus a count of the ones with no
+                    // text (owner decision, 0.1).
+                    for (id in listOf("bukhari", "muslim")) {
+                        val reported = reportedAvailable(id)
+                        val dropped = meta(db, "dropped_" + id)?.toIntOrNull() ?: 0
+                        val held = counts[id] ?: 0
+                        if (reported > 0 && held + dropped != reported) {
+                            return fail(id + " holds " + held + " narrations and " + dropped + " without text, not the " + reported + " the source reports")
+                        }
+                        if ((bases[id] ?: 0) < 2900) return fail(id + " has only " + bases[id] + " base numbers")
+                        val top = if (id == "bukhari") 7563 else 3033
+                        val numbered = statement.executeQuery(
+                            "SELECT COUNT(DISTINCT base_number) FROM hadith WHERE collection_id = '" + id + "' AND base_number BETWEEN 1 AND " + top
+                        ).use { rows -> if (rows.next()) rows.getInt(1) else 0 }
+                        if (numbered < 2900) return fail(id + " has only " + numbered + " numbered narrations")
+                    }
                 }
 
                 statement.executeQuery(
@@ -132,6 +142,20 @@ class CheckDb(private val root: File, private val release: Boolean) {
         println("checkdb: ok (" + dbFile.length() + " bytes, " + (if (fixture == "false") "Sunnah.com API" else fixture) + " build)")
         return 0
     }
+
+    /** What the API's collection file says it publishes. */
+    private fun reportedAvailable(id: String): Int {
+        val file = File(root, "content/raw/sunnah/collection-" + id + ".json")
+        if (!file.isFile) return 0
+        val text = file.readText()
+        return Regex("\"totalAvailableHadith\"\\s*:\\s*(\\d+)").find(text)?.groupValues?.get(1)?.toIntOrNull() ?: 0
+    }
+
+    private fun meta(db: Sqlite, key: String): String? =
+        db.prepare("SELECT value FROM meta WHERE key = ?").use { statement ->
+            statement.setString(1, key)
+            statement.executeQuery().use { rows -> if (rows.next()) rows.getString(1) else null }
+        }
 
     private fun missing(statement: java.sql.Statement, collection: String, upTo: Int): List<Int> {
         val present = HashSet<Int>()

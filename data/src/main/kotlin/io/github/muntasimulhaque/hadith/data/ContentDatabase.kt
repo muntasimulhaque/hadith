@@ -46,11 +46,16 @@ class ContentDatabase private constructor(
             try {
                 val target = File(context.filesDir, FILE)
                 val version = versionCode(context)
+                val assetVersion = assetContentVersion(context)
                 val copied = context.getSharedPreferences("content", Context.MODE_PRIVATE)
                 val copiedVersion = copied.getLong("copied_version", -1)
-                if (!target.isFile || copiedVersion != version) {
+                val copiedContent = copied.getString("content_version", null)
+                if (!target.isFile || copiedVersion != version || copiedContent != assetVersion) {
                     copyAsset(context, target)
-                    copied.edit().putLong("copied_version", version).apply()
+                    copied.edit()
+                        .putLong("copied_version", version)
+                        .putString("content_version", assetVersion)
+                        .apply()
                 }
                 val db = SQLiteDatabase.openDatabase(
                     target.absolutePath,
@@ -91,6 +96,14 @@ class ContentDatabase private constructor(
                 temp.delete()
             }
         }
+
+        /** The content version the APK carries, read from its manifest asset. */
+        private fun assetContentVersion(context: Context): String? =
+            runCatching {
+                context.assets.open("content-manifest.json").bufferedReader().use { reader ->
+                    Regex("\"contentVersion\"\\s*:\\s*\"([^\"]+)\"").find(reader.readText())?.groupValues?.get(1)
+                }
+            }.getOrNull()
 
         private fun meta(db: SQLiteDatabase, key: String): String? =
             db.rawQuery("SELECT value FROM meta WHERE key = ?", arrayOf(key)).use { cursor ->

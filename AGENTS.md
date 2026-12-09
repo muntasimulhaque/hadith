@@ -235,6 +235,29 @@ as a dead letter.
   narrations empty; the Hugging Face set tagged MIT lacks 311 numbers of
   Sahih al-Bukhari. Neither is shipped, and neither is a source: the database
   is built from Sunnah.com's API and from nothing else (owner decision, 0.1).
+- **A book's page size is what the gateway takes.** Book 16 of Bukhari answers
+  504 at 25 and 100 rows and 200 at 10; a page that fails abandons that attempt
+  and the book starts again one size down.
+- **Sunnah.com's plan is part of the pipeline, not a promise.** The plan allows
+  five requests a second and five thousand a day. `tools fetch` paces itself
+  at one request every 300 milliseconds and keeps its day's count in
+  `content/raw/sunnah/usage.json`, refusing the day's work at 4500 rather than
+  earning a 429. The key lives in `SUNNAH_API_KEY`, never in a file, and the
+  cache is refreshed at least monthly, as Sunnah.com asks (owner decision, 0.1).
+- **The gateway times out on big pages.** A book is fetched at the largest page
+  size it takes whole (25, then 10, 5, 1); a page that fails abandons that
+  attempt and the book starts again one size down. This is why the fetcher is
+  not a single loop.
+- **A chapter's structure comes from the hadiths, not from the chapters
+  endpoint.** Sunnah.com's chapter list does not hold every chapter its
+  hadiths name (2,577 of them at 0.1), so `tools` builds the chapters from the
+  `chapterNumber` and `chapterTitle` each hadith carries. A chapter whose page
+  is only an introduction has no narration and is not in the reading.
+- **A chapter id is unique only inside its book.** Every book of Bukhari has a
+  chapter `1.00`; a map keyed by the id alone silently loses chapters.
+- **The app replaces its database when the content's version changes,** not
+  only when the app's version code does: `content/manifest.json` travels in
+  the assets and the copy compares its `contentVersion`.
 - **The API's body is HTML.** Every `body` arrives in `<p>` elements; the
   pipeline turns each element into a paragraph and keeps the text, the ﷺ
   glyph included, exactly as it came.
@@ -266,8 +289,11 @@ A release is three steps and no more.
 2. **Version and record.** `versionCode` by 1, `versionName` up one tenth
    within the major line. Write the release notes in `RELEASES.md`, newest
    first; the hand-off record follows the run, in the same section.
-3. **Push and hand over.** The push to `main` lets `build.yml` produce the
-   signed bundle. From the newest green run on `main`, download
+3. **Tag and hand over.** Push to `main` runs the gates. A tag `v<version>`
+   (or a manual dispatch) runs the bundle: it fetches the content from
+   Sunnah.com, builds it, checks it, signs the bundle, and uploads it, because
+   a bundle costs about seven hundred requests against the API's plan and is
+   not made on every push. From the newest green run on `main`, download
    `hadith-signed-aab` into `play-store/aab/` with its `.sha256`, and give the
    store note in the hand-over message itself, as bare paragraphs under 500
    characters. Signing is proved by `jarsigner`'s words and its certificate

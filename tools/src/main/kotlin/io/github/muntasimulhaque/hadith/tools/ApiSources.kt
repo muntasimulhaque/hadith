@@ -25,7 +25,9 @@ class ApiSources(private val raw: File) {
         val collections = ArrayList<SourceCollection>()
         val books = ArrayList<SourceBook>()
         val chapters = ArrayList<SourceChapter>()
+        val chapterSeen = LinkedHashMap<String, SourceChapter>()
         val hadiths = ArrayList<SourceHadith>()
+        val dropped = HashMap<String, Int>()
         val translators = mapOf("bukhari" to "Muhsin Khan", "muslim" to "Abdul Hamid Siddiqui")
         for (name in listOf("bukhari", "muslim")) {
             val collection = json.parseToJsonElement(File(raw, "collection-" + name + ".json").readText()).jsonObject
@@ -43,7 +45,9 @@ class ApiSources(private val raw: File) {
             val bookRows = json.parseToJsonElement(File(raw, "books-" + name + ".json").readText()).jsonObject["data"]!!.jsonArray
             for (row in bookRows) {
                 val book = row.jsonObject
-                val number = book["bookNumber"]!!.jsonPrimitive.content.toIntOrNull() ?: continue
+                // The introduction is a book with a name for an id; it stands
+                // at 0, before the first numbered book (owner decision, 0.1).
+                val number = book["bookNumber"]!!.jsonPrimitive.content.toIntOrNull() ?: 0
                 val titles = book["book"]?.jsonArray ?: JsonArray(emptyList())
                 books.add(
                     SourceBook(
@@ -55,49 +59,51 @@ class ApiSources(private val raw: File) {
                             ?.jsonObject?.get("name")?.jsonPrimitive?.content ?: "Book " + number,
                     )
                 )
-                val chapterFile = File(raw, "chapters-" + name + "-" + number + ".json")
-                if (chapterFile.isFile) {
-                    val rows = json.parseToJsonElement(chapterFile.readText()).jsonObject["data"]?.jsonArray ?: JsonArray(emptyList())
-                    for (chapterRow in rows) {
-                        val chapter = chapterRow.jsonObject
-                        val id = chapter["chapterId"]!!.jsonPrimitive.content
-                        val titlesOfChapter = chapter["chapter"]?.jsonArray ?: JsonArray(emptyList())
-                        chapters.add(
-                            SourceChapter(
-                                name,
-                                number,
-                                id,
-                                number,
-                                titlesOfChapter.firstOrNull { it.jsonObject["lang"]?.jsonPrimitive?.content == "en" }
-                                    ?.jsonObject?.get("chapterTitle")?.jsonPrimitive?.content ?: "",
-                                titlesOfChapter.firstOrNull { it.jsonObject["lang"]?.jsonPrimitive?.content == "ar" }
-                                    ?.jsonObject?.get("chapterTitle")?.jsonPrimitive?.content ?: "",
-                            )
-                        )
-                    }
-                }
-                val hadithFile = File(raw, "hadiths-" + name + "-" + number + ".json")
+                val bookId = book["bookNumber"]!!.jsonPrimitive.content
+                val hadithFile = File(raw, "hadiths-" + name + "-" + bookId + ".json")
                 if (!hadithFile.isFile) continue
                 val rows = json.parseToJsonElement(hadithFile.readText()).jsonObject["data"]?.jsonArray ?: JsonArray(emptyList())
                 for (hadithRow in rows) {
                     val hadith = hadithRow.jsonObject
-                    val numberText = hadith["hadithNumber"]!!.jsonPrimitive.content
+                    // The API writes a lettered narration as "8 a"; the app's
+                    // reference is "muslim:8a", and its number is the one
+                    // Sunnah.com prints (owner decision, 0.1).
+                    val numberText = hadith["hadithNumber"]!!.jsonPrimitive.content.replace(" ", "")
                     val chapterId = hadith["chapterId"]?.jsonPrimitive?.content ?: ""
                     val languages = hadith["hadith"]?.jsonArray ?: JsonArray(emptyList())
                     val english = languages.firstOrNull { it.jsonObject["lang"]?.jsonPrimitive?.content == "en" }
                     val arabic = languages.firstOrNull { it.jsonObject["lang"]?.jsonPrimitive?.content == "ar" }
+                    val chapterEn = english?.jsonObject?.get("chapterTitle")?.jsonPrimitive?.content.orEmpty()
+                    val chapterAr = arabic?.jsonObject?.get("chapterTitle")?.jsonPrimitive?.content.orEmpty()
+                    val chapterNumber = english?.jsonObject?.get("chapterNumber")?.jsonPrimitive?.content?.toIntOrNull() ?: 0
+                    val chapterKey = name + "/" + number + "/" + chapterId
+                    if (!chapterSeen.containsKey(chapterKey)) {
+                        chapterSeen[chapterKey] = SourceChapter(
+                            name,
+                            number,
+                            chapterId,
+                            chapterNumber,
+                            chapterEn.ifEmpty { if (number == 0) "Introduction" else "Book " + number },
+                            chapterAr.ifEmpty { chapterEn },
+                        )
+                    }
                     val grades = english?.jsonObject?.get("grades")?.jsonArray ?: JsonArray(emptyList())
                     val gradeEn = grades.firstOrNull()?.jsonObject?.get("grade")?.jsonPrimitive?.content
                     val gradeAr = arabic?.jsonObject?.get("grades")?.jsonArray?.firstOrNull()
                         ?.jsonObject?.get("grade")?.jsonPrimitive?.content
                     val gradedBy = grades.firstOrNull()?.jsonObject?.get("graded_by")?.jsonPrimitive?.content
+                    val bodyAr = paragraphs(arabic?.jsonObject?.get("body")?.jsonPrimitive?.content.orEmpty())
+                    if (bodyAr.isEmpty()) {
+                        dropped[name] = (dropped[name] ?: 0) + 1
+                        continue
+                    }
                     hadiths.add(
                         SourceHadith(
                             name,
                             numberText,
                             number,
                             chapterId,
-                            paragraphs(arabic?.jsonObject?.get("body")?.jsonPrimitive?.content.orEmpty()),
+                            bodyAr,
                             paragraphs(english?.jsonObject?.get("body")?.jsonPrimitive?.content.orEmpty()),
                             gradeEn,
                             gradeAr,
@@ -107,7 +113,8 @@ class ApiSources(private val raw: File) {
                 }
             }
         }
-        return ContentSet("Sunnah.com API v1", collections, books, chapters, hadiths)
+        chapters.addAll(chapterSeen.values)
+        return ContentSet("Sunnah.com API v1", collections, books, chapters, hadiths, dropped)
     }
 
     /**

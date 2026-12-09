@@ -3,6 +3,7 @@ name: build
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   pull_request:
   workflow_dispatch:
 
@@ -34,9 +35,12 @@ jobs:
       - name: Lint and the debug APK
         run: ./gradlew :app:lintDebug :app:assembleDebug --console=plain
 
+  # A bundle costs about seven hundred requests against Sunnah.com's plan, so
+  # it is made for a release and not for every push: a tag, or a dispatch
+  # (owner decision, 0.1).
   signed-bundle:
     needs: gates
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

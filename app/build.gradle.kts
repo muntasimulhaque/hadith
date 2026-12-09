@@ -71,8 +71,12 @@ val checkContent = tasks.register<CheckContent>("checkContent") { database.set(c
 
 val copyContent = tasks.register<Sync>("copyContent") {
     group = "content"
-    description = "Copies content/hadith.db into the app's assets."
+    description = "Copies content/hadith.db and its manifest into the app's assets."
     from(contentDb) { rename { "hadith.db" } }
+    // The manifest's content version travels with the database: the app
+    // replaces the copy on the phone when the content changes, not only when
+    // the app's version code does (owner decision, 0.1).
+    from(rootProject.file("content/manifest.json")) { rename { "content-manifest.json" } }
     into(contentAssets)
     dependsOn(checkContent)
 }

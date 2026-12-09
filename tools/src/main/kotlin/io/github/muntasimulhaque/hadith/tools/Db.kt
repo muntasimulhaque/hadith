@@ -126,7 +126,9 @@ object Db {
                         insert.setString(13, hadith.gradedBy)
                         insert.executeUpdate()
 
-                        val chapterKey = hadith.collection + "/" + hadith.chapterId
+                        // A chapter id is only unique inside its book: every
+                        // book of Bukhari has a chapter "1.00".
+                        val chapterKey = hadith.collection + "/" + hadith.book + "/" + hadith.chapterId
                         chapterFirstSort.putIfAbsent(chapterKey, sort)
                         bookFirstSort.putIfAbsent(bookKey, sort)
                         bookCounts[bookKey] = (bookCounts[bookKey] ?: 0) + 1
@@ -134,18 +136,27 @@ object Db {
                     }
                 }
 
+                // A chapter whose page is only an introduction has no
+                // narration: it is not in the reading, and Browse must not
+                // offer a door that opens nothing (owner decision, 0.1).
+                var skipped = 0
                 db.prepare(
                     "INSERT INTO chapter (collection_id, book_number, chapter_id, number, title_en, title_ar, sort) VALUES (?, ?, ?, ?, ?, ?, ?)"
                 ).use { insert ->
                     for (chapter in set.chapters) {
-                        val key = chapter.collection + "/" + chapter.id
+                        val key = chapter.collection + "/" + chapter.book + "/" + chapter.id
+                        val sort = chapterFirstSort[key]
+                        if (sort == null) {
+                            skipped++
+                            continue
+                        }
                         insert.setString(1, chapter.collection)
                         insert.setInt(2, chapter.book)
                         insert.setString(3, chapter.id)
                         insert.setInt(4, chapter.number)
                         insert.setString(5, chapter.titleEn)
                         insert.setString(6, chapter.titleAr)
-                        insert.setInt(7, chapterFirstSort[key] ?: 0)
+                        insert.setInt(7, sort)
                         insert.executeUpdate()
                     }
                 }
@@ -175,6 +186,9 @@ object Db {
                         "schema" to SCHEMA_VERSION.toString(),
                         "bukhari_total" to stats.bukhari.toString(),
                         "muslim_total" to stats.muslim.toString(),
+                        "dropped_bukhari" to (set.dropped["bukhari"] ?: 0).toString(),
+                        "dropped_muslim" to (set.dropped["muslim"] ?: 0).toString(),
+                        "chapters_skipped" to skipped.toString(),
                     )
                     for ((key, value) in rows) {
                         insert.setString(1, key)

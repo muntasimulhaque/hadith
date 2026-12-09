@@ -40,16 +40,35 @@ before the first public release, is to measure a release build and add a
 baseline profile if it is still over; the plan's section 8.12 records the
 other gates and the module for it.
 
-**The content is a development build.** Until Sunnah.com's API key arrives
-(the request is github.com/sunnah-com/api/issues/4664), the database is built
-from the two public JSON sets and stamped `dev`; `checkdb --release` refuses
-it, and `build.yml`'s bundle job refuses to run without the key. A fixture or
-a development database never ships.
+**The content is Sunnah.com's.** The key arrived on 9 December 2026
+(github.com/sunnah-com/api/issues/4664, answered the same day), and the
+database is now built from the API: Sahih al-Bukhari 7,277 narrations and Sahih
+Muslim 7,459, which are exactly the numbers the API reports as published
+(Sunnah.com leaves 314 Bukhari numbers unused and 23 Muslim ones). The Arabic
+and English chapter titles and the Arabic book titles come from the same
+response, the numbering and its letters are Sunnah.com's verbatim, and the
+database is 50.8 MB with its index inside it. The audit's spot checks read
+Bukhari 1, Bukhari 7563, and Muslim 8a from the file.
+
+The build taught four things that are now in `AGENTS.md`: the chapter list
+does not hold every chapter the hadiths name, so the chapters come from the
+hadiths; a chapter id is unique only inside its book; the gateway times out on
+big pages, so a book is fetched at the largest page size it takes whole; and
+the app must replace its database when the content's version changes, not only
+when the app's does.
+
+**The plan's budget is in the pipeline.** `tools fetch` paces itself at two
+requests a second (under the five a second the plan allows), keeps its day's
+count beside the cache, and stops at 4,500 rather than earn a 429. The whole
+content was 3,455 requests, and the key lives only in the CI secret and the
+build environment.
 
 **The build's two legs.** `build.yml`'s `gates` job runs the fixture, the whole
-JVM suite, `checkdb`, `search`, lint, and the debug APK, and it is green on
-`main`. Its `signed-bundle` job refuses to run without `SUNNAH_API_KEY`, and
-says so in one sentence: a fixture or a development database never ships.
+JVM suite, `checkdb`, `search`, lint, and the debug APK, on every push. Its
+`signed-bundle` job runs for a tag `v<version>` or a manual dispatch, because a
+bundle costs about seven hundred requests against the API's plan: it fetches
+the content, builds it, gates it, signs it, and prints `jarsigner`'s own
+verdict.
 
 **Not in 0.1.** No Bangla translation is aboard: the Bangla interface reads the
 English translation under the Arabic, and a licensed Bangla translation of both
