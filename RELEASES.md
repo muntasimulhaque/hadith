@@ -26,6 +26,19 @@ both at densities 160, 240, 320, 480, and 640, and the adaptive icon at
 `anydpi` for API 26 and up; and every PNG inside is pixel-for-pixel the tree's
 Arch, round variant included, at 48, 72, 96, 144, and 192.
 
+**Submitted.** 0.2 went to Google Play for review on 9 December 2026. The
+bundle's record above stands as the one that was uploaded; the hand-off copy in
+`play-store/aab/` is deleted now that Play has it, and the same bytes remain
+downloadable from run 48262839645 by their hash.
+
+When it is approved, three things are checked on a real phone rather than
+assumed: that the launcher shows the Arch at the launcher's own size, that the
+reading opens on the hadith the reader left, and that the store's screenshots
+are the app that shipped. Two of the four frames in `play-store/screenshots/`
+were taken before the interface lost its language row and before the content
+became Sunnah.com's, so the Settings frame shows a row that no longer exists;
+they are replaced after approval, on the shipped build.
+
 **The store note (under 500 characters).**
 First release. Sahih al-Bukhari and Sahih Muslim, in Arabic with the English
 translations of Muhsin Khan and Abdul Hamid Siddiqui. The reading opens where
