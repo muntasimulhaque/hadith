@@ -159,7 +159,7 @@ as a dead letter.
 | `content/` | the built `hadith.db` and its `manifest.json` and `audit-report.md` (all build outputs, gitignored); `verification.md`, the proof of the fetched content; `raw/` is local and gitignored and holds every API response the database was built from |
 | `licenses/` | the SIL Open Font License 1.1 the five faces ship under, and `content/permissions/` with every publisher's written permission and its request |
 | `play-store/` | the listing, the icon, the feature graphic, the screenshots |
-| `docs/` | the Pages site and the privacy policy Play links to |
+| `docs/` | the Pages site and the privacy policy Play links to; Pages serves `main` at `/docs`, at https://muntasimulhaque.github.io/hadith/privacy.html, and that page must answer 200 before a store submission |
 | `.github/workflows/` | `build.yml` (gates, then the signed bundle), `screenshots.yml` (dispatch-only capture signal; the store set is local) |
 
 ## Where the rest lives
