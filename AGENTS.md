@@ -291,6 +291,36 @@ and its `.sha256`. It is not committed: a fifty megabyte binary in the tree
 would be paid for on every clone forever. `content/raw/` is local and
 gitignored; it is the provenance of a build, never an input to another one.
 
+### The allowance runs by the day, and a fetch resumes, it does not retry
+
+The allowance is counted per calendar day, by the machine's own date. The tool
+keeps the day's spend in `content/raw/sunnah/usage.json` (today's shape:
+`{"day":"2026-12-09","count":3405}`) and the cache it is spending on lives in
+`content/raw/sunnah/`. When the date in that file is not today, the day is
+new: the count starts again from zero, and a fetch that the limit interrupted
+is resumed, never retried the same day.
+
+A resume is safe and cheap. A book's file is written once, after all its pages
+are in memory, so an interrupted fetch leaves no half-file; and a file already
+on disk is never asked for again. `tools fetch` therefore continues from the
+first book it has not got, with no flags and no bookkeeping of yours.
+
+Plan the day before starting: the whole corpus is about **3,400 requests**
+against a plan of **5,000 a day**, and the tool stops itself at **4,500**. A
+first fetch on a fresh day spends roughly 3,400 and leaves about 1,600, which
+is one more full fetch and no more; a resume spends only what is missing.
+
+A fetch is never part of a release, and never in the same sitting as one. It
+is the `refresh` job, run by hand; the release that follows consumes the pinned
+content only, and its hash is checked, not fetched.
+
+**A session that picks this up on a new day** does this, in order: read
+`content/raw/sunnah/usage.json` and confirm its date is not today; run
+`tools fetch` (it resumes from the first missing book); then `tools build`,
+`tools verify`, `tools checkdb --release`, and `tools search`; then publish the
+new database as a content release asset named by its hash and update
+`content/pin.json` with `tools pin`. Only then is a release run.
+
 **A session that means to build a release** checks `tools pin --check` first.
 If it says ok, the content on disk is the content the release carries, and the
 build can go straight to the bundle; if the tree has no database, run

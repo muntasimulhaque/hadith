@@ -46,38 +46,6 @@ content/hadith.db.
 - A file shorter than its book's count would appear above; none did.
 
 
-## Three things that look like faults and are the source's own shape
-
-Each was checked against sunnah.com's own page, not against our cache.
-
-**1. One narration with no English.** `muslim:2525a` carries Arabic and no
-English. Sunnah.com's own page for it shows the Arabic, the reference lines,
-and no English narration at all; the source has no English for this one, and
-the app shows what the source shows. It is a source gap, not a lost line.
-
-**2. Numbers filed under a book whose range does not hold them (213 in Sahih
-Muslim).** Example: `muslim:274l`. The source files it in Book 4, whose numbers
-run 377..519, because Book 4's order is the source's own and the number is a
-late variant of an earlier narration. Sunnah.com's page says "In-book
-reference: Book 4, Hadith 114", and the narration is the 114th of that book in
-our file, so the filing and the place agree. The app keeps the source's filing
-and its order.
-
-**3. Labels instead of numbers (83 in Sahih Muslim's Introduction).** The
-source names most of the Introduction "Introduction 8" through "Introduction
-92" rather than numbering it. Sunnah.com's page prints the reference as "Sahih
-Muslim Introduction 8" and the in-book reference as "Introduction, Narration
-7"; our file holds it seventh, and the app shows the source's own label. The
-reference in the app is therefore "muslim:Introduction 8", and a reader's
-saved place still opens.
-
-**4. Numbers inside a book's range the source does not publish (16 in Sahih
-Muslim, 305 in Sahih al-Bukhari).** Example: `muslim:1489`. Sunnah.com's API
-answers 404 for it and its page does not resolve; the number is one the source
-has not published. The app holds every narration the source publishes and no
-narration for a number it does not, and the full list of such numbers is in the
-Notes above.
-
 ## What these checks cannot prove
 
 - The text's own accuracy against the printed page. The pipeline proves
