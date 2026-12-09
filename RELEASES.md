@@ -4,6 +4,80 @@ Every release of Hadith: The Prophet's Guidance, newest first, the current
 release included. The reason a decision was made lives in the KDoc beside the
 code it decided, tagged `owner decision`, and in `git log`.
 
+## 0.3
+
+**0.3 is the reading made honest: the defects an audit of the shipped
+build found are fixed before anything new is added.**
+
+**The reading could crash on the shipped database, and now cannot.** A
+chapter heading was keyed by its chapter id alone, and a chapter id repeats
+across books (`2.00` stands in 94 books of Bukhari), so the first window
+against the API-built database named 146 headings with 56 keys. Compose
+throws on a duplicate key. A head is now keyed by the sort of the hadith it
+stands over, because six chapters resume after a neighbor as well. A test
+holds every window of both books key-unique, alone and joined.
+
+**381 narrations can be saved and resumed again.** Their numbers carry a
+comma, a slash, or a hyphen (`1008, 1009`, `1697/1698a`, `5709-5712`), and
+the reference parser rejected those, so a saved mark or a reading position
+on one silently vanished. The parser now accepts what the source writes,
+and a test round-trips all 14,736 references through their strings.
+
+**Search answers in two passes.** The index counts every hit with
+`matchinfo`, in C, over every row it matched; the 300 heaviest rows plus
+every narration of a title-matched chapter are then read in one statement
+and ordered by the same ranking the search gate runs. Measured on the
+desktop JVM against the real database in `data`'s tests: "intentions" 40
+ms, "prayer patience" 15 ms, the Arabic word for prayer 178 ms, and the
+single commonest English word 361 ms, where the old search re-read and
+re-tokenized 4,000 full texts per keystroke. The phone numbers are
+measured on the owner's emulator at hand-over and belong here; the gate
+stands at 100 ms and is not claimed met for the commonest single word.
+
+**Arabic search finds the word with and without its article.** `salat` and
+`as-salat` are one word to a reader and two to an index; both spellings are
+now asked for, and its two queries return the same first page. Allah is
+never split apart.
+
+**The book stands over its chapters.** The reading now opens each book with
+its own head, the major division the page never showed, and a chapter the
+source left untitled (90 in Arabic, 67 in English) draws no bare `bab` and
+no `Book N` line. Paragraphs are paragraphs again, the narrator's opening
+line is set in the italic face, and no line of the reading runs wider than
+a page on a tablet. Every narration of the two books is graded Sahih, so
+the page no longer prints the grade on every row; the card still does.
+
+**The smaller honesties.** Settings' Time row opens the hour sheet again
+(it opened nothing). The one state of the app is changed through atomic
+updates, so a preference arriving from disk can no longer overwrite a page
+that just loaded. The database copy is verified before it is trusted, and
+a copy that will not open is replaced once before the reader is told.
+Browse's current chapter is one row again, not 94. The splash wears the
+paper, predictive back is on, the snackbar speaks to TalkBack, and About
+names the three faces that actually ship.
+
+**The gates the law promised now exist.** `DecisionTagTest`,
+`CopyParityTest`, and a contrast test over the palette fail the build over
+an untagged decision, a word written in Kotlin, and a color that stops
+clearing its target. `data` has a suite against the real database, lint
+fails on warnings, and an instrumented accessibility test (48 dp targets,
+headings, the spoken "Copied") passes on the owner's emulator; it never
+gates. The baseline profile is generated (19,533 rules) and ships from
+`app/src/release/generated/baselineProfiles/`. Cold start on that emulator
+(API 35, release variant with the profile): median 1,655 ms to initial
+display over ten cold starts, minimum 1,554 ms. The one second gate is
+not met on an emulator and the gate stands; the number is an emulator
+number and real devices will differ. The device also caught three things
+the JVM could not: verifying a fresh copy must use a writable handle
+because Android's FTS check writes, the position cue was squeezed out of
+the bar by the chapter line, and the snackbar's live region carried no
+words until its semantics merged. All three are fixed.
+
+**The database and `content/pin.json` are unchanged from 0.2.** No request
+was made to Sunnah.com for this release.
+
+**The hand-off record follows the bundle.**
+
 ## 0.2
 
 **0.2 is 0.1 with its icon.** The manifest never named a launcher icon, so the

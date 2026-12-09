@@ -12,9 +12,7 @@ object MatchFinder {
         if (terms.isEmpty()) return emptyList()
         val ranges = ArrayList<IntRange>()
         for (word in Normalize.words(text)) {
-            val hit = terms.any { term ->
-                if (term.prefix) word.text.startsWith(term.text) else word.text == term.text
-            }
+            val hit = terms.any { term -> Normalize.same(word.text, term.text, term.prefix) }
             if (hit) ranges.add(word.start until word.end)
         }
         return ranges

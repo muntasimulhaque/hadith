@@ -8,6 +8,8 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontSynthesis
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.sp
 import io.github.muntasimulhaque.hadith.ui.R
@@ -74,6 +76,39 @@ fun readingEnglish(step: Int): TextStyle = TextStyle(
     fontFamily = Literata,
     fontSize = Steps.englishSize(step).sp,
     lineHeight = (Steps.englishSize(step) * 1.5f).sp,
+    lineHeightStyle = trim(),
+    fontSynthesis = FontSynthesis.None,
+    // Hyphenation and the paragraph line breaker are on for the English, so
+    // a narrow phone line does not end in a ragged wall. Compose ignores
+    // them where the platform has no hyphenation (owner decision, 0.3).
+    hyphens = Hyphens.Auto,
+    lineBreak = LineBreak.Paragraph,
+)
+
+/**
+ * The narrator's line (Narrated ...:) in the italic face Literata ships, the
+ * way a printed translation sets it (owner decision, 0.3).
+ */
+@Composable
+fun readingEnglishNarrator(step: Int): TextStyle =
+    readingEnglish(step).copy(fontStyle = FontStyle.Italic)
+
+/** A book's English name: the strongest structural voice after the rubric. */
+@Composable
+fun bookEnglish(): TextStyle = TextStyle(
+    fontFamily = Inter,
+    fontSize = 18.sp,
+    fontWeight = FontWeight.SemiBold,
+    lineHeight = 24.sp,
+    fontSynthesis = FontSynthesis.None,
+)
+
+/** A book's Arabic name, at the reading's own measure. */
+@Composable
+fun bookArabic(step: Int): TextStyle = TextStyle(
+    fontFamily = Kitab,
+    fontSize = (Steps.arabicSize(step) - 2f).sp,
+    lineHeight = ((Steps.arabicSize(step) - 2f) * 1.7f).sp,
     lineHeightStyle = trim(),
     fontSynthesis = FontSynthesis.None,
 )

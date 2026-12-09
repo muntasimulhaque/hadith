@@ -32,4 +32,7 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.datastore.preferences)
     testImplementation(libs.junit)
+    // Test only: the repositories run against the real database on the JVM.
+    // The driver never ships; the phone opens the database with Android's own SQLite.
+    testImplementation(libs.sqlite.jdbc)
 }

@@ -46,6 +46,26 @@ object Normalize {
     fun isArabic(token: String): Boolean = token.any { it.code in 0x0600..0x06FF }
 
     /**
+     * The forms one Arabic word is searched as: as written, and with or without
+     * the article alif-lam, because salat and as-salat are one word to a reader
+     * and the text uses both. Allah is never split: stripping its article would
+     * make it the word for "for Him" (owner decision, 0.3).
+     */
+    fun forms(word: String): List<String> {
+        if (word == "الله") return listOf(word)
+        return if (word.startsWith("ال")) {
+            val bare = word.substring(2)
+            if (bare.length >= 3) listOf(word, bare) else listOf(word)
+        } else {
+            if (word.length >= 3) listOf(word, "ال" + word) else listOf(word)
+        }
+    }
+
+    /** True when [word] in the text answers [term]: the same word, the article aside. */
+    fun same(word: String, term: String, prefix: Boolean): Boolean =
+        forms(term).any { form -> if (prefix) word.startsWith(form) else word == form }
+
+    /**
      * The words of [text], each normalized by the rule of its own script,
      * with the run boundaries kept so a match can be drawn where it fell.
      */

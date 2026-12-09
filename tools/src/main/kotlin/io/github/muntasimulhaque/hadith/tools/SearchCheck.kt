@@ -6,8 +6,7 @@ import java.io.File
 /**
  * The search gate: the queries the plan names, run against the built database
  * with the code the app runs. A row whose reference the database does not hold
- * is reported and skipped, so the fixture proves what it can (owner decision,
- * 0.1).
+ * is reported and skipped, so the fixture proves what it can (owner decision, 0.1).
  */
 class SearchCheck(private val root: File) {
 

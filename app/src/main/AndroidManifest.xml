@@ -22,11 +22,13 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Hadith"
-        tools:targetApi="33">
+        android:enableOnBackInvokedCallback="true"
+        tools:ignore="UnusedAttribute"
+        android:theme="@style/Theme.Hadith">
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:theme="@style/Theme.Hadith.Splash"
             android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>

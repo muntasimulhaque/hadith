@@ -21,6 +21,6 @@ class Graph(private val context: Context) {
             return db
         }
 
-    val reading: ReadingRepository by lazy { ReadingRepository(database) }
-    val search: SearchRepository by lazy { SearchRepository(database) }
+    val reading: ReadingRepository by lazy { ReadingRepository(database.query) }
+    val search: SearchRepository by lazy { SearchRepository(database.query) }
 }

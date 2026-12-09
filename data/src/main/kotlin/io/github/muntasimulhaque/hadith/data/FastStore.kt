@@ -1,6 +1,7 @@
 package io.github.muntasimulhaque.hadith.data
 
 import android.content.Context
+import androidx.core.content.edit
 import io.github.muntasimulhaque.hadith.core.Reference
 
 /**
@@ -19,7 +20,7 @@ class FastStore(context: Context) {
     fun lastRead(): Reference? = store.getString(KEY_LAST, null)?.let { Reference.parse(it) }
 
     fun setLastRead(reference: Reference) {
-        store.edit().putString(KEY_LAST, reference.toString()).apply()
+        store.edit { putString(KEY_LAST, reference.toString()) }
     }
 
     /** The saved hadith, newest first. */
@@ -33,12 +34,12 @@ class FastStore(context: Context) {
         val current = saved()
         if (reference in current) return
         val text = (listOf(reference.toString()) + current.map { it.toString() }).joinToString("\n")
-        store.edit().putString(KEY_SAVED, text).apply()
+        store.edit { putString(KEY_SAVED, text) }
     }
 
     fun remove(reference: Reference) {
         val text = saved().filter { it != reference }.map { it.toString() }.joinToString("\n")
-        store.edit().putString(KEY_SAVED, text).apply()
+        store.edit { putString(KEY_SAVED, text) }
     }
 
     private companion object {

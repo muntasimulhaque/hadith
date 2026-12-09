@@ -1,6 +1,7 @@
 package io.github.muntasimulhaque.hadith.core
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class NormalizeTest {
@@ -36,6 +37,15 @@ class NormalizeTest {
     @Test
     fun `english lowercases and trims`() {
         assertEquals("the reward of deeds", Normalize.english("  The Reward   of Deeds "))
+    }
+
+    @Test
+    fun `a word and the same word with its article are one word`() {
+        assertTrue(Normalize.same("الصلاه", "صلاه", false))
+        assertTrue(Normalize.same("صلاه", "الصلاه", false))
+        assertEquals(false, Normalize.same("الله", "له", false))
+        assertEquals(false, Normalize.same("له", "الله", false))
+        assertEquals(listOf("الله"), Normalize.forms("الله"))
     }
 
     @Test

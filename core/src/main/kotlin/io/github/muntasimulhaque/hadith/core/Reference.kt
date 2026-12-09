@@ -22,15 +22,23 @@ data class Reference(val collection: Collection, val number: String) {
     override fun toString(): String = "${collection.id}:$number"
 
     companion object {
-        /** Parses `bukhari:1`, `muslim:8a`, and nothing else. */
+        /**
+         * Parses `bukhari:1`, `muslim:8a`, `bukhari:1008, 1009`, and
+         * `muslim:Introduction 8`.
+         */
         fun parse(text: String): Reference? {
             val colon = text.indexOf(':')
             if (colon <= 0) return null
             val collection = Collection.fromId(text.substring(0, colon)) ?: return null
-            val number = text.substring(colon + 1)
+            val number = text.substring(colon + 1).trim()
             if (number.isEmpty()) return null
-            if (!number.first().isDigit() && !number.first().isLetter()) return null
-            if (!number.all { it.isDigit() || it.isLetter() || it == ' ' }) return null
+            // The number is whatever the source wrote after the collection: a letter
+            // (8a), a comma between two numbers (1008, 1009), a slash, a hyphen, or
+            // the word Introduction. It never holds a colon or a control character.
+            // A parser that rejected the comma lost 381 narrations their saved mark
+            // and their reading position (owner decision, 0.3).
+            if (number.contains(':')) return null
+            if (number.any { it.code < 0x20 || it.code == 0x7F }) return null
             return Reference(collection, number)
         }
     }

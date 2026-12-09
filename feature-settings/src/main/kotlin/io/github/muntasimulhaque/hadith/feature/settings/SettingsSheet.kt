@@ -100,6 +100,7 @@ fun SettingsSheet(
     onEnglish: (Boolean) -> Unit,
     onDaily: (Boolean) -> Unit,
     onMinute: (Int) -> Unit,
+    onTime: () -> Unit,
     onAbout: () -> Unit,
     onPrivacy: () -> Unit,
     onFeedback: () -> Unit,
@@ -158,7 +159,7 @@ fun SettingsSheet(
             ActionRow(
                 label = strings.dailyTime,
                 subtitle = if (ui.dailyEnabled) formatHour(ui.dailyMinute, strings) else strings.dailyOff,
-                onClick = { /* the hour sheet is opened by the app on this callback */ },
+                onClick = onTime,
             )
 
             SectionHead(strings.about)

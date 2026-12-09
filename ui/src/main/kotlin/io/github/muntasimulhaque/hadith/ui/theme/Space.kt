@@ -15,10 +15,16 @@ object Space {
     val hairline = 1.dp
     val bar = 56.dp
     val rowTop = 20.dp
-    val arabicToEnglish = 10.dp
+    val arabicToEnglish = 16.dp
     val englishToFoot = 8.dp
     val rowBottom = 24.dp
     val chapterTop = 32.dp
     val chapterGap = 6.dp
     val chapterToHadith = 12.dp
+    /** The widest a line of the reading runs, so a tablet reads like a page (owner decision, 0.3). */
+    val measure = 640.dp
+    /** The breath between two paragraphs of one narration. */
+    val paragraph = 6.dp
+    val bookTop = 40.dp
+    val bookToChapter = 20.dp
 }

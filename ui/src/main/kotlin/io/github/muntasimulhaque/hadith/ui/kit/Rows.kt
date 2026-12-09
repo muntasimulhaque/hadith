@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Switch
@@ -101,7 +102,7 @@ fun ChoiceRow(
     }
 }
 
-/** A switch and its word. */
+/** A switch and its word. The whole row toggles, so the word is as much the switch as the thumb is. */
 @Composable
 fun SwitchRow(
     label: String,
@@ -115,6 +116,7 @@ fun SwitchRow(
         modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 56.dp)
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -124,7 +126,7 @@ fun SwitchRow(
         }
         Switch(
             checked = checked,
-            onCheckedChange = onCheckedChange,
+            onCheckedChange = null,
             colors = SwitchDefaults.colors(
                 checkedThumbColor = palette.background,
                 checkedTrackColor = palette.ink,

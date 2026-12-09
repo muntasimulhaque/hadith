@@ -41,13 +41,25 @@ sealed interface SearchQuery {
         /**
          * The FTS expression for [terms]: an exact word is a quoted word, a
          * phrase stays quoted, a prefix wears its star, and one space between
-         * them is FTS's AND.
+         * them is FTS's AND. An Arabic word is asked for with and without its
+         * article, as one OR group, so the index sees both spellings (owner
+         * decision, 0.3).
          */
         fun matchOf(terms: List<Term>): String = terms.joinToString(" ") { term ->
+            val text = term.text.replace("\"", "\"\"")
             when {
-                term.phrase -> "\"" + term.text.replace("\"", "\"\"") + "\""
-                term.prefix -> term.text.replace("\"", "\"\"") + "*"
-                else -> "\"" + term.text.replace("\"", "\"\"") + "\""
+                term.phrase -> "\"$text\""
+                term.prefix && Normalize.isArabic(term.text) ->
+                    // Unquoted: FTS4 matches nothing for a quoted phrase followed
+                    // by a star inside parentheses (measured, owner decision, 0.3).
+                    // A term holds only letters and digits, so it needs no quoting.
+                    Normalize.forms(term.text).distinct()
+                        .joinToString(" OR ", "(", ")") { it.replace("\"", "") + "*" }
+                term.prefix -> "$text*"
+                Normalize.isArabic(term.text) ->
+                    Normalize.forms(term.text).distinct()
+                        .joinToString(" OR ", "(", ")") { "\"" + it.replace("\"", "\"\"") + "\"" }
+                else -> "\"$text\""
             }
         }
 

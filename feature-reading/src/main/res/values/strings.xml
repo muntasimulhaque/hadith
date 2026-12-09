@@ -3,7 +3,8 @@
     <string name="reading_search">Search</string>
     <string name="reading_settings">Settings</string>
     <string name="reading_browse">Browse the hadith</string>
-    <string name="reading_preparing">Preparing the hadith…</string>
+    <string name="reading_book_label">Book %1$d</string>
+    <string name="reading_position_cue">%1$d of %2$d</string>
     <string name="reading_problem_title">The hadith could not be opened</string>
     <string name="reading_problem_storage_title">Not enough space to open the hadith</string>
     <string name="reading_problem_body">Nothing has been lost: your saved hadith and settings are untouched. If it keeps happening, close the app and open it again.</string>

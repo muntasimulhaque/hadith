@@ -68,7 +68,9 @@ as a dead letter.
    only, with kotlinx.serialization in `tools/` alone. The reader's saved
    hadith, reading position, and settings never
    leave the device: there is no backup, no export, and no import. A new
-   dependency is proposed here first.
+   dependency is proposed here first. Dependabot opens a monthly proposal for
+   every outdated dependency and action; a proposal is merged by hand after
+   the gates (owner decision, 0.3).
 4. **The text is untouchable.** Not one byte of hadith text, chapter title, or
    translation is edited by hand or by code in the app. Content changes only
    through `tools/`, from Sunnah.com's own API for the Arabic and the
@@ -154,6 +156,7 @@ as a dead letter.
 | `feature-browse/` | Browse (the books, the chapters, the Saved door) and the Saved sheet |
 | `feature-settings/` | Settings, About, and Privacy |
 | `app/` | the shell: the activity, the view model that holds the one state and the open sheet, the screen that composes the features and hosts the sheets, the daily hadith's scheduler, worker, receiver, and notification, the frozen names |
+| `benchmark/` | the macrobenchmark module and the baseline profile generator, run on the owner's emulator |
 | `tools/` | the offline pipeline (`--args="help"` lists it): `fetch` reads Sunnah.com's API and `fetch --dev` the two public sets for the development database, `build` writes the database and the manifest, `checkdb` and `search` are the content gates, `icon` draws the mark, `graphic` draws the store's feature graphic |
 | `play-store/aab/` | the one bundle staged for the store, named for its version, with its `.sha256`; gitignored |
 | `content/` | the built `hadith.db` and its `manifest.json` and `audit-report.md` (all build outputs, gitignored); `verification.md`, the proof of the fetched content; `raw/` is local and gitignored and holds every API response the database was built from |
@@ -188,8 +191,8 @@ as a dead letter.
   search found. It never colors an action: every act wears ink (owner
   decision, 0.1).
 - **the grade**: a hadith's authenticity as Sunnah.com records it. Every
-  hadith shows it on the page, in muted type before its number, and the card
-  shows it again (owner decision, 0.1).
+  narration of the two Sahihs is graded Sahih, so the page prints no grade
+  and the card shows it (owner decision, 0.3; 0.1 printed it on every row).
 - **the deck**: the daily hadith's deck. Every hadith of the two books short
   enough to fit a notification, shuffled by a fixed seed and dealt by the day
   number, reshuffled every pass, so nothing about it is stored and every
@@ -255,6 +258,15 @@ as a dead letter.
 - **The search index is built on the phone, so its normalizer is the app's.**
   The normalizer lives in `core`, and `tools` and the app both call the same
   code; a second copy would drift and the index would stop matching.
+- **A list key must name where a head falls.** A chapter id repeats across
+  books (`2.00` is in 94 books of Bukhari) and six chapters resume after a
+  neighbor, so a `LazyColumn` key built from the chapter alone throws `Key
+  was already used`; `ReadingItem.key` uses the sort of the hadith the head
+  stands over (owner decision, 0.3).
+- **The source writes numbers a parser must not reject.** 381 numbers hold a
+  comma, a slash, or a hyphen (`1008, 1009`, `1697/1698a`, `5709-5712`);
+  `Reference.parse` accepts any printable text after the colon, and `data`'s
+  test round-trips every row (owner decision, 0.3).
 
 ## The content a release carries, and the budget it costs
 
@@ -349,6 +361,8 @@ request to Sunnah.com.
 ./gradlew :tools:run --args="checkdb"        # the content gate build.yml runs
 ./gradlew :tools:run --args="search"         # the searches build.yml runs
 ./gradlew :tools:run --args="help"           # the content pipeline, every step
+./gradlew :app:connectedDebugAndroidTest   # the owner's emulator, never a gate
+./gradlew :app:generateBaselineProfile     # the owner's emulator, after a visible change
 ```
 
 The speed gates are measured on the owner's emulator against the development
@@ -384,9 +398,9 @@ A release is three steps and no more.
    the app carries is public, which it is.
 
 When a visible surface changed, capture the store set on the owner's emulator
-with the screenshot class named in `HADITH-PLAN.md`, read the frames, and copy
-them to `play-store/frames/`. When no visible surface changed, the committed
-set stands.
+by hand (`adb exec-out screencap -x > play-store/frames/<name>.png` for each
+frame), read the frames, and commit them to `play-store/frames/`. When no
+visible surface changed, the committed set stands.
 
 ## This machine
 

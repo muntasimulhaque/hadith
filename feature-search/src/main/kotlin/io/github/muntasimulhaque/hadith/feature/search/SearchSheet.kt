@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -26,8 +25,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -73,10 +79,10 @@ data class SearchUi(
 /**
  * The search sheet: the field, the filter, and the results.
  *
- * The field takes the focus and the keyboard at once, and the search answers
- * as the reader types. A result names its reference and its chapter, shows the
- * snippet where the words fell, and opens the reading there (owner decision,
- * 0.1).
+ * The field takes the focus once the sheet has arrived above the keyboard,
+ * and the search answers as the reader types (owner decision, 0.3). A result
+ * names its reference and its chapter, shows the snippet where the words
+ * fell, and opens the reading there (owner decision, 0.1).
  */
 @Composable
 fun SearchSheet(
@@ -90,11 +96,8 @@ fun SearchSheet(
 ) {
     val palette = LocalPalette.current
     val keyboard = LocalSoftwareKeyboardController.current
-    // The field is not focused for the reader: asking for the keyboard while
-    // the sheet rises pushed the sheet below the glass on the owner's phone,
-    // and a search that sometimes lands nowhere is worse than one tap
-    // (owner decision, 0.1).
-    AppSheet(title = strings.title, onDismiss = onDismiss, full = true) {
+    val focus = remember { FocusRequester() }
+    AppSheet(title = strings.title, onDismiss = onDismiss, full = true, onExpanded = { focus.requestFocus() }) {
         Row(
             Modifier
                 .fillMaxWidth()
@@ -114,14 +117,14 @@ fun SearchSheet(
                     cursorBrush = SolidColor(palette.ink),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().focusRequester(focus),
                 )
                 if (ui.query.isEmpty()) {
                     Text(strings.hint, style = uiLabel(), color = palette.muted)
                 }
             }
             if (ui.query.isNotEmpty()) {
-                GlyphButton(Glyph.Close, strings.clear, { onQuery("") }, modifier = Modifier.size(32.dp))
+                GlyphButton(Glyph.Close, strings.clear, { onQuery("") })
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -160,18 +163,28 @@ fun SearchSheet(
 @Composable
 private fun FilterChip(text: String, chosen: Boolean, onClick: () -> Unit) {
     val palette = LocalPalette.current
+    // The face is 32 dp; the touch box around it is the full 48 dp the
+    // guidelines ask for, so the chip is easy to hit and easy to see (0.3).
     Box(
         Modifier
-            .height(32.dp)
-            .background(
-                if (chosen) palette.ink.copy(alpha = 0.08f) else androidx.compose.ui.graphics.Color.Transparent,
-                RoundedCornerShape(16.dp),
-            )
-            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
-            .padding(horizontal = 12.dp),
+            .defaultMinSize(minHeight = 48.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { selected = chosen },
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = uiLabelMedium(), color = if (chosen) palette.ink else palette.muted)
+        Box(
+            Modifier
+                .height(32.dp)
+                .background(
+                    if (chosen) palette.ink.copy(alpha = 0.08f) else Color.Transparent,
+                    RoundedCornerShape(16.dp),
+                )
+                .padding(horizontal = 12.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(text, style = uiLabelMedium(), color = if (chosen) palette.ink else palette.muted)
+        }
     }
 }
 
@@ -243,7 +256,7 @@ private fun ResultRow(hit: SearchHit, ui: SearchUi, strings: SearchStrings, onCl
 }
 
 private fun Modifier.clickableRow(onClick: () -> Unit): Modifier =
-    this.clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
+    this.clickable(role = Role.Button, onClick = onClick)
 
 /** Every sentence the search sheet says, so the app hands them in one place. */
 data class SearchStrings(

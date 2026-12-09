@@ -9,7 +9,8 @@ import androidx.compose.ui.graphics.Color
  * carries structure (a chapter's titles, a hadith's number, the chapter the
  * reader stands in) and the word a search found. It never colors an action:
  * every act wears ink, in a rounded shape, because a red button in a book of
- * hadith reads as a warning (owner decision, 0.1).
+ * hadith reads as a warning (owner decision, 0.1). Contrast is measured by
+ * ContrastTest (owner decision, 0.3).
  */
 
 val PaperBackground = Color(0xFFFBF9F4)

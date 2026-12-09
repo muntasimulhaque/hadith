@@ -134,10 +134,24 @@ class DailyHadithWorker(context: Context, parameters: WorkerParameters) :
 
 /** Puts the schedule back when a boot, an update, or a new clock moves it. */
 class DailyHadithReceiver : BroadcastReceiver() {
+
+    // One scope for the receiver's life, not one per broadcast: broadcasts
+    // arrive rarely, and a scope that outlives its work is a leak (0.3).
+    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
+
     override fun onReceive(context: Context, intent: Intent?) {
+        // The filter names system broadcasts only; anything else is not ours
+        // to act on, whoever sent it.
+        val action = intent?.action ?: return
+        if (action != Intent.ACTION_BOOT_COMPLETED &&
+            action != Intent.ACTION_MY_PACKAGE_REPLACED &&
+            action != Intent.ACTION_TIME_CHANGED &&
+            action != Intent.ACTION_TIMEZONE_CHANGED
+        ) {
+            return
+        }
         val app = context.applicationContext as? HadithApp ?: return
         val pending = goAsync()
-        val scope = kotlinx.coroutines.CoroutineScope(Dispatchers.Default)
         scope.launch {
             try {
                 val enabled = runCatching { app.graph.preferences.daily.first() }.getOrDefault(false)

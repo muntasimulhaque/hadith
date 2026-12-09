@@ -20,6 +20,12 @@ class MatchFinderTest {
     }
 
     @Test
+    fun `the article does not hide a found word`() {
+        val ranges = MatchFinder.ranges("الصَّلاَةُ خير", listOf(SearchQuery.Term("صلاه", prefix = false)))
+        assertEquals(1, ranges.size)
+    }
+
+    @Test
     fun `ranges never overlap and come in order`() {
         val text = "the reward of deeds"
         val ranges = MatchFinder.ranges(

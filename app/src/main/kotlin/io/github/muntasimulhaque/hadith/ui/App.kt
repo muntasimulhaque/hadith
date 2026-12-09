@@ -5,29 +5,42 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import androidx.core.net.toUri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.muntasimulhaque.hadith.MainViewModel
 import io.github.muntasimulhaque.hadith.R
 import io.github.muntasimulhaque.hadith.Sheet
@@ -61,29 +74,33 @@ import io.github.muntasimulhaque.hadith.feature.settings.R as SettingsR
 
 @Composable
 fun App(model: MainViewModel) {
-    val state = model.state
-    val context = LocalContext.current
-    HadithTheme(dark = state.dark) {
-        run {
-            Box(Modifier.fillMaxSize().background(LocalPalette.current.background)) {
-                when (val content = state.content) {
-                    is ContentState.Loading -> FirstPaint(
-                        title = stringResource(R.string.first_paint_title),
-                        subtitle = stringResource(R.string.first_paint_subtitle),
-                        preparing = stringResource(R.string.first_paint_preparing),
-                    )
-                    is ContentState.Failed -> ContentProblem(storage = content.storage, onRetry = model::prepare)
-                    is ContentState.Ready -> Reading(model)
-                }
-                state.snackbar?.let { text -> Snackbar(text) { model.snackbar(null) } }
+    val state by model.state.collectAsStateWithLifecycle()
+    // The system's own night follows the system switch as it changes, which
+    // a value read once in the view model cannot do (owner decision, 0.3).
+    val dark = when (state.theme) {
+        "dark" -> true
+        "light" -> false
+        else -> isSystemInDarkTheme()
+    }
+    HadithTheme(dark = dark) {
+        Box(Modifier.fillMaxSize().background(LocalPalette.current.background)) {
+            when (val content = state.content) {
+                is ContentState.Loading -> FirstPaint(
+                    title = stringResource(R.string.first_paint_title),
+                    subtitle = stringResource(R.string.first_paint_subtitle),
+                    preparing = stringResource(R.string.first_paint_preparing),
+                )
+                is ContentState.Failed -> ContentProblem(storage = content.storage, onRetry = model::prepare)
+                is ContentState.Ready -> Reading(model)
             }
+            state.snackbar?.let { text -> Snackbar(text) { model.snackbar(null) } }
         }
     }
 }
 
 @Composable
 private fun Reading(model: MainViewModel) {
-    val state = model.state
+    val state by model.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val listState = rememberLazyListState()
     val title = stringResource(
@@ -92,22 +109,38 @@ private fun Reading(model: MainViewModel) {
     )
     val copied = stringResource(ReadingR.string.copied)
     val shareUnavailable = stringResource(ReadingR.string.share_unavailable)
-    val subtitle = (state.items.firstOrNull { it is ReadingItem.Heading } as? ReadingItem.Heading)
-        ?.chapter?.let { it.titleEn.ifBlank { it.titleAr } }
-        ?: ""
+    val feedbackUnavailable = stringResource(R.string.feedback_unavailable)
+    // The chapter at the head of the window, and how far into its book the
+    // reader stands (owner decision, 0.3).
+    val firstEntryIndex = state.items.indexOfFirst { it is ReadingItem.Entry }
+    val subtitle = if (firstEntryIndex > 0) {
+        state.items.subList(0, firstEntryIndex)
+            .filterIsInstance<ReadingItem.Heading>()
+            .lastOrNull()?.chapter?.let { it.titleEn.ifBlank { it.titleAr } } ?: ""
+    } else {
+        ""
+    }
+    val cue = state.position?.let { position ->
+        stringResource(ReadingR.string.reading_position_cue, position.inBook, position.book.hadithCount)
+    }
 
     ReadingScreen(
         items = state.items,
         title = title,
         subtitle = subtitle,
+        cue = cue,
         translation = state.english,
         step = state.step,
         saved = state.saved.toSet(),
+        cardLabel = stringResource(ReadingR.string.card_actions),
+        searchDescription = stringResource(ReadingR.string.reading_search),
+        settingsDescription = stringResource(ReadingR.string.reading_settings),
+        browseDescription = stringResource(ReadingR.string.reading_browse),
         listState = listState,
         onBrowse = { model.loadBrowse(); model.sheet(Sheet.Browse) },
         onSearch = { model.sheet(Sheet.Search) },
         onSettings = { model.sheet(Sheet.Settings) },
-        onOpenCard = { model.sheet(Sheet.Card(it.hadith.reference)) },
+        onOpenCard = { model.openCard(it.hadith.reference) },
         onScrolled = { model.scrolled(it) },
     )
 
@@ -119,9 +152,13 @@ private fun Reading(model: MainViewModel) {
     LaunchedEffect(state.scrollTo) {
         val target = state.scrollTo
         if (target != null) {
-            // Open on the chapter's head, with the hadith under it.
-            val withHead = if (target > 0 && state.items.getOrNull(target - 1) is ReadingItem.Heading) target - 1 else target
-            listState.scrollToItem(withHead.coerceIn(0, (state.items.size - 1).coerceAtLeast(0)), -topInset)
+            // Open on the head that stands over the hadith, book or chapter.
+            // At the very top of the list there is no inset to give back: the
+            // head would open cropped behind the bar (owner decision, 0.3).
+            val before = state.items.getOrNull(target - 1)
+            val withHead = if (target > 0 && (before is ReadingItem.Heading || before is ReadingItem.BookHead)) target - 1 else target
+            val offset = if (withHead == 0) 0 else -topInset
+            listState.scrollToItem(withHead.coerceIn(0, (state.items.size - 1).coerceAtLeast(0)), offset)
             model.scrollHandled()
         }
     }
@@ -129,9 +166,7 @@ private fun Reading(model: MainViewModel) {
     when (val sheet = state.sheet) {
         Sheet.None -> Unit
         is Sheet.Card -> {
-            val hadith = state.items.filterIsInstance<ReadingItem.Entry>()
-                .firstOrNull { it.hadith.reference == sheet.reference }?.hadith
-                ?: model.hadithOf(sheet.reference)
+            val hadith = state.cardHadith?.takeIf { it.reference == sheet.reference }
             if (hadith != null) {
                 HadithCard(
                     hadith = hadith,
@@ -142,8 +177,9 @@ private fun Reading(model: MainViewModel) {
                     saved = sheet.reference.toString() in state.saved,
                     onDismiss = model::closeSheet,
                     onCopy = {
-                        copyToClipboard(context, shareText(hadith, state.english, context))
-                        model.snackbar(copied)
+                        if (copyToClipboard(context, shareText(hadith, state.english, context))) {
+                            model.snackbar(copied)
+                        }
                         model.closeSheet()
                     },
                     onShare = {
@@ -195,7 +231,7 @@ private fun Reading(model: MainViewModel) {
                 collection = state.collection,
                 savedCount = state.saved.size,
                 step = state.step,
-                currentChapter = model.currentChapterId(),
+                current = model.currentPlace(),
             ),
             strings = browseStrings(),
             onCollection = { model.toggleCollection(it) },
@@ -232,9 +268,10 @@ private fun Reading(model: MainViewModel) {
             onEnglish = model::setEnglish,
             onDaily = model::setDaily,
             onMinute = model::setDailyMinute,
+            onTime = { model.sheet(Sheet.DailyHour) },
             onAbout = { model.sheet(Sheet.About) },
             onPrivacy = { model.sheet(Sheet.Privacy) },
-            onFeedback = { feedback(context, state.version) },
+            onFeedback = { feedback(context, state.version) { model.snackbar(feedbackUnavailable) } },
             onDismiss = model::closeSheet,
         )
         Sheet.About -> AboutSheet(
@@ -303,41 +340,30 @@ private fun HourPicker(minute: Int, onPick: (Int) -> Unit) {
                 for (column in 0 until 6) {
                     val h = row * 6 + column
                     val chosen = h == hour
+                    val label = ((h + 11) % 12 + 1).toString() + (if (h < 12) " AM" else " PM")
                     Box(
                         Modifier
                             .weight(1f)
+                            .heightIn(min = 48.dp)
                             .padding(3.dp)
-                            .background(if (chosen) palette.ink else palette.background, RoundedCornerShape(14.dp))
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(if (chosen) palette.ink else palette.background)
+                            .selectable(selected = chosen, role = Role.RadioButton) { onPick(h * 60) }
+                            .semantics { contentDescription = label }
                             .padding(vertical = 10.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        androidx.compose.foundation.layout.Box(
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(0.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                ((h + 11) % 12 + 1).toString() + (if (h < 12) " AM" else " PM"),
-                                style = uiLabel(),
-                                color = if (chosen) palette.background else palette.ink,
-                            )
-                            Box(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .background(androidx.compose.ui.graphics.Color.Transparent)
-                                    .clickableHour { onPick(h * 60) },
-                            )
-                        }
+                        Text(
+                            label,
+                            style = uiLabel(),
+                            color = if (chosen) palette.background else palette.ink,
+                        )
                     }
                 }
             }
         }
     }
 }
-
-private fun Modifier.clickableHour(onClick: () -> Unit): Modifier =
-    this.clickable(onClick = onClick)
 
 @Composable
 private fun Snackbar(text: String, onDone: () -> Unit) {
@@ -349,8 +375,12 @@ private fun Snackbar(text: String, onDone: () -> Unit) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
         Box(
             Modifier
+                .navigationBarsPadding()
                 .padding(bottom = 28.dp)
                 .background(palette.ink, RoundedCornerShape(Space.buttonCorner))
+                // Merged, so the live region itself carries the words:
+                // TalkBack announces a merged live region, not its parent (0.3).
+                .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
                 .padding(horizontal = 18.dp, vertical = 12.dp),
         ) {
             Text(text, style = uiLabel(), color = palette.background)
@@ -363,9 +393,7 @@ private fun browseStrings(): BrowseStrings = BrowseStrings(
     title = stringResource(BrowseR.string.browse_sheet_name),
     bukhari = stringResource(SearchR.string.collection_bukhari),
     muslim = stringResource(SearchR.string.collection_muslim),
-    hadithCount = stringResource(BrowseR.string.browse_hadith_count),
     saved = stringResource(BrowseR.string.browse_section_saved),
-    savedCount = stringResource(BrowseR.string.browse_saved_count),
     filterHint = stringResource(BrowseR.string.browse_filter_hint),
     bookHead = stringResource(BrowseR.string.browse_book_head),
     emptyFilter = stringResource(BrowseR.string.browse_empty_filter),
@@ -414,9 +442,10 @@ private fun settingsStrings(): SettingsStrings = SettingsStrings(
     close = stringResource(SettingsR.string.action_close),
 )
 
-private fun copyToClipboard(context: Context, text: String) {
-    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+private fun copyToClipboard(context: Context, text: String): Boolean {
+    val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return false
     clipboard.setPrimaryClip(ClipData.newPlainText("hadith", text))
+    return true
 }
 
 private fun share(context: Context, text: String, unavailable: () -> Unit) {
@@ -432,15 +461,15 @@ private fun share(context: Context, text: String, unavailable: () -> Unit) {
     }
 }
 
-private fun feedback(context: Context, version: String) {
+private fun feedback(context: Context, version: String, unavailable: () -> Unit) {
     val intent = Intent(Intent.ACTION_SENDTO).apply {
-        data = android.net.Uri.parse("mailto:muntasim.haque@gmail.com")
+        data = "mailto:muntasim.haque@gmail.com".toUri()
         putExtra(Intent.EXTRA_SUBJECT, "Feedback on the Hadith app (" + version + ")")
     }
     try {
         context.startActivity(intent)
     } catch (e: android.content.ActivityNotFoundException) {
-        // no mail app: nothing to open, and nothing to say
+        unavailable()
     }
 }
 

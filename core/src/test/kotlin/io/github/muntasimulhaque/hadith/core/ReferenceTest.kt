@@ -15,6 +15,29 @@ class ReferenceTest {
     }
 
     @Test
+    fun `a number with a comma, a slash, or a hyphen is a reference`() {
+        assertEquals(
+            Reference(Collection.Bukhari, "1008, 1009"),
+            Reference.parse("bukhari:1008, 1009"),
+        )
+        assertEquals(
+            Reference(Collection.Muslim, "2769a, b"),
+            Reference.parse("muslim:2769a, b"),
+        )
+        assertEquals(
+            Reference(Collection.Muslim, "1697/1698a"),
+            Reference.parse("muslim:1697/1698a"),
+        )
+        assertEquals(
+            Reference(Collection.Bukhari, "5709-5712"),
+            Reference.parse("bukhari:5709-5712"),
+        )
+        for (text in listOf("bukhari:1008, 1009", "muslim:2769a, b", "muslim:1697/1698a", "bukhari:5709-5712")) {
+            assertEquals(text, Reference.parse(text)?.toString())
+        }
+    }
+
+    @Test
     fun `a malformed reference parses to null`() {
         assertNull(Reference.parse("muslim"))
         assertNull(Reference.parse(":1"))

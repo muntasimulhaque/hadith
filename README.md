@@ -56,11 +56,8 @@ the daily hadith, off until you turn it on.
 
 **From a release.** The bundle Play ships is built by the project's own
 workflow from the pinned content, not from a live fetch, and is signed with the
-project's upload key. The one staged for the store is `0.2`: 18,779,256 bytes,
-SHA-256 `079e3ca4eb808425c6c3858ea4d688654629bbad294c31693ca19478b500eabc`,
-run 48262839645, tag `v0.2`; it carries the Arch at every launcher density.
-`RELEASES.md` records each bundle and its proof. A bundle is never published
-here.
+project's upload key. `RELEASES.md` records each bundle and its proof. A bundle
+is never published here.
 
 ```bash
 export JAVA_HOME="/c/Program Files/Android/Android Studio/jbr"

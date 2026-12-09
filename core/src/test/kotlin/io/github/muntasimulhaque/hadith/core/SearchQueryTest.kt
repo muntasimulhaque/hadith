@@ -58,6 +58,14 @@ class SearchQueryTest {
     }
 
     @Test
+    fun `an arabic word is asked for with and without its article`() {
+        val exact = SearchQuery.matchOf(listOf(SearchQuery.Term("صلاه", prefix = false)))
+        assertEquals("(\"صلاه\" OR \"الصلاه\")", exact)
+        val prefix = SearchQuery.matchOf(listOf(SearchQuery.Term("صلاه", prefix = true)))
+        assertEquals("(صلاه* OR الصلاه*)", prefix)
+    }
+
+    @Test
     fun `the expression joins terms with AND and stars the prefix`() {
         val query = SearchQuery.parse("reward deeds") as SearchQuery.Text
         assertEquals("\"reward\" deeds*", SearchQuery.matchOf(query.terms))

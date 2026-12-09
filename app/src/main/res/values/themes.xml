@@ -4,5 +4,13 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowBackground">@color/launch_ground</item>
+    </style>
+
+    <!-- The splash wears the paper, never the system's grey window (owner decision, 0.3). -->
+    <style name="Theme.Hadith.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/launch_ground</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash</item>
+        <item name="postSplashScreenTheme">@style/Theme.Hadith</item>
     </style>
 </resources>

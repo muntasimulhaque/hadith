@@ -24,24 +24,27 @@ import io.github.muntasimulhaque.hadith.ui.kit.GlyphButton
 import io.github.muntasimulhaque.hadith.ui.theme.LocalPalette
 import io.github.muntasimulhaque.hadith.ui.theme.Space
 import io.github.muntasimulhaque.hadith.ui.theme.uiMuted
+import io.github.muntasimulhaque.hadith.ui.theme.uiNumber
 import io.github.muntasimulhaque.hadith.ui.theme.uiTitle
 
 /**
  * The bar: the book and the chapter on the leading edge, the three doors on the
  * trailing edge. It wears the page, no elevation and no hairline, and the
- * chapter's line is the only quiet words on it (owner decision, 0.1).
+ * chapter's line is the only quiet words on it (owner decision, 0.1). The cue
+ * says how far into the book the reader stands (owner decision, 0.3).
  */
 @Composable
 fun ReadingBar(
     title: String,
     subtitle: String,
+    cue: String?,
     onBrowse: () -> Unit,
     onSearch: () -> Unit,
     onSettings: () -> Unit,
     modifier: Modifier = Modifier,
-    searchDescription: String = "Search",
-    settingsDescription: String = "Settings",
-    browseDescription: String = "Browse",
+    searchDescription: String,
+    settingsDescription: String,
+    browseDescription: String,
 ) {
     val palette = LocalPalette.current
     Row(
@@ -59,9 +62,21 @@ fun ReadingBar(
                 .padding(horizontal = Space.page / 2, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(Modifier.widthIn(max = 320.dp)) {
+            // Capped at 200 dp so the cue after it always has room: at 320 dp
+            // the chapter line took the whole door and the cue was measured
+            // to nothing (seen on the owner's emulator, owner decision, 0.3).
+            Column(Modifier.widthIn(max = 200.dp)) {
                 Text(title, style = uiTitle(), color = palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(subtitle, style = uiMuted(), color = palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            if (cue != null) {
+                Text(
+                    cue,
+                    style = uiNumber(),
+                    color = palette.muted,
+                    maxLines = 1,
+                    modifier = Modifier.padding(start = 8.dp),
+                )
             }
         }
         GlyphButton(Glyph.Search, searchDescription, onSearch)

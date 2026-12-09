@@ -22,6 +22,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -70,7 +73,12 @@ fun FirstPaint(
                 animationSpec = infiniteRepeatable(tween(1400, easing = LinearEasing), RepeatMode.Restart),
                 label = "travel",
             )
-            Canvas(Modifier.size(width = 120.dp, height = 2.dp).padding(top = 12.dp)) {
+            Canvas(
+                Modifier
+                    .size(width = 120.dp, height = 2.dp)
+                    .padding(top = 12.dp)
+                    .semantics { progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate },
+            ) {
                 val y = size.height / 2
                 drawLine(palette.outline, Offset(0f, y), Offset(size.width, y), strokeWidth = size.height)
                 val start = travel * size.width

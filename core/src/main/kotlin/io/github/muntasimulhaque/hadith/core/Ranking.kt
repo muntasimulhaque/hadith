@@ -32,5 +32,5 @@ object Ranking {
     }
 
     private fun matches(word: String, term: SearchQuery.Term): Boolean =
-        if (term.prefix) word.startsWith(term.text) else word == term.text
+        Normalize.same(word, term.text, term.prefix)
 }

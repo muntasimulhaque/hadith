@@ -25,12 +25,19 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.muntasimulhaque.hadith.core.Book
 import io.github.muntasimulhaque.hadith.core.Chapter
+import io.github.muntasimulhaque.hadith.core.ChapterPlace
 import io.github.muntasimulhaque.hadith.core.Collection
+import io.github.muntasimulhaque.hadith.core.Normalize
+import io.github.muntasimulhaque.hadith.core.bareArabic
+import io.github.muntasimulhaque.hadith.core.bareEnglish
+import io.github.muntasimulhaque.hadith.core.place
 import io.github.muntasimulhaque.hadith.ui.glyph.Glyph
 import io.github.muntasimulhaque.hadith.ui.glyph.GlyphIcon
 import io.github.muntasimulhaque.hadith.ui.kit.ActionRow
@@ -53,7 +60,7 @@ data class BrowseUi(
     val chapters: List<Chapter> = emptyList(),
     val counts: Map<Collection, Int> = emptyMap(),
     val savedCount: Int = 0,
-    val currentChapter: String? = null,
+    val current: ChapterPlace? = null,
     val filter: String = "",
     val step: Int = 3,
 )
@@ -63,9 +70,7 @@ data class BrowseStrings(
     val title: String,
     val bukhari: String,
     val muslim: String,
-    val hadithCount: String,
     val saved: String,
-    val savedCount: String,
     val filterHint: String,
     val bookHead: String,
     val emptyFilter: String,
@@ -100,18 +105,18 @@ fun BrowseSheet(
             label = strings.bukhari,
             selected = ui.collection == Collection.Bukhari,
             onClick = { onCollection(Collection.Bukhari) },
-            trailing = String.format(strings.hadithCount, ui.counts[Collection.Bukhari] ?: 0),
+            trailing = pluralStringResource(R.plurals.browse_hadith_count, ui.counts[Collection.Bukhari] ?: 0, ui.counts[Collection.Bukhari] ?: 0),
         )
         ChoiceRow(
             label = strings.muslim,
             selected = ui.collection == Collection.Muslim,
             onClick = { onCollection(Collection.Muslim) },
-            trailing = String.format(strings.hadithCount, ui.counts[Collection.Muslim] ?: 0),
+            trailing = pluralStringResource(R.plurals.browse_hadith_count, ui.counts[Collection.Muslim] ?: 0, ui.counts[Collection.Muslim] ?: 0),
         )
         Hairline(Modifier.padding(vertical = 8.dp))
         ActionRow(
             label = strings.saved,
-            subtitle = String.format(strings.savedCount, ui.savedCount),
+            subtitle = pluralStringResource(R.plurals.browse_saved_count, ui.savedCount, ui.savedCount),
             onClick = onOpenSaved,
         )
         Hairline()
@@ -166,7 +171,7 @@ fun BrowseSheet(
 @Composable
 private fun ChapterRow(chapter: Chapter, ui: BrowseUi, strings: BrowseStrings, onOpen: (Chapter) -> Unit) {
     val palette = LocalPalette.current
-    val chosen = chapter.chapterId == ui.currentChapter
+    val chosen = chapter.place == ui.current
     Column(
         Modifier
             .fillMaxWidth()
@@ -174,16 +179,27 @@ private fun ChapterRow(chapter: Chapter, ui: BrowseUi, strings: BrowseStrings, o
             .clickable(role = Role.Button, onClick = { onOpen(chapter) })
             .padding(horizontal = 10.dp, vertical = 10.dp),
     ) {
-        if (chapter.titleAr.isNotBlank()) {
+        val showArabic = !chapter.bareArabic && chapter.titleAr.isNotBlank()
+        val showEnglish = !chapter.bareEnglish && chapter.titleEn.isNotBlank()
+        if (!showArabic && !showEnglish) {
+            // The source left this chapter untitled in both tongues. The row
+            // still opens it; it just does not print a bare bab (0.3).
+            Text(
+                androidx.compose.ui.res.stringResource(R.string.browse_chapter_fallback, chapter.number),
+                style = uiMuted(),
+                color = palette.muted,
+            )
+        }
+        if (showArabic) {
             Text(
                 chapter.titleAr,
-                style = chapterArabic(ui.step).copy(fontSize = androidx.compose.ui.unit.TextUnit.Unspecified),
+                style = chapterArabic(ui.step).copy(textDirection = TextDirection.Rtl),
                 color = palette.ink,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        if (chapter.titleEn.isNotBlank()) {
+        if (showEnglish) {
             Text(
                 chapter.titleEn,
                 style = uiMuted(),
@@ -198,10 +214,10 @@ private fun ChapterRow(chapter: Chapter, ui: BrowseUi, strings: BrowseStrings, o
 
 /** A chapter is shown when every word of the filter starts a word of either title. */
 fun filterChapters(chapters: List<Chapter>, filter: String): List<Chapter> {
-    val words = io.github.muntasimulhaque.hadith.core.Normalize.words(filter)
+    val words = Normalize.words(filter)
     if (words.isEmpty()) return chapters
     return chapters.filter { chapter ->
-        val title = io.github.muntasimulhaque.hadith.core.Normalize.words(chapter.titleEn + " " + chapter.titleAr)
+        val title = Normalize.words(chapter.titleEn + " " + chapter.titleAr)
         words.all { term -> title.any { it.text.startsWith(term.text) } }
     }
 }
