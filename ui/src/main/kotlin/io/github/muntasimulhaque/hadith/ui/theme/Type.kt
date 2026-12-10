@@ -19,18 +19,22 @@ import io.github.muntasimulhaque.hadith.ui.R
  * The app's voices, and the five steps of its text.
  *
  * Kitab sets every Arabic: the hadith, the chapter's Arabic title. Literata
- * sets the English reading and the English headings. Inter sets what the app
- * says about itself. The five steps move the hadith body only; an editorial
- * heading keeps its size at every step, so a chapter can never outgrow its
- * book. The steps are in sp, so the system font scale applies on top of them
- * (owner decision, 0.1; 0.5). The interface speaks English, and only English,
- * in this release.
+ * sets the English reading, the English headings, and the sheet titles. Inter
+ * sets what the app says about itself. The five steps move every line of the
+ * reading, the chapter head included, because a heading that stays small while
+ * the body grows becomes a caption. The steps are in sp, so the system font
+ * scale applies on top of them (owner decision, 0.1; 0.5; 0.6).
+ *
+ * The English sits at 0.62 of the Arabic at the default step. Literata's
+ * x-height is large and Kitab's is small, so 26/16 reads as a translation,
+ * while 26/18 reads as a parallel text. The translation is smaller, not
+ * larger, than the Arabic (owner decision, 0.6).
  */
 
 /** The five steps: 1 the smallest, 3 the default, 5 the largest. */
 object Steps {
     val arabic = listOf(20f, 23f, 26f, 29f, 32f)
-    val english = listOf(15f, 16f, 18f, 20f, 23f)
+    val english = listOf(14f, 15f, 16f, 18f, 20f)
 
     fun index(step: Int): Int = (step - 1).coerceIn(0, 4)
 
@@ -84,7 +88,6 @@ val Literata = literary(17f)
  */
 private val LiterataReading: List<FontFamily> = Steps.english.map { size -> literary(size) }
 
-private val LiterataChapter = literary(14f)
 private val LiterataSnippet = literary(14f)
 
 private fun trim() = LineHeightStyle(
@@ -96,7 +99,7 @@ private fun trim() = LineHeightStyle(
 fun readingArabic(step: Int): TextStyle = TextStyle(
     fontFamily = Kitab,
     fontSize = Steps.arabicSize(step).sp,
-    lineHeight = (Steps.arabicSize(step) * 1.85f).sp,
+    lineHeight = (Steps.arabicSize(step) * 1.75f).sp,
     lineHeightStyle = trim(),
     fontSynthesis = FontSynthesis.None,
     localeList = ArabicLocale,
@@ -111,7 +114,7 @@ fun readingArabic(step: Int): TextStyle = TextStyle(
 fun readingEnglish(step: Int): TextStyle = TextStyle(
     fontFamily = LiterataReading[Steps.index(step)],
     fontSize = Steps.englishSize(step).sp,
-    lineHeight = (Steps.englishSize(step) * 1.5f).sp,
+    lineHeight = (Steps.englishSize(step) * 1.55f).sp,
     lineHeightStyle = trim(),
     fontSynthesis = FontSynthesis.None,
     localeList = EnglishLocale,
@@ -126,72 +129,56 @@ fun readingEnglish(step: Int): TextStyle = TextStyle(
 fun readingEnglishNarrator(step: Int): TextStyle =
     readingEnglish(step).copy(fontStyle = FontStyle.Italic)
 
-/** A book's English name: the strongest editorial voice after the rubric. */
-fun bookEnglish(): TextStyle = TextStyle(
-    fontFamily = Literata,
-    fontSize = 17.sp,
-    fontWeight = FontWeight.SemiBold,
-    lineHeight = 24.sp,
-    fontSynthesis = FontSynthesis.None,
-    localeList = EnglishLocale,
-)
-
-/** A book's Arabic name, at the reading's own measure. */
-fun bookArabic(): TextStyle = TextStyle(
+/** A chapter's Arabic title: the body's size at the reader's step. */
+fun chapterArabic(step: Int): TextStyle = TextStyle(
     fontFamily = Kitab,
-    fontSize = 24.sp,
-    lineHeight = 40.sp,
+    fontSize = Steps.arabicSize(step).sp,
+    lineHeight = (Steps.arabicSize(step) * 1.55f).sp,
     lineHeightStyle = trim(),
     fontSynthesis = FontSynthesis.None,
     localeList = ArabicLocale,
 )
 
-/** A chapter's Arabic title: one step under the book, at every text size. */
-fun chapterArabic(): TextStyle = TextStyle(
-    fontFamily = Kitab,
-    fontSize = 20.sp,
-    lineHeight = 34.sp,
-    lineHeightStyle = trim(),
-    fontSynthesis = FontSynthesis.None,
-    localeList = ArabicLocale,
-)
-
-/** A chapter's English title: one step under the book, at every text size. */
-fun chapterEnglish(): TextStyle = TextStyle(
-    fontFamily = LiterataChapter,
-    fontSize = 14.sp,
+/** A chapter's English title: the body's size at the reader's step, a little firmer. */
+fun chapterEnglish(step: Int): TextStyle = TextStyle(
+    fontFamily = LiterataReading[Steps.index(step)],
+    fontSize = Steps.englishSize(step).sp,
     fontWeight = FontWeight.Medium,
-    lineHeight = 20.sp,
+    lineHeight = (Steps.englishSize(step) * 1.4f).sp,
     fontSynthesis = FontSynthesis.None,
     localeList = EnglishLocale,
 )
 
 fun uiLabel(): TextStyle = TextStyle(
     fontFamily = Inter,
-    fontSize = 14.sp,
-    lineHeight = 20.sp,
+    fontSize = 15.sp,
+    lineHeight = 21.sp,
     fontSynthesis = FontSynthesis.None,
     localeList = EnglishLocale,
 )
 
 fun uiLabelMedium(): TextStyle = uiLabel().copy(fontWeight = FontWeight.Medium)
 
-fun uiMuted(): TextStyle = uiLabel().copy(fontSize = 12.sp, lineHeight = 16.sp)
+fun uiMuted(): TextStyle = uiLabel().copy(fontSize = 13.sp, lineHeight = 18.sp)
+
+/** A row's name: a little firmer than a label, a little smaller than a title. */
+fun uiRowTitle(): TextStyle = uiLabel().copy(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium)
 
 fun uiTitle(): TextStyle = TextStyle(
-    fontFamily = Inter,
-    fontSize = 16.sp,
-    fontWeight = FontWeight.Medium,
-    lineHeight = 22.sp,
+    fontFamily = literary(20f),
+    fontSize = 20.sp,
+    fontWeight = FontWeight.SemiBold,
+    lineHeight = 26.sp,
     fontSynthesis = FontSynthesis.None,
     localeList = EnglishLocale,
 )
 
 fun uiNumber(): TextStyle = TextStyle(
     fontFamily = Inter,
-    fontSize = 12.sp,
+    fontSize = 13.sp,
     fontWeight = FontWeight.Medium,
-    lineHeight = 16.sp,
+    lineHeight = 18.sp,
+    fontFeatureSettings = "tnum",
     fontSynthesis = FontSynthesis.None,
     localeList = EnglishLocale,
 )
@@ -208,8 +195,8 @@ fun uiSearchField(): TextStyle = TextStyle(
 /** A search or saved snippet: a preview, never the reading's own size. */
 fun uiSnippetArabic(): TextStyle = TextStyle(
     fontFamily = Kitab,
-    fontSize = 18.sp,
-    lineHeight = 30.sp,
+    fontSize = 19.sp,
+    lineHeight = 31.sp,
     lineHeightStyle = trim(),
     fontSynthesis = FontSynthesis.None,
     localeList = ArabicLocale,
@@ -218,7 +205,7 @@ fun uiSnippetArabic(): TextStyle = TextStyle(
 fun uiSnippetEnglish(): TextStyle = TextStyle(
     fontFamily = LiterataSnippet,
     fontSize = 14.sp,
-    lineHeight = 21.sp,
+    lineHeight = 20.sp,
     fontSynthesis = FontSynthesis.None,
     localeList = EnglishLocale,
 )

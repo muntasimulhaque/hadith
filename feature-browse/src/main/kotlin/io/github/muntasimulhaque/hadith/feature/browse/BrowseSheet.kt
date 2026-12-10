@@ -1,7 +1,6 @@
 package io.github.muntasimulhaque.hadith.feature.browse
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,15 +9,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -26,12 +23,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -39,7 +33,7 @@ import io.github.muntasimulhaque.hadith.core.Book
 import io.github.muntasimulhaque.hadith.core.Chapter
 import io.github.muntasimulhaque.hadith.core.ChapterPlace
 import io.github.muntasimulhaque.hadith.core.Collection
-import io.github.muntasimulhaque.hadith.core.Normalize
+import io.github.muntasimulhaque.hadith.core.Reference
 import io.github.muntasimulhaque.hadith.core.bareArabic
 import io.github.muntasimulhaque.hadith.core.bareEnglish
 import io.github.muntasimulhaque.hadith.core.place
@@ -47,28 +41,31 @@ import io.github.muntasimulhaque.hadith.ui.glyph.Glyph
 import io.github.muntasimulhaque.hadith.ui.glyph.GlyphIcon
 import io.github.muntasimulhaque.hadith.ui.kit.ActionRow
 import io.github.muntasimulhaque.hadith.ui.kit.AppSheet
-import io.github.muntasimulhaque.hadith.ui.kit.ChoiceRow
-import io.github.muntasimulhaque.hadith.ui.kit.EmptyNote
 import io.github.muntasimulhaque.hadith.ui.kit.GlyphButton
-import io.github.muntasimulhaque.hadith.ui.kit.Hairline
 import io.github.muntasimulhaque.hadith.ui.theme.LocalPalette
 import io.github.muntasimulhaque.hadith.ui.theme.Space
 import io.github.muntasimulhaque.hadith.ui.theme.uiLabelMedium
 import io.github.muntasimulhaque.hadith.ui.theme.uiListArabic
 import io.github.muntasimulhaque.hadith.ui.theme.uiMuted
 import io.github.muntasimulhaque.hadith.ui.theme.uiNumber
-import io.github.muntasimulhaque.hadith.ui.theme.uiSearchField
+import io.github.muntasimulhaque.hadith.ui.theme.uiRowTitle
+
+/** The three levels Contents walks: the library, a collection's books, a book's chapters. */
+enum class BrowseLevel { Root, Books, Chapters }
 
 /** What Contents draws, handed from the app. */
 data class BrowseUi(
+    val level: BrowseLevel = BrowseLevel.Root,
     val collection: Collection = Collection.Bukhari,
     val book: Int? = null,
     val books: List<Book> = emptyList(),
     val chapters: List<Chapter> = emptyList(),
     val counts: Map<Collection, Int> = emptyMap(),
+    val bookCounts: Map<Collection, Int> = emptyMap(),
     val savedCount: Int = 0,
     val current: ChapterPlace? = null,
-    val filter: String = "",
+    val currentReference: Reference? = null,
+    val currentBookTitle: String = "",
 )
 
 /** Every sentence Contents and Saved say, in one place. */
@@ -76,13 +73,15 @@ data class BrowseStrings(
     val title: String,
     val bukhari: String,
     val muslim: String,
+    val bukhariArabic: String,
+    val muslimArabic: String,
     val saved: String,
-    val filterHint: String,
-    val clear: String,
     val close: String,
-    val allBooks: String,
-    val emptyFilter: String,
-    val emptyFilterBody: String,
+    val back: String,
+    val search: String,
+    val continueReading: String,
+    val emptyTitle: String,
+    val emptyBody: String,
     val savedTitle: String,
     val savedEmptyTitle: String,
     val savedEmptyBody: String,
@@ -91,52 +90,55 @@ data class BrowseStrings(
 )
 
 /**
- * Contents: the books, the chapters, and the kept hadith.
+ * Contents: the library, a collection's books, and a book's chapters, one
+ * level at a time. The root is always the root; the current book and chapter
+ * are marked, never used as the opening level. A row with a chevron is a door;
+ * a radio button is a choice, and this sheet makes no choices (owner decision, 0.6). There is no filter; the one search lives in the Search sheet.
  *
- * The sheet opens on the book the reader stands in, with its chapters and the
- * current one marked. All books is one step back; the collection switch
- * changes the list, not the reading. A chapter tap opens its first narration.
- * The whole sheet is one lazy list, so a large text size scrolls the choices
- * and the chapters together instead of clipping the header (owner decision, 0.4). There is no other front door, and no home screen (owner decision, 0.1; 0.5).
+ * The current row wears a 2 dp teal edge and a light tint, not a full card.
+ * No rule separates the rows (owner decision, 0.6). The sheet's back chevron
+ * walks one level up; the handle and Back close it.
  */
 @Composable
 fun BrowseSheet(
     ui: BrowseUi,
     strings: BrowseStrings,
     onCollection: (Collection) -> Unit,
-    onFilter: (String) -> Unit,
     onBook: (Int?) -> Unit,
+    onBack: () -> Unit,
     onOpenSaved: () -> Unit,
     onOpenChapter: (Chapter) -> Unit,
+    onSearch: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val palette = LocalPalette.current
-    val bookNames = remember(ui.books) { ui.books.associate { it.number to it.titleEn } }
     val selectedBook = remember(ui.books, ui.book) { ui.books.firstOrNull { it.number == ui.book } }
-    val shownBooks = remember(ui.books, ui.filter, ui.book) {
-        if (ui.book == null) filterBooks(ui.books, ui.filter) else emptyList()
+    val title = when (ui.level) {
+        BrowseLevel.Root -> strings.title
+        BrowseLevel.Books -> if (ui.collection == Collection.Muslim) strings.muslim else strings.bukhari
+        BrowseLevel.Chapters -> selectedBook?.titleEn ?: strings.title
     }
-    val chaptersOfBook = remember(ui.chapters, ui.book) {
+    val chapters = remember(ui.chapters, ui.book) {
         ui.book?.let { number -> ui.chapters.filter { it.bookNumber == number } }.orEmpty()
     }
-    val shownChapters = remember(chaptersOfBook, ui.filter, bookNames) {
-        filterChapters(chaptersOfBook, bookNames, ui.filter)
-    }
     val listState = rememberLazyListState()
-    LaunchedEffect(ui.collection, ui.book, ui.current) {
-        val target = if (ui.book == null) {
-            val index = shownBooks.indexOfFirst { it.number == ui.current?.book }
-            if (index >= 0) index + 2 else -1
-        } else {
-            val index = shownChapters.indexOfFirst { it.place == ui.current }
-            if (index >= 0) index + 4 else -1
+    LaunchedEffect(ui.level, ui.book, ui.current, ui.books, ui.chapters) {
+        val target = when (ui.level) {
+            BrowseLevel.Root -> -1
+            BrowseLevel.Books -> ui.books.indexOfFirst { it.number == ui.current?.book }
+            BrowseLevel.Chapters -> chapters.indexOfFirst { it.place == ui.current }
         }
         if (target >= 0) listState.scrollToItem(target)
     }
     AppSheet(
-        title = strings.title,
+        title = title,
         onDismiss = onDismiss,
         closeDescription = strings.close,
+        backDescription = strings.back,
+        onBack = if (ui.level == BrowseLevel.Root) null else onBack,
+        trailing = {
+            GlyphButton(Glyph.Search, strings.search, onSearch)
+        },
         full = true,
     ) {
         LazyColumn(
@@ -144,68 +146,59 @@ fun BrowseSheet(
             modifier = Modifier.fillMaxWidth().weight(1f),
             contentPadding = PaddingValues(bottom = 48.dp),
         ) {
-            item(key = "collections") {
-                Column(Modifier.selectableGroup()) {
-                    ChoiceRow(
-                        label = strings.bukhari,
-                        selected = ui.collection == Collection.Bukhari,
-                        onClick = { onCollection(Collection.Bukhari) },
-                        trailing = pluralStringResource(
-                            R.plurals.browse_hadith_count,
-                            ui.counts[Collection.Bukhari] ?: 0,
-                            ui.counts[Collection.Bukhari] ?: 0,
-                        ),
-                    )
-                    ChoiceRow(
-                        label = strings.muslim,
-                        selected = ui.collection == Collection.Muslim,
-                        onClick = { onCollection(Collection.Muslim) },
-                        trailing = pluralStringResource(
-                            R.plurals.browse_hadith_count,
-                            ui.counts[Collection.Muslim] ?: 0,
-                            ui.counts[Collection.Muslim] ?: 0,
-                        ),
-                    )
-                    Hairline(Modifier.padding(vertical = 8.dp))
-                    ActionRow(
-                        label = strings.saved,
-                        subtitle = pluralStringResource(R.plurals.browse_saved_count, ui.savedCount, ui.savedCount),
-                        onClick = onOpenSaved,
-                    )
-                    Hairline()
-                }
-            }
-            item(key = "filter") {
-                FilterField(ui.filter, onFilter, strings)
-            }
-            if (ui.book == null) {
-                if (shownBooks.isEmpty()) {
-                    item(key = "empty") { EmptyNote(strings.emptyFilter, strings.emptyFilterBody) }
-                } else {
-                    items(shownBooks, key = { "b:" + it.number }) { book ->
-                        BookRow(
-                            book = book,
-                            current = ui.current?.book == book.number,
-                            onClick = { onBook(book.number) },
+            when (ui.level) {
+                BrowseLevel.Root -> {
+                    item(key = "continue") {
+                        ContinueRow(ui, strings, onDismiss)
+                    }
+                    item(key = "bukhari") {
+                        CollectionRow(
+                            title = strings.bukhari,
+                            arabic = strings.bukhariArabic,
+                            count = ui.counts[Collection.Bukhari] ?: 0,
+                            bookCount = ui.bookCounts[Collection.Bukhari] ?: 0,
+                            current = ui.currentReference?.collection == Collection.Bukhari,
+                            onClick = { onCollection(Collection.Bukhari) },
                         )
                     }
-                }
-            } else {
-                item(key = "back") {
-                    BackRow(strings.allBooks) { onBook(null) }
-                }
-                item(key = "book") {
-                    BookMark(selectedBook)
-                }
-                if (shownChapters.isEmpty()) {
-                    item(key = "empty") { EmptyNote(strings.emptyFilter, strings.emptyFilterBody) }
-                } else {
-                    items(shownChapters, key = { "c:" + it.bookNumber + ":" + it.chapterId }) { chapter ->
-                        ChapterRow(
-                            chapter = chapter,
-                            chosen = chapter.place == ui.current,
-                            onClick = { onOpenChapter(chapter) },
+                    item(key = "muslim") {
+                        CollectionRow(
+                            title = strings.muslim,
+                            arabic = strings.muslimArabic,
+                            count = ui.counts[Collection.Muslim] ?: 0,
+                            bookCount = ui.bookCounts[Collection.Muslim] ?: 0,
+                            current = ui.currentReference?.collection == Collection.Muslim,
+                            onClick = { onCollection(Collection.Muslim) },
                         )
+                    }
+                    item(key = "saved") {
+                        SavedRow(strings, ui.savedCount, onOpenSaved)
+                    }
+                }
+                BrowseLevel.Books -> {
+                    if (ui.books.isEmpty()) {
+                        item(key = "empty") { EmptyRow(strings.emptyTitle, strings.emptyBody) }
+                    } else {
+                        items(ui.books, key = { "b:" + it.number }) { book ->
+                            BookRow(
+                                book = book,
+                                current = ui.current?.book == book.number,
+                                onClick = { onBook(book.number) },
+                            )
+                        }
+                    }
+                }
+                BrowseLevel.Chapters -> {
+                    if (chapters.isEmpty()) {
+                        item(key = "empty") { EmptyRow(strings.emptyTitle, strings.emptyBody) }
+                    } else {
+                        items(chapters, key = { "c:" + it.bookNumber + ":" + it.chapterId }) { chapter ->
+                            ChapterRow(
+                                chapter = chapter,
+                                chosen = chapter.place == ui.current,
+                                onClick = { onOpenChapter(chapter) },
+                            )
+                        }
                     }
                 }
             }
@@ -214,36 +207,94 @@ fun BrowseSheet(
 }
 
 @Composable
-private fun FilterField(filter: String, onFilter: (String) -> Unit, strings: BrowseStrings) {
+private fun ContinueRow(ui: BrowseUi, strings: BrowseStrings, onContinue: () -> Unit) {
+    val collection = when (ui.currentReference?.collection) {
+        Collection.Bukhari -> strings.bukhari
+        Collection.Muslim -> strings.muslim
+        null -> null
+    }
+    val location = listOfNotNull(
+        collection,
+        ui.currentBookTitle.takeIf { it.isNotBlank() },
+        ui.currentReference?.number,
+    ).joinToString(" · ")
+    ActionRow(
+        label = strings.continueReading,
+        subtitle = location.takeIf { it.isNotBlank() },
+        onClick = onContinue,
+    )
+}
+
+@Composable
+private fun CollectionRow(
+    title: String,
+    arabic: String,
+    count: Int,
+    bookCount: Int,
+    current: Boolean,
+    onClick: () -> Unit,
+) {
     val palette = LocalPalette.current
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(top = 12.dp)
-            .heightIn(min = 48.dp)
-            .background(palette.background, RoundedCornerShape(24.dp))
-            .border(1.dp, palette.controlOutline, RoundedCornerShape(24.dp))
-            .padding(start = 12.dp, end = 4.dp),
+            .defaultMinSize(minHeight = 72.dp)
+            .background(if (current) palette.tealSelected else Color.Transparent, RoundedCornerShape(Space.buttonCorner))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(start = 8.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        GlyphIcon(Glyph.Search, palette.muted, size = 18)
-        Spacer(Modifier.width(8.dp))
-        Box(Modifier.weight(1f)) {
-            BasicTextField(
-                value = filter,
-                onValueChange = onFilter,
-                singleLine = true,
-                textStyle = uiSearchField().copy(color = palette.ink),
-                cursorBrush = SolidColor(palette.ink),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .semantics { contentDescription = strings.filterHint },
+        CurrentBar(current)
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                title,
+                style = uiRowTitle(),
+                color = palette.ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
-            if (filter.isEmpty()) Text(strings.filterHint, style = uiSearchField(), color = palette.muted)
+            Text(
+                arabic,
+                style = uiListArabic().copy(textDirection = TextDirection.Rtl),
+                color = palette.muted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 1.dp),
+            )
+            Text(
+                pluralStringResource(R.plurals.browse_book_count, bookCount, bookCount) + " · " +
+                    pluralStringResource(R.plurals.browse_hadith_count, count, count),
+                style = uiMuted(),
+                color = palette.muted,
+                modifier = Modifier.padding(top = 2.dp),
+            )
         }
-        if (filter.isNotEmpty()) {
-            GlyphButton(Glyph.Close, strings.clear, { onFilter("") })
+        GlyphIcon(Glyph.ChevronRight, palette.muted, size = 18)
+    }
+}
+
+@Composable
+private fun SavedRow(strings: BrowseStrings, count: Int, onClick: () -> Unit) {
+    val palette = LocalPalette.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 64.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(start = 10.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(strings.saved, style = uiRowTitle(), color = palette.ink)
+            Text(
+                pluralStringResource(R.plurals.browse_saved_count, count, count),
+                style = uiMuted(),
+                color = palette.muted,
+                modifier = Modifier.padding(top = 2.dp),
+            )
         }
+        GlyphIcon(Glyph.ChevronRight, palette.muted, size = 18)
     }
 }
 
@@ -253,21 +304,24 @@ private fun BookRow(book: Book, current: Boolean, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .background(if (current) palette.rubricSelected else Color.Transparent, RoundedCornerShape(Space.buttonCorner))
+            .defaultMinSize(minHeight = 64.dp)
+            .background(if (current) palette.tealSelected else Color.Transparent, RoundedCornerShape(Space.buttonCorner))
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 10.dp),
+            .padding(start = 8.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        CurrentBar(current)
+        Spacer(Modifier.width(10.dp))
         Text(
             book.number.toString(),
             style = uiNumber(),
-            color = palette.rubric,
+            color = palette.teal,
             modifier = Modifier.width(32.dp),
         )
         Column(Modifier.weight(1f)) {
             Text(
                 book.titleEn,
-                style = uiLabelMedium(),
+                style = uiRowTitle(),
                 color = palette.ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -283,94 +337,58 @@ private fun BookRow(book: Book, current: Boolean, onClick: () -> Unit) {
                 )
             }
         }
-        Text(
-            pluralStringResource(R.plurals.browse_hadith_count, book.hadithCount, book.hadithCount),
-            style = uiMuted(),
-            color = palette.muted,
-            maxLines = 1,
-            modifier = Modifier.padding(start = 8.dp),
-        )
         GlyphIcon(Glyph.ChevronRight, palette.muted, size = 18)
-    }
-}
-
-@Composable
-private fun BookMark(book: Book?) {
-    val palette = LocalPalette.current
-    if (book == null) return
-    Column(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp)) {
-        Hairline()
-        if (book.titleAr.isNotBlank()) {
-            Text(
-                book.titleAr,
-                style = uiListArabic().copy(textDirection = TextDirection.Rtl),
-                color = palette.rubric,
-                modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
-            )
-        }
-        Text(
-            book.titleEn,
-            style = uiLabelMedium(),
-            color = palette.ink,
-            modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
-        )
-    }
-}
-
-@Composable
-private fun BackRow(label: String, onClick: () -> Unit) {
-    val palette = LocalPalette.current
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .defaultMinSize(minHeight = 48.dp)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = 8.dp, horizontal = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        GlyphIcon(Glyph.ChevronLeft, palette.muted, size = 18)
-        Spacer(Modifier.width(6.dp))
-        Text(label, style = uiLabelMedium(), color = palette.ink)
     }
 }
 
 @Composable
 private fun ChapterRow(chapter: Chapter, chosen: Boolean, onClick: () -> Unit) {
     val palette = LocalPalette.current
+    val showArabic = !chapter.bareArabic && chapter.titleAr.isNotBlank()
+    val showEnglish = !chapter.bareEnglish && chapter.titleEn.isNotBlank()
     Row(
         Modifier
             .fillMaxWidth()
-            .background(if (chosen) palette.rubricSelected else Color.Transparent, RoundedCornerShape(Space.buttonCorner))
+            .defaultMinSize(minHeight = 64.dp)
+            .background(if (chosen) palette.tealSelected else Color.Transparent, RoundedCornerShape(Space.buttonCorner))
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 10.dp),
+            .padding(start = 8.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        CurrentBar(chosen)
+        Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
-            val showArabic = !chapter.bareArabic && chapter.titleAr.isNotBlank()
-            val showEnglish = !chapter.bareEnglish && chapter.titleEn.isNotBlank()
             if (!showArabic && !showEnglish) {
                 Text(
                     stringResource(R.string.browse_chapter_fallback, chapter.number),
-                    style = uiMuted(),
-                    color = palette.muted,
+                    style = uiRowTitle(),
+                    color = palette.ink,
+                )
+            }
+            if (showEnglish) {
+                Text(
+                    chapter.titleEn,
+                    style = uiRowTitle(),
+                    color = palette.ink,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             if (showArabic) {
                 Text(
                     chapter.titleAr,
                     style = uiListArabic().copy(textDirection = TextDirection.Rtl),
-                    color = palette.ink,
+                    color = if (chosen) palette.teal else palette.readingInk,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = if (showEnglish) 2.dp else 0.dp),
                 )
             }
-            if (showEnglish) {
+            if (chapter.firstNumber.isNotBlank()) {
                 Text(
-                    chapter.titleEn,
+                    stringResource(R.string.browse_chapter_begins, chapter.firstNumber),
                     style = uiMuted(),
                     color = palette.muted,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = 2.dp),
                 )
             }
@@ -379,28 +397,26 @@ private fun ChapterRow(chapter: Chapter, chosen: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** A book is shown when every word of the filter starts a word of its names or number. */
-fun filterBooks(books: List<Book>, filter: String): List<Book> {
-    val words = Normalize.words(filter)
-    if (words.isEmpty()) return books
-    return books.filter { book ->
-        val title = Normalize.words(book.titleEn + " " + book.titleAr + " " + book.number)
-        words.all { term -> title.any { it.text.startsWith(term.text) } }
+@Composable
+private fun CurrentBar(current: Boolean) {
+    val palette = LocalPalette.current
+    if (current) {
+        Box(
+            Modifier
+                .width(2.dp)
+                .height(28.dp)
+                .background(palette.teal, RoundedCornerShape(1.dp))
+        )
+    } else {
+        Spacer(Modifier.width(2.dp))
     }
 }
 
-/**
- * A chapter is shown when every word of the filter starts a word of the
- * book's name or either chapter title. The book's name is part of the door
- * the hint promises (owner decision, 0.4).
- */
-fun filterChapters(chapters: List<Chapter>, bookNames: Map<Int, String>, filter: String): List<Chapter> {
-    val words = Normalize.words(filter)
-    if (words.isEmpty()) return chapters
-    return chapters.filter { chapter ->
-        val title = Normalize.words(
-            (bookNames[chapter.bookNumber] ?: "") + " " + chapter.titleEn + " " + chapter.titleAr
-        )
-        words.all { term -> title.any { it.text.startsWith(term.text) } }
+@Composable
+private fun EmptyRow(title: String, body: String) {
+    val palette = LocalPalette.current
+    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 32.dp)) {
+        Text(title, style = uiRowTitle(), color = palette.ink)
+        Text(body, style = uiLabelMedium(), color = palette.muted, modifier = Modifier.padding(top = 4.dp))
     }
 }

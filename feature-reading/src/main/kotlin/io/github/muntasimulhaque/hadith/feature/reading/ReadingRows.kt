@@ -1,22 +1,25 @@
 package io.github.muntasimulhaque.hadith.feature.reading
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -24,70 +27,132 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import io.github.muntasimulhaque.hadith.core.Book
 import io.github.muntasimulhaque.hadith.core.Chapter
-import io.github.muntasimulhaque.hadith.core.ReadingItem
+import io.github.muntasimulhaque.hadith.core.Hadith
 import io.github.muntasimulhaque.hadith.core.bareArabic
 import io.github.muntasimulhaque.hadith.core.bareEnglish
 import io.github.muntasimulhaque.hadith.core.paragraphs
-import io.github.muntasimulhaque.hadith.ui.glyph.Glyph
-import io.github.muntasimulhaque.hadith.ui.glyph.GlyphIcon
-import io.github.muntasimulhaque.hadith.ui.kit.Hairline
 import io.github.muntasimulhaque.hadith.ui.kit.withProphetsMark
 import io.github.muntasimulhaque.hadith.ui.theme.LocalPalette
 import io.github.muntasimulhaque.hadith.ui.theme.Space
-import io.github.muntasimulhaque.hadith.ui.theme.bookArabic
-import io.github.muntasimulhaque.hadith.ui.theme.bookEnglish
 import io.github.muntasimulhaque.hadith.ui.theme.chapterArabic
 import io.github.muntasimulhaque.hadith.ui.theme.chapterEnglish
 import io.github.muntasimulhaque.hadith.ui.theme.readingArabic
 import io.github.muntasimulhaque.hadith.ui.theme.readingEnglish
 import io.github.muntasimulhaque.hadith.ui.theme.readingEnglishNarrator
-import io.github.muntasimulhaque.hadith.ui.theme.uiNumber
+import kotlinx.coroutines.flow.distinctUntilChanged
+
+/** One hadith, its book, and its chapter, as the page draws it. */
+data class ReadingPage(
+    val hadith: Hadith,
+    val book: Book?,
+    val chapter: Chapter?,
+    val chapterStart: Boolean,
+)
 
 /**
- * A book's head: the hairline, its two names, and no "Book 1" label.
+ * A page: the chapter's opening when this is its first hadith, then the
+ * Arabic, then the English. The text is text; the page is not a button, it
+ * carries no number, no grade, and no saved mark. The number is the folio at
+ * the foot of the page (owner decision, 0.6).
  *
- * The bar already says which collection the reader is in, and the Arabic
- * title says "kitab" itself. A third "book" on the page made one word mean
- * two things (owner decision, 0.5).
+ * The gaps come from the type, not from a fixed dp, so they grow with the
+ * reader's step. The Arabic is right aligned; the English is left aligned and
+ * never justified (owner decision, 0.6).
  */
 @Composable
-fun BookHead(book: Book) {
+fun ReadingPageView(
+    page: ReadingPage,
+    translation: Boolean,
+    step: Int,
+    initialOffset: Int,
+    onOffset: (Int) -> Unit,
+    onPrevious: (() -> Unit)? = null,
+    onNext: (() -> Unit)? = null,
+) {
     val palette = LocalPalette.current
-    Column(
+    val density = LocalDensity.current
+    val hadith = page.hadith
+    val arabicStyle = readingArabic(step)
+    val englishStyle = readingEnglish(step)
+    val arabicParagraphs = remember(hadith.arabic) { paragraphs(hadith.arabic) }
+    val englishParagraphs = remember(hadith.english) { paragraphs(hadith.english) }
+    val markedParagraphs = remember(englishParagraphs, step) {
+        englishParagraphs.map { withProphetsMark(it, step) }
+    }
+    val paragraphGap = with(density) { arabicStyle.fontSize.toDp() * 0.6f }
+    val englishGap = with(density) { englishStyle.fontSize.toDp() * 0.6f }
+    val afterArabic = with(density) { englishStyle.fontSize.toDp() * 1.25f }
+    val measure = with(density) {
+        (englishStyle.fontSize.toDp() * 34f).coerceAtMost(Space.measure)
+    }
+    val scroll = rememberScrollState(initialOffset)
+    LaunchedEffect(scroll) {
+        snapshotFlow { scroll.value }.distinctUntilChanged().collect { onOffset(it) }
+    }
+
+    // A gesture needs a single-pointer alternative: a reader who cannot swipe
+    // finds the same two moves as actions on the page itself, without
+    // reaching back to the head (owner decision, 0.6).
+    val previousLabel = stringResource(R.string.reading_previous)
+    val nextLabel = stringResource(R.string.reading_next)
+    val actions = buildList {
+        if (onPrevious != null) add(CustomAccessibilityAction(previousLabel) { onPrevious(); true })
+        if (onNext != null) add(CustomAccessibilityAction(nextLabel) { onNext(); true })
+    }
+    Box(
         Modifier
-            .fillMaxWidth()
-            .padding(top = Space.bookTop, bottom = Space.bookToChapter)
-            .semantics(mergeDescendants = true) { heading() },
+            .fillMaxSize()
+            .background(palette.background)
+            .semantics { if (actions.isNotEmpty()) customActions = actions },
+        contentAlignment = Alignment.TopCenter,
     ) {
-        Hairline()
-        if (book.titleAr.isNotBlank()) {
-            Text(
-                book.titleAr,
-                style = bookArabic().copy(textDirection = TextDirection.Rtl),
-                color = palette.ink,
-                modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-            )
-        }
-        if (book.titleEn.isNotBlank()) {
-            Text(
-                book.titleEn,
-                style = bookEnglish(),
-                color = palette.ink,
-                modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
-            )
+        Column(
+            Modifier
+                .widthIn(max = measure)
+                .fillMaxWidth()
+                .verticalScroll(scroll)
+                .padding(start = Space.page, end = Space.page, top = 16.dp, bottom = 24.dp),
+        ) {
+            if (page.chapterStart && page.chapter != null) {
+                ChapterHead(page.chapter, step)
+            }
+            arabicParagraphs.forEachIndexed { index, paragraph ->
+                Text(
+                    paragraph,
+                    style = arabicStyle.copy(textDirection = TextDirection.Rtl),
+                    color = palette.readingInk,
+                    textAlign = TextAlign.Start,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = if (index == 0) 0.dp else paragraphGap),
+                )
+            }
+            if (translation) {
+                englishParagraphs.forEachIndexed { index, paragraph ->
+                    val narrator = index == 0 && paragraph.startsWith("Narrated") &&
+                        paragraph.trimEnd().endsWith(":")
+                    Text(
+                        markedParagraphs[index],
+                        style = if (narrator) readingEnglishNarrator(step) else englishStyle,
+                        color = palette.readingInk,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = if (index == 0) afterArabic else englishGap),
+                    )
+                }
+            }
         }
     }
 }
 
 /**
- * A chapter's head: the author's Arabic title in the rubric, its English in
- * muted ink. The translation is a translation; it does not need to be red
- * too (owner decision, 0.5). A chapter the source left untitled draws
- * nothing; the book's head above it already says where the reader is (owner
- * decision, 0.3).
+ * The author's chapter head: the body's size, the Arabic in the teal and the
+ * English in muted ink. It appears only on the chapter's first page. A chapter
+ * the source left untitled draws nothing; the head's book already says where
+ * the reader is (owner decision, 0.3; 0.6).
  */
 @Composable
-fun ChapterHead(chapter: Chapter) {
+fun ChapterHead(chapter: Chapter, step: Int) {
     val palette = LocalPalette.current
     if (chapter.bareArabic && chapter.bareEnglish) return
     val showArabic = !chapter.bareArabic && chapter.titleAr.isNotBlank()
@@ -100,8 +165,8 @@ fun ChapterHead(chapter: Chapter) {
         if (showArabic) {
             Text(
                 chapter.titleAr,
-                style = chapterArabic().copy(textDirection = TextDirection.Rtl),
-                color = palette.rubric,
+                style = chapterArabic(step).copy(textDirection = TextDirection.Rtl),
+                color = palette.teal,
                 textAlign = TextAlign.Start,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -109,106 +174,12 @@ fun ChapterHead(chapter: Chapter) {
         if (!chapter.bareEnglish && chapter.titleEn.isNotBlank()) {
             Text(
                 chapter.titleEn,
-                style = chapterEnglish(),
+                style = chapterEnglish(step),
                 color = palette.muted,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = if (showArabic) Space.chapterGap else 0.dp),
             )
         }
-    }
-}
-
-/**
- * A narration: its Arabic, its translation, and its number at the foot.
- *
- * The database separates paragraphs with a blank line. A single newline is a
- * br inside a paragraph, so the page keeps the paragraph and draws the line
- * break without a paragraph gap (owner decision, 0.5). The texts arrive with
- * their paragraphs joined; every narration of the two books is graded Sahih,
- * so the page prints no grade; the actions strip keeps it (owner decision, 0.3; 0.1 printed it on every row).
- */
-@Composable
-fun HadithRow(
-    entry: ReadingItem.Entry,
-    translation: Boolean,
-    step: Int,
-    saved: Boolean,
-    onClick: () -> Unit,
-) {
-    val palette = LocalPalette.current
-    val hadith = entry.hadith
-    val reference = hadith.reference.toString()
-    val actionsLabel = stringResource(R.string.card_actions)
-    val arabicParagraphs = remember(hadith.arabic) { paragraphs(hadith.arabic) }
-    val englishParagraphs = remember(hadith.english) { paragraphs(hadith.english) }
-    val markedParagraphs = remember(englishParagraphs, step) {
-        englishParagraphs.map { withProphetsMark(it, step) }
-    }
-    Box(Modifier.fillMaxWidth()) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .padding(top = Space.rowTop, bottom = Space.rowBottom),
-        ) {
-            arabicParagraphs.forEachIndexed { index, paragraph ->
-                Text(
-                    paragraph,
-                    style = readingArabic(step).copy(textDirection = TextDirection.Rtl),
-                    color = palette.readingInk,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = if (index == 0) 0.dp else Space.paragraph),
-                )
-            }
-            if (translation) {
-                englishParagraphs.forEachIndexed { index, paragraph ->
-                    val narratorLine = index == 0 && paragraph.startsWith("Narrated") &&
-                        paragraph.trimEnd().endsWith(":")
-                    Text(
-                        markedParagraphs[index],
-                        style = if (narratorLine) readingEnglishNarrator(step) else readingEnglish(step),
-                        color = palette.readingInk,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = if (index == 0) Space.arabicToEnglish else Space.paragraph),
-                    )
-                }
-            }
-            Row(
-                Modifier.fillMaxWidth().padding(top = Space.englishToFoot),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Spacer(Modifier.weight(1f))
-                if (saved) {
-                    GlyphIcon(Glyph.Bookmark, palette.rubric, filled = true, size = 14)
-                    Spacer(Modifier.width(4.dp))
-                }
-                Text(
-                    hadith.reference.number,
-                    style = uiNumber(),
-                    color = palette.rubric,
-                    textAlign = TextAlign.End,
-                )
-            }
-        }
-        // The narration stays a set of readable text nodes for TalkBack; the
-        // transparent door over it is the one button, so a long hadith is
-        // never announced as one enormous link (owner decision, 0.4). The
-        // door draws no ripple across the text; the actions strip is the
-        // answer to the touch (owner decision, 0.5).
-        val interaction = remember { MutableInteractionSource() }
-        Box(
-            Modifier
-                .matchParentSize()
-                .clickable(
-                    interactionSource = interaction,
-                    indication = null,
-                    onClickLabel = actionsLabel.replace("%1\$s", reference),
-                    role = Role.Button,
-                    onClick = onClick,
-                )
-                .semantics { contentDescription = actionsLabel.replace("%1\$s", reference) },
-        )
     }
 }

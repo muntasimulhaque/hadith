@@ -16,9 +16,9 @@ Store title: `Hadith: The Prophet's Guidance`. App title and launcher name:
 The code is the source of truth. Every settled decision lives in the KDoc
 beside the thing it decided, tagged `owner decision`, so
 `git grep "owner decision"` is the record of why the app is the way it is:
-the rubric that carries the chapters and never an action, the five text
-sizes, the hadith's number at its foot, the chrome that steps aside as the
-reader reads. The code that draws a decision and the test that measures it
+the teal that carries the chapters and never an action, the five text
+sizes, the hadith's number at its foot, the head and the foot that never
+cover it. The code that draws a decision and the test that measures it
 keep it honest, and a decision that moves is edited where it lives.
 
 Prose that restates the code is a second story that drifts. Once it
@@ -66,11 +66,14 @@ as a dead letter.
 3. **No ads, trackers, analytics, or accounts.** AndroidX (WorkManager among
    it, for the daily hadith), Kotlin, Compose, Material 3, and DataStore
    only, with kotlinx.serialization in `tools/` alone. The reader's saved
-   hadith, reading position, and settings never
-   leave the device: there is no backup, no export, and no import. A new
-   dependency is proposed here first. Dependabot opens a monthly proposal for
-   every outdated dependency and action; a proposal is merged by hand after
-   the gates (owner decision, 0.3).
+   hadith, reading position, and settings never leave the device: there is no
+   backup and no import. The one thing that leaves is a hadith the reader
+   chooses to share, as a picture this app makes in its cache and hands to the
+   app the reader picks; nothing is uploaded, and the app keeps no record of it
+   (owner decision, 0.6; 0.1 forbade an export, and a share is not one: the
+   reader is the one who sends it). A new dependency is proposed here first.
+   Dependabot opens a monthly proposal for every outdated dependency and
+   action; a proposal is merged by hand after the gates (owner decision, 0.3).
 4. **The text is untouchable.** Not one byte of hadith text, chapter title, or
    translation is edited by hand or by code in the app. Content changes only
    through `tools/`, from Sunnah.com's own API for the Arabic and the
@@ -99,10 +102,10 @@ as a dead letter.
    `values-xx` folder, and the owner's word first; the frozen names
    (`app_name`, `first_paint_title`, `first_paint_subtitle`, the store title)
    are never translated.
-9. **Reader first.** The app opens on the hadith the reader left. There is no
-   home screen, no dashboard, and no permanent tab bar; Contents, Search,
-   and the text settings are sheets raised from a pill at the foot of the
-   page, and Saved lives inside Contents.
+9. **Reader first.** The app opens on the hadith the reader left, one hadith
+   to a page. There is no home screen, no dashboard, and no permanent tab
+   bar; Contents, Search, and the text settings are sheets, raised from the
+   page's foot, and Saved lives inside Contents.
 10. **Simple to the bone, fast to the point of invisible, quiet.** No wizard,
     no dialog before the text, no feature that asks a choice before the
     reading. Search answers as the reader types. Nothing blocks the main
@@ -156,12 +159,12 @@ as a dead letter.
 
 | Path | What is there |
 | --- | --- |
-| `core/` | pure JVM Kotlin, no `android.*`: the reference, the collections, the search normalization, the search query, the match finder, the reader place, the read models |
+| `core/` | pure JVM Kotlin, no `android.*`: the reference, the collections, the search normalization, the search query, the match finder, the title match, the read models |
 | `data/` | read-only access to the content database (copied from the assets on first run, its search index built by `tools` and shipped inside the file), the saved list, the reading position, the preferences |
-| `ui/` | the theme (paper, night, and the rubric), the type, the hand-drawn glyphs, the shared shapes (the sheet, the text button, the icon button, the choice row, the switch row) |
-| `feature-reading/` | the reading and its running head, its pill and its progress line, the actions strip, the first paint, the hadith rows and the chapter headings, the share text |
+| `ui/` | the theme (paper, night, and the verdigris), the type, the hand-drawn glyphs, the shared shapes (the sheet, the text button, the icon button, the choice row, the switch row) |
+| `feature-reading/` | the page, its head and its foot, the chapter head, the first paint, the share card |
 | `feature-search/` | the search sheet, its field, its filter, and its result rows |
-| `feature-browse/` | Contents (the books, then a book's chapters, and the Saved door) and the Saved sheet; the module keeps its older name, its words are Contents |
+| `feature-browse/` | Contents (the two books, then a book's chapters, and the Saved door, one level at a time) and the Saved sheet; the module keeps its older name, its words are Contents |
 | `feature-settings/` | the reading settings (theme, the five-step scale, the translation), Settings, About, and Privacy |
 | `app/` | the shell: the activity, the view model that holds the one state and the open sheet, the screen that composes the features and hosts the sheets, the daily hadith's scheduler, worker, receiver, and notification, the frozen names |
 | `benchmark/` | the macrobenchmark module and the baseline profile generator, run on the owner's emulator |
@@ -193,15 +196,17 @@ as a dead letter.
 - **the book**: one of the two collections, Sahih al-Bukhari or Sahih Muslim.
   A book's inner divisions are **chapters**, the author's own headings (the
   bāb), shown inline where they fall in the reading.
-- **the rubric**: the one color besides ink, the vermilion of the red ink the
-  manuscripts wrote their headings in. It carries structure (a chapter's
-  Arabic title, a hadith's number, the chapter the reader stands in) and the
-  text a search found. A translation of a heading is muted ink, and an act is
-  never rubric: every act wears ink (owner decision, 0.1; 0.5).
+- **the teal**: the one color besides ink, the verdigris the illuminators
+  used. It carries structure (a chapter's Arabic title, a hadith's number,
+  the book or chapter the reader stands in) and the text a search found. A
+  translation of a heading is muted ink, and an act is never teal: every act
+  wears ink (owner decision, 0.6; 0.1 used a red rubric, and the Quran app
+  owns the lapis).
 - **the grade**: a hadith's authenticity as Sunnah.com records it. Every
-  narration of the two Sahihs is graded Sahih, so the page prints no grade
-  and the actions strip shows it (owner decision, 0.3; 0.1 printed it on
-  every row).
+  narration of the two Sahihs is graded Sahih, so the page prints no grade;
+  the share card prints it, for a reader who meets the hadith out of context,
+  and About says it once (owner decision, 0.6; 0.3; 0.1 printed it on every
+  row).
 - **the deck**: the daily hadith's deck. Every hadith of the two books short
   enough to fit a notification, shuffled by a fixed seed and dealt by the day
   number, reshuffled every pass, so nothing about it is stored and every
@@ -211,17 +216,26 @@ as a dead letter.
 - **a translation**: one language's text under the Arabic. English ships
   from Sunnah.com, and it is English: the app carries one translation, and a
   reader may hide it.
-- **the actions strip**: the paper strip one hadith raises at the foot of
-  the page. The hadith is already on the reading, so the strip shows its
-  reference, its grade, and its acts: Copy, Share, and Save. It is a strip,
-  not a sheet, and the page is never dimmed for it (owner decision, 0.5).
-- **the running head**: the quiet line at the top of the page, the collection
-  on one edge and the book on the other, shown only while the chrome is.
-- **the pill**: the floating paper bar at the foot of the page that holds
-  Contents, Search, and the text settings, within one hand's reach. It steps
-  aside as the reader reads; the progress line does not (owner decision, 0.5).
+- **the page**: one hadith, with its chapter's head when the chapter opens,
+  its number at the foot, and a vertical scroll when the narration outruns the
+  screen. The page is the unit; the viewport is not (owner decision, 0.6).
+- **the head**: the page's quiet first line, the collection and the book, one
+  centered line, with the previous page on the left and the next on the right.
+  It never scrolls and never steps aside (owner decision, 0.6).
+- **the foot**: the fixed bar at the page's foot: Contents, Search, the
+  hadith's Save and Share, and the text settings. Nothing floats over the text
+  and nothing covers it (owner decision, 0.6; 0.5 floated a pill).
+- **the folio**: the hadith's number, centered between the page and the foot,
+  in the teal. It is the page's own number, not a database cell (owner
+  decision, 0.6).
+- **the share card**: the hadith as a picture, 1080 by 1350, the Arabic then
+  the English, the reference and the grade at its head, split into a set at a
+  word when the page runs out. The text is never cut; the caption carries it
+  as text too (owner decision, 0.6).
 - **Contents**: the sheet that holds the two collections, the books, a book's
-  chapters, and the Saved door. It opens on the book the reader stands in.
+  chapters, and the Saved door, one level at a time. It always opens on its
+  root and marks the book and chapter the reader stands in (owner decision,
+  0.6; 0.5 opened on the current book).
 - **the text button**: `ui`'s one shape for a word that acts. A heading, a
   name, or a label is bare type; a word that answers a touch is a rounded
   shape, and a row that answers a touch carries a chevron.
@@ -269,25 +283,29 @@ as a dead letter.
 - **The app replaces its database when the content's version changes,** not
   only when the app's version code does: `content/manifest.json` travels in
   the assets and the copy compares its `contentVersion`.
-- **The API's body is HTML.** Every `body` arrives in `<p>` elements; the
-  pipeline turns each element into a paragraph and keeps the text, the ﷺ
-  glyph included, exactly as it came.
+- **The API's body is HTML, and so is a chapter title.** Every `body`
+  arrives in `<p>` elements, and some chapter titles wrap a Quran verse in an
+  anchor: the pipeline turns each element into a paragraph, strips the tags
+  from a title with the same extraction, and keeps the text, the ﷺ glyph
+  included, exactly as it came. A title that reaches the database with its
+  anchor prints "a >" and a URL in the reading and in search. The
+  content was rebuilt from the cached responses on 10 December 2026 for this
+  alone, at no request to Sunnah.com, and republished as
+  `content-228e5114132b` (owner decision, 0.6).
 - **The search index is built by `tools`, in the app's own normalizer.**
   The normalizer lives in `core`, and `tools` and the app both call the same
   code; a second copy would drift and the index would stop matching.
-- **A page can be joined twice.** Two quick scrolls can ask for the same
-  window; `joinWindows` therefore drops any item whose key is already in the
-  older list, and the loaders are single-flight. A merge that merely appends
-  repeats `e:<sort>` keys and Compose throws `Key was already used` (0.4).
-- **A list key must name where a head falls.** A chapter id repeats across
-  books (`2.00` is in 94 books of Bukhari) and six chapters resume after a
-  neighbor, so a `LazyColumn` key built from the chapter alone throws `Key
-  was already used`; `ReadingItem.key` uses the sort of the hadith the head
-  stands over (owner decision, 0.3).
-- **A chapter line names the first item the eye can see, never the window.**
-  A window can begin hundreds of narrations above the page; the running
-  head, the progress line, Contents' chosen chapter, and the saved position
-  all read `readerPlace` from the viewport (0.4).
+- **A page is a sort, not a row.** The pager's index is
+  `sort - firstOf(collection).sort`, because a collection's sorts are
+  contiguous and `hadithAt(sort)` is a primary key lookup. A page that is
+  still being read is drawn as paper, never as a spinner, and the reader's
+  place is the settled page, not the first pixel of a window (owner decision,
+  0.6; 0.4 read the place from a window that no longer exists).
+- **The share card's leading is not a multiplier.** `StaticLayout`'s
+  `setLineSpacing` adds to the face's own line box, and Kitab's is tall: a
+  1.75 multiplier opened the card into a field of gaps the reading never
+  showed. The extra is measured against the paint's font metrics (owner
+  decision, 0.6).
 - **A source wrap is not a paragraph.** Sunnah.com's HTML wraps its lines
   inside a p, and a br is a real break. The pipeline collapses whitespace
   inside a p, turns a br into a single newline, and joins paragraphs with a

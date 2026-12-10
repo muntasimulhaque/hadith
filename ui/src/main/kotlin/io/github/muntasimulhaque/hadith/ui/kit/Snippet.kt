@@ -9,6 +9,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import io.github.muntasimulhaque.hadith.core.snippetWindow
@@ -48,6 +49,6 @@ fun annotated(text: String, ranges: List<IntRange>, wash: Color): AnnotatedStrin
     for (range in ranges) {
         val start = range.first.coerceIn(0, text.length)
         val end = (range.last + 1).coerceIn(start, text.length)
-        if (end > start) addStyle(SpanStyle(background = wash), start, end)
+        if (end > start) addStyle(SpanStyle(background = wash, fontWeight = FontWeight.Medium), start, end)
     }
 }

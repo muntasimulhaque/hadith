@@ -17,23 +17,26 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.muntasimulhaque.hadith.core.Hadith
 import io.github.muntasimulhaque.hadith.core.Reference
+import io.github.muntasimulhaque.hadith.core.paragraphs
 import io.github.muntasimulhaque.hadith.ui.glyph.Glyph
 import io.github.muntasimulhaque.hadith.ui.kit.AppSheet
 import io.github.muntasimulhaque.hadith.ui.kit.EmptyNote
 import io.github.muntasimulhaque.hadith.ui.kit.GlyphButton
-import io.github.muntasimulhaque.hadith.ui.kit.Hairline
 import io.github.muntasimulhaque.hadith.ui.kit.TextButton
 import io.github.muntasimulhaque.hadith.ui.theme.LocalPalette
-import io.github.muntasimulhaque.hadith.ui.theme.uiSnippetArabic
-import io.github.muntasimulhaque.hadith.ui.theme.uiSnippetEnglish
 import io.github.muntasimulhaque.hadith.ui.theme.uiMuted
 import io.github.muntasimulhaque.hadith.ui.theme.uiNumber
+import io.github.muntasimulhaque.hadith.ui.theme.uiSnippetArabic
+import io.github.muntasimulhaque.hadith.ui.theme.uiSnippetEnglish
 
 /**
- * Saved: the hadith the reader kept, newest first. A tap opens it; the
+ * Saved: the hadith the reader kept, newest first. A tap opens the page; the
  * bookmark at its side removes it, so nothing hides in a long press (owner
  * decision, 0.3; 0.1 removed it by a long press). A removal leaves an undo
  * door in the sheet itself, above any snackbar the sheet would cover (0.4).
+ *
+ * No rule separates the rows; space does. The sheet has no close cross: the
+ * handle and Back return to Contents (owner decision, 0.6).
  */
 @Composable
 fun SavedSheet(
@@ -53,6 +56,8 @@ fun SavedSheet(
         title = strings.savedTitle,
         onDismiss = onDismiss,
         closeDescription = strings.close,
+        backDescription = strings.back,
+        onBack = onDismiss,
         full = true,
     ) {
         if (hadiths.isEmpty()) {
@@ -61,22 +66,22 @@ fun SavedSheet(
             LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
                 items(hadiths, key = { it.reference.toString() }) { hadith ->
                     Row(
-                        Modifier.fillMaxWidth(),
+                        Modifier.fillMaxWidth().padding(vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(
                             Modifier
                                 .weight(1f)
                                 .clickable(role = Role.Button) { onOpen(hadith.reference) }
-                                .padding(vertical = 12.dp),
+                                .padding(vertical = 8.dp),
                         ) {
                             Text(
                                 (collectionTitles[hadith.reference.collection] ?: "") + " " + hadith.reference.number,
                                 style = uiNumber(),
-                                color = palette.rubric,
+                                color = palette.teal,
                             )
                             Text(
-                                hadith.arabic.take(160),
+                                preview(hadith.arabic),
                                 style = uiSnippetArabic().copy(textDirection = TextDirection.Rtl),
                                 color = palette.readingInk,
                                 maxLines = 2,
@@ -85,7 +90,7 @@ fun SavedSheet(
                             )
                             if (translation && hadith.english.isNotBlank()) {
                                 Text(
-                                    hadith.english.take(160),
+                                    preview(hadith.english),
                                     style = uiSnippetEnglish(),
                                     color = palette.muted,
                                     maxLines = 2,
@@ -101,7 +106,6 @@ fun SavedSheet(
                             filled = true,
                         )
                     }
-                    Hairline()
                 }
             }
         }
@@ -115,4 +119,13 @@ fun SavedSheet(
             }
         }
     }
+}
+
+/** The head of the first paragraph, cut at a word, never in the middle of one. */
+private fun preview(text: String): String {
+    val first = paragraphs(text).firstOrNull().orEmpty()
+    if (first.length <= 240) return first
+    val cut = first.take(240)
+    val space = cut.lastIndexOf(' ')
+    return (if (space > 0) cut.take(space) else cut) + "…"
 }

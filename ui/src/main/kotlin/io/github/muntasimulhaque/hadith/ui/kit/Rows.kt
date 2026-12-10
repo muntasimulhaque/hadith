@@ -37,12 +37,6 @@ import io.github.muntasimulhaque.hadith.ui.theme.uiLabel
 import io.github.muntasimulhaque.hadith.ui.theme.uiLabelMedium
 import io.github.muntasimulhaque.hadith.ui.theme.uiMuted
 
-/** A hairline: the one rule the app draws. */
-@Composable
-fun Hairline(modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().height(Space.hairline).background(LocalPalette.current.outline))
-}
-
 /** A small heading above a group. */
 @Composable
 fun SectionHead(text: String, modifier: Modifier = Modifier) {

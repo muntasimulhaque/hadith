@@ -15,19 +15,20 @@ import javax.imageio.ImageIO
 /**
  * The mark: the Arch.
  *
- * A pointed arch on the colour of a leather binding, with one line of the
- * rubric across it, the way a manuscript opens a chapter. It is the app's one
- * mark: the owner chose it over the chain of links on 9 December 2026, and the
- * chain is gone from the tree. Every surface is generated from this drawing,
- * the store icon, the launcher's adaptive layers and monochrome, and the five
- * legacy tiles, so no two surfaces drift (owner decision, 0.1).
+ * A pointed arch on the verdigris of the app's own pigment, the way a
+ * manuscript opens a chapter. It is the app's one mark: the owner chose it
+ * over the chain of links on 9 December 2026, and the chain is gone from the
+ * tree. Every surface is generated from this drawing, the store icon, the
+ * launcher's adaptive layers and monochrome, and the five legacy tiles, so no
+ * two surfaces drift (owner decision, 0.1; 0.6 turned the field from leather
+ * red to verdigris, so the mark belongs to this app and not to the Quran's).
  */
 class Icon(private val root: File) {
 
-    private val field = Color(0x5A2A20)
-    private val paper = Color(0xFBF9F4)
-    private val rubric = Color(0xC8503A)
-    private val ink = Color(0x292622)
+    private val field = Color(0x173F3C)
+    private val paper = Color(0xF6F1E6)
+    private val teal = Color(0x1F5A56)
+    private val ink = Color(0x211E19)
 
     fun run(checkOnly: Boolean): Int {
         val out = File(root, "play-store")
@@ -56,9 +57,13 @@ class Icon(private val root: File) {
         File(root, "app/src/main/res/drawable").mkdirs()
         File(root, "app/src/main/res/drawable/ic_launcher_foreground.xml").writeText(vector(monochrome = false))
         File(root, "app/src/main/res/drawable/ic_launcher_monochrome.xml").writeText(vector(monochrome = true))
+        // The splash ground travels with the field: the night values file
+        // names it too, and a base file without it is a lint error
+        // (MissingDefaultResource, owner decision, 0.6).
         File(root, "app/src/main/res/values/colors.xml").writeText(
             "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<resources>\n" +
-                "    <color name=\"launcher_field\">#5A2A20</color>\n</resources>\n"
+                "    <color name=\"launcher_field\">#173F3C</color>\n" +
+                "    <color name=\"launch_ground\">#F6F1E6</color>\n</resources>\n"
         )
         File(root, "app/src/main/res/mipmap-anydpi-v26").mkdirs()
         File(root, "app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml").writeText(
@@ -95,7 +100,7 @@ class Icon(private val root: File) {
         g.fillRect(0, 0, size, size)
         g.color = paper
         g.fill(arch(unit))
-        g.color = rubric
+        g.color = teal
         val bar = Rectangle2D.Double(42 * unit, 56 * unit, 24 * unit, 4 * unit)
         g.fill(RoundRectangle2D.Double(bar.x, bar.y, bar.width, bar.height, 4 * unit, 4 * unit))
         g.dispose()
@@ -130,7 +135,7 @@ class Icon(private val root: File) {
 
     /** The adaptive foreground: the arch and its line, on a transparent field. */
     private fun vector(monochrome: Boolean): String {
-        val paperColor = if (monochrome) "#FFFFFFFF" else "#FFFBF9F4"
+        val paperColor = if (monochrome) "#FFFFFFFF" else "#FFF6F1E6"
         return """
             <?xml version="1.0" encoding="utf-8"?>
             <vector xmlns:android="http://schemas.android.com/apk/res/android"
@@ -142,7 +147,7 @@ class Icon(private val root: File) {
                     android:fillColor="$paperColor"
                     android:pathData="M34,80 L34,46 C34,30 44,24 54,24 C64,24 74,30 74,46 L74,80 Z" />
                 <path
-                    android:fillColor="#FFC8503A"
+                    android:fillColor="#FF1F5A56"
                     android:pathData="M42,56 L66,56 L66,60 L42,60 Z" />
             </vector>
         """.trimIndent() + "\n"

@@ -1,20 +1,20 @@
 <p align="center">
-  <img src="play-store/icon-512.png" width="128" alt="The app icon: a pointed arch with one red line of the rubric across it, on a leather ground">
+  <img src="play-store/icon-512.png" width="128" alt="The app icon: a paper arch with one line of verdigris across it, on a dark green ground">
 </p>
 <h1 align="center">Hadith: The Prophet's Guidance</h1>
 <p align="center">A free, offline hadith reader for Android, built to be read.<br>Arabic with the English translation.</p>
 
 <p align="center">
   <a href="https://github.com/muntasimulhaque/hadith/actions/workflows/build.yml"><img src="https://github.com/muntasimulhaque/hadith/actions/workflows/build.yml/badge.svg" alt="Build status"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/code-MIT-A63A22" alt="Code license: MIT"></a>
-  <a href="content/README.md"><img src="https://img.shields.io/badge/content-each%20dataset%20its%20own%20license-A63A22" alt="Content: each dataset keeps its own license"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/code-MIT-1F5A56" alt="Code license: MIT"></a>
+  <a href="content/README.md"><img src="https://img.shields.io/badge/content-each%20dataset%20its%20own%20license-1F5A56" alt="Content: each dataset keeps its own license"></a>
 </p>
 
 The app opens on the hadith you left, at the line you left. There is one
-reading and no home screen: the book and the chapter stand in the page itself,
-a quiet running head and a small pill step aside as you read, and Contents,
-Search, and the text settings are raised from that pill. The two Sahihs are on
-the phone from the first tap, with no account and no network. No ads, no
+reading and no home screen: one hadith to a page, the book and the chapter in
+the page's quiet head, the hadith's number at its foot, and a fixed bar that
+holds Contents, Search, Save, Share, and the text settings. The two Sahihs are
+on the phone from the first tap, with no account and no network. No ads, no
 trackers, and nothing collected.
 
 - **Platform:** Android 7.0 and newer (API 24), phone and tablet, either
@@ -33,12 +33,13 @@ only English: one language, no language setting (owner decision, 0.1).
 
 ## The reading
 
-The hadith by hadith, chapter by chapter, in the book's own order: the
-chapter's Arabic title over its English one, the narration in the Arabic face
-at its own leading, the translation under it, and the number at the foot. A
-tap raises a strip with Copy, Share, and Save and never dims the page. Five
-text sizes for the text alone, a warm paper page and a night one, and the app
-opens on the line you stopped at.
+One hadith to a page, chapter by chapter, in the book's own order: the
+chapter's Arabic title over its English one where a chapter opens, the
+narration in the Arabic face at its own leading, the translation under it, and
+the number at the foot. A page turns with a swipe or an arrow; Save keeps the
+hadith, and Share makes it a card to send. Five text sizes for the whole page,
+a warm paper page and a night one, and the app opens on the page you stopped
+at.
 
 ## The search
 
@@ -81,10 +82,10 @@ gitignored.
 | --- | --- |
 | `core/` | pure JVM Kotlin: the reference, the normalizer, the query, the ranking, the deck |
 | `data/` | the database on the phone, its repositories, the reader's settings and lists |
-| `ui/` | the theme, the three families, the glyphs, the shared shapes |
-| `feature-reading/` | the reading with its running head, pill, and progress line, the actions strip, the chapter heads and rows |
+| `ui/` | the theme (paper, night, and the verdigris), the three families, the glyphs, the shared shapes |
+| `feature-reading/` | the page, its head and foot, the chapter head, the share card |
 | `feature-search/` | the search sheet |
-| `feature-browse/` | Contents and Saved |
+| `feature-browse/` | Contents (the two books, a book's chapters) and Saved |
 | `feature-settings/` | the reading settings, Settings, About, Privacy |
 | `app/` | the shell, the daily hadith |
 | `tools/` | the content pipeline, the icon, the feature graphic |

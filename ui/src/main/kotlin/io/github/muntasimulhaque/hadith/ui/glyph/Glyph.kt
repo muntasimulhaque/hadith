@@ -16,9 +16,9 @@ import androidx.compose.ui.unit.dp
 /**
  * The app's glyphs, drawn on a 24 unit grid with one stroke, so they belong to
  * the page rather than to a stock set. Ink by default; a saved mark may be
- * filled in the rubric (owner decision, 0.1).
+ * filled in the teal (owner decision, 0.1; 0.6).
  */
-enum class Glyph { Search, Settings, Close, ChevronLeft, ChevronRight, Bookmark, Books, Contents }
+enum class Glyph { Search, Settings, Close, ChevronLeft, ChevronRight, Bookmark, Books, Contents, Share }
 
 @Composable
 fun GlyphIcon(
@@ -54,6 +54,14 @@ fun GlyphIcon(
             Glyph.ChevronRight -> {
                 drawLine(tint, p(10f, 5f), p(17f, 12f), strokeWidth = 1.75f * unit, cap = StrokeCap.Round)
                 drawLine(tint, p(17f, 12f), p(10f, 19f), strokeWidth = 1.75f * unit, cap = StrokeCap.Round)
+            }
+            Glyph.Share -> {
+                drawLine(tint, p(12f, 4f), p(12f, 15f), strokeWidth = 1.75f * unit, cap = StrokeCap.Round)
+                drawLine(tint, p(8f, 8f), p(12f, 4f), strokeWidth = 1.75f * unit, cap = StrokeCap.Round)
+                drawLine(tint, p(16f, 8f), p(12f, 4f), strokeWidth = 1.75f * unit, cap = StrokeCap.Round)
+                drawLine(tint, p(5f, 12f), p(5f, 20f), strokeWidth = 1.75f * unit, cap = StrokeCap.Round)
+                drawLine(tint, p(5f, 20f), p(19f, 20f), strokeWidth = 1.75f * unit, cap = StrokeCap.Round)
+                drawLine(tint, p(19f, 20f), p(19f, 12f), strokeWidth = 1.75f * unit, cap = StrokeCap.Round)
             }
             Glyph.Bookmark -> {
                 val path = bookmarkPath(unit)

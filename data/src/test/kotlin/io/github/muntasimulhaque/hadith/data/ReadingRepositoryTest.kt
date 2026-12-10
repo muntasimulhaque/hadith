@@ -2,11 +2,8 @@ package io.github.muntasimulhaque.hadith.data
 
 import io.github.muntasimulhaque.hadith.core.Collection
 import io.github.muntasimulhaque.hadith.core.Reference
-import io.github.muntasimulhaque.hadith.core.ReadingItem
 import io.github.muntasimulhaque.hadith.core.bareArabic
 import io.github.muntasimulhaque.hadith.core.bareEnglish
-import io.github.muntasimulhaque.hadith.core.joinWindows
-import io.github.muntasimulhaque.hadith.core.key
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -37,56 +34,66 @@ class ReadingRepositoryTest {
     }
 
     @Test
-    fun `every window of every book has unique keys, joined or alone`() {
+    fun `the book counts are the collection's counts`() {
         val connection = openContent()
         assumeTrue(connection != null)
         connection!!.use {
             val reading = ReadingRepository(JdbcQuery(it))
             for (collection in Collection.entries) {
-                val total = reading.count(collection)
-                var all: List<ReadingItem> = emptyList()
-                var from = 0
-                while (true) {
-                    val page = reading.window(collection, from, 200)
-                    assertTrue(page.isNotEmpty())
-                    val pageKeys = page.map { it.key }
-                    assertEquals("duplicate key in window at " + from, pageKeys.size, pageKeys.toSet().size)
-                    all = joinWindows(all, page)
-                    val joinedKeys = all.map { it.key }
-                    assertEquals("duplicate key after join at " + from, joinedKeys.size, joinedKeys.toSet().size)
-                    // Sorts are global across both books (Muslim begins at
-                    // 7277), so the next window starts after this one's last
-                    // narration, not a page size after zero.
-                    val lastSort = page.filterIsInstance<ReadingItem.Entry>().lastOrNull()?.hadith?.sort
-                    if (lastSort == null) break
-                    from = lastSort + 1
-                    if (page.filterIsInstance<ReadingItem.Entry>().size < 200) break
-                }
-                println(collection.id + ": " + total + " hadiths, " + all.size + " reading items, keys unique")
-                // No two neighboring heads name the same chapter. A chapter may
-                // resume after a neighbor (six do), and then it rightly has a
-                // second head, separated by the chapter between.
-                val adjacentRepeats = all.zipWithNext().count { (a, b) ->
-                    a is ReadingItem.Heading && b is ReadingItem.Heading &&
-                        a.chapter.bookNumber == b.chapter.bookNumber && a.chapter.chapterId == b.chapter.chapterId
-                }
-                assertEquals(0, adjacentRepeats)
+                val actual = JdbcQuery(it)
+                    .run("SELECT COUNT(*) FROM hadith WHERE collection_id = ?", collection.id)
+                    .use { rows -> if (rows.next()) rows.int(0) else 0 }
+                assertEquals(actual, reading.count(collection))
+                val first = JdbcQuery(it)
+                    .run("SELECT MIN(sort) FROM hadith WHERE collection_id = ?", collection.id)
+                    .use { rows -> if (rows.next()) rows.int(0) else 0 }
+                assertEquals(first, reading.firstSort(collection))
             }
         }
     }
 
     @Test
-    fun `a window opens with the head of the book it stands in`() {
+    fun `the page index is the sort minus the collection's first sort`() {
+        val connection = openContent()
+        assumeTrue(connection != null)
+        connection!!.use {
+            val reading = ReadingRepository(JdbcQuery(it))
+            for (collection in Collection.entries) {
+                val first = reading.firstOf(collection) ?: continue
+                val count = reading.count(collection)
+                var checked = 0
+                // Every page of the pager is a primary key lookup, and its
+                // index names the same narration the count promised.
+                var index = 0
+                while (index < count) {
+                    val hadith = reading.hadithAt(first.sort + index)
+                    assertNotNull("page " + index + " of " + collection.id, hadith)
+                    assertEquals(collection, hadith!!.reference.collection)
+                    assertEquals(first.sort + index, hadith.sort)
+                    index += 97
+                    checked++
+                }
+                assertTrue(checked > 0)
+                println(collection.id + ": " + count + " pages, " + checked + " checked")
+            }
+        }
+    }
+
+    @Test
+    fun `a chapter names the hadith it begins at`() {
         val connection = openContent()
         assumeTrue(connection != null)
         connection!!.use {
             assumeTrue(!it.isFixtureDatabase())
             val reading = ReadingRepository(JdbcQuery(it))
-            val window = reading.window(Collection.Bukhari, 500, 50)
-            val first = window.first()
-            assertTrue(first is ReadingItem.BookHead)
-            val hadith = reading.hadithAt(500)!!
-            assertEquals(hadith.bookNumber, (first as ReadingItem.BookHead).book.number)
+            val chapters = reading.chapters(Collection.Bukhari)
+            assertTrue(chapters.isNotEmpty())
+            for (chapter in chapters) {
+                val hadith = reading.hadithAt(chapter.sort)
+                assertNotNull("chapter " + chapter.chapterId + " begins nowhere", hadith)
+                assertEquals(chapter.firstNumber, hadith!!.reference.number)
+            }
+            println("chapters with a first narration: " + chapters.size)
         }
     }
 

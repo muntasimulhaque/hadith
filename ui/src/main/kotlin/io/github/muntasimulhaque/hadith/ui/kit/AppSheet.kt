@@ -1,6 +1,7 @@
 package io.github.muntasimulhaque.hadith.ui.kit
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.union
@@ -19,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -27,6 +30,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -36,12 +41,18 @@ import io.github.muntasimulhaque.hadith.ui.theme.Space
 import io.github.muntasimulhaque.hadith.ui.theme.uiTitle
 
 /**
- * The app's one sheet: the page's surface, a 28 dp corner, a visible handle,
- * a close door, and the sheet's own name. Its title is the pane's title for
- * TalkBack (owner decision, 0.1). The sheet rises above the keyboard and
- * tells its content when it has arrived, so a field can take the focus then
- * (owner decision, 0.3). A sheet whose body can grow scrolls itself; a sheet
- * that owns a list leaves the list to scroll (owner decision, 0.4).
+ * The app's one sheet: the page's surface, a 28 dp corner, a tappable handle,
+ * an optional back door, and the sheet's own name. There is no close cross:
+ * the handle, the scrim, and Back are the three ways out, and a nested sheet
+ * walks back one level instead of closing the whole stack (owner decision, 0.6;
+ * 0.1 drew a close cross).
+ *
+ * The handle is a real 48 dp target, not a decorative pill, so a reader who
+ * cannot swipe still has a single pointer out. Its title is the pane's title
+ * for TalkBack (owner decision, 0.1; 0.4; 0.6). The sheet rises above the
+ * keyboard and tells its content when it has arrived, so a field can take the
+ * focus then (owner decision, 0.3). A sheet whose body can grow scrolls
+ * itself; a sheet that owns a list leaves the list to scroll (owner decision, 0.4).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -49,6 +60,9 @@ fun AppSheet(
     title: String?,
     onDismiss: () -> Unit,
     closeDescription: String? = null,
+    backDescription: String? = null,
+    onBack: (() -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
     full: Boolean = false,
     scrim: Color? = null,
     onExpanded: () -> Unit = {},
@@ -68,8 +82,18 @@ fun AppSheet(
         contentColor = palette.ink,
         scrimColor = scrim ?: palette.scrim,
         shape = RoundedCornerShape(topStart = Space.sheetCorner, topEnd = Space.sheetCorner),
+        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = true),
         dragHandle = {
-            Box(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(Space.icon)
+                    .clickable(role = Role.Button, onClick = onDismiss)
+                    .semantics {
+                        if (closeDescription != null) contentDescription = closeDescription
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
                 Box(
                     Modifier
                         .width(40.dp)
@@ -85,14 +109,26 @@ fun AppSheet(
             Modifier
                 .fillMaxWidth()
                 .then(body)
+                // The sheet's last row must stay above the navigation bar, or
+                // the bar swallows the tap that would have chosen it.
+                .navigationBarsPadding()
                 .padding(horizontal = Space.page),
             verticalArrangement = Arrangement.Top,
         ) {
-            if (title != null || closeDescription != null) {
+            if (title != null || onBack != null || trailing != null) {
                 Row(
                     Modifier.fillMaxWidth().padding(top = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    if (onBack != null) {
+                        GlyphButton(
+                            Glyph.ChevronLeft,
+                            backDescription ?: "",
+                            onBack,
+                        )
+                    } else {
+                        Box(Modifier.width(4.dp))
+                    }
                     if (title != null) {
                         Text(
                             title,
@@ -100,14 +136,14 @@ fun AppSheet(
                             color = palette.ink,
                             modifier = Modifier
                                 .weight(1f)
-                                .padding(bottom = 8.dp)
+                                .padding(start = if (onBack == null) 0.dp else 4.dp, bottom = 8.dp)
                                 .semantics { paneTitle = title },
                         )
                     } else {
                         Box(Modifier.weight(1f))
                     }
-                    if (closeDescription != null) {
-                        GlyphButton(Glyph.Close, closeDescription, onDismiss)
+                    if (trailing != null) {
+                        trailing()
                     }
                 }
             }

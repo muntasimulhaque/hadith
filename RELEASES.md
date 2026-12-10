@@ -4,6 +4,99 @@ Every release of Hadith: The Prophet's Guidance, newest first, the current
 release included. The reason a decision was made lives in the KDoc beside the
 code it decided, tagged `owner decision`, and in `git log`.
 
+## 0.6
+
+**0.6 makes the reading a page: one hadith, one screen, the next one a swipe
+away. The list, the floating chrome, and the red rubric are gone.**
+
+**One hadith to a page.** The endless list is gone, and with it the window,
+the join, and the key that named where a head fell. The pager's page is the
+hadith: its index is the sort minus the collection's first sort, and the page
+is a primary key lookup, so a turn costs one row and a swipe. A narration
+longer than the screen scrolls inside its own page; nothing is cut. The page
+is the unit, the viewport is not.
+
+**The page has a head, a folio, and a foot, and nothing floats.** The head is
+one centered line, the collection and the book, with the previous page on the
+left and the next on the right, disabled at the ends. The chapter opens
+inline, at the body's own size, its Arabic in the verdigris and its English in
+muted ink, only on the chapter's first page. The hadith's number stands at the
+foot in the verdigris, and the foot bar holds Contents, Search, Save, Share,
+and the text settings. The progress line, the top fade, the hairline, the
+actions strip, and the transparent door over the narration are gone: the
+hadith is text again, and TalkBack reads it as text.
+
+**The color is verdigris, not vermilion.** The rubric was the red of the
+manuscripts' headings, and on a phone it read as a warning. The one color
+beside ink is now the teal the illuminators oxidized copper into, and the
+Quran app keeps the lapis. The paper warmed from near white to #F6F1E6, the
+sheet is paper rather than a white card, and a search's found word is washed
+in the teal and set a little firmer, so the mark is not color alone. Contrast
+is measured: reading ink 13.4 to 1 on the paper, the teal 7.0, muted 6.1. The
+launcher, the splash, the store icon, and the feature graphic were redrawn
+from the new palette.
+
+**The English is smaller than the Arabic, as it should be.** At the default
+step the page is 26 Arabic over 16 English, 1.75 and 1.55 leading: the
+translation sits under the text, not beside it. Literata's large lowercase
+had been outrunning Kitab at 26/18. The five steps now move every line of the
+page, the chapter head included, so a heading can never become a caption. The
+gaps between paragraphs are measured in em, so they grow with the reader's
+step.
+
+**The hadith's acts are in the foot, always.** Save fills the bookmark and
+says "Saved" to TalkBack; Share makes the hadith a card. Copy is gone: the
+page is not a selection surface, and a share is the way a hadith leaves the
+app. The grade is gone from the page too; every narration of the two Sahihs is
+Sahih, so the card prints it, for a reader who meets the hadith out of
+context, and About says it once.
+
+**The share card is a set of pictures, never a cut.** 1080 by 1350, the
+Arabic and then the English, the reference and Sahih at the head, the page
+number at the foot, split at a word when the page runs out. The caption
+carries the whole hadith as text as well. The card is written to the app's
+cache and handed to the app the reader chooses through a FileProvider; no
+permission was added and nothing is uploaded. The leading is measured against
+Kitab's own line box, because a multiplier opened the card into a field of
+gaps the reading never showed.
+
+**Contents is a stack, and search is one door.** Contents opens on its root,
+always: Continue reading, the two books with their counts, and Saved. A book
+opens its chapters, each naming the hadith it begins at, and the chevron walks
+one level up. The radio buttons, the filter field, and "All books" are gone,
+and with them the sheet's close cross: the handle, the scrim, and Back are the
+ways out, and a nested sheet's Back leaves the sheet rather than doing
+nothing, which the dialog would otherwise make it do. Search answers with
+Collections, Books, Chapters, and Hadith, four title doors of each kind, one
+snippet in the script the reader typed, and three examples instead of a
+paragraph.
+
+**The chapter titles were HTML, and are not any more.** Search found it: 870
+anchors had reached the database, because Sunnah.com wraps a Quran verse in a
+link inside some chapter titles, and the pipeline kept the tags. A title
+printed "a >" and a URL. The titles now go through the same extraction as the
+body, and the content was rebuilt from the cached responses with no request to
+Sunnah.com: version 2026.12.10.3, 50,774,016 bytes, SHA-256
+`228e5114132b626dc8135f7cedc7c03357f900aa9d06cf9214929ad666329315`, published
+as `content-228e5114132b` and pinned. The counts are the same: 7,277 and
+7,459, 97 and 57 books.
+
+**The first frame stopped waiting for things it did not need.** The startup
+count now reads the book table's own counts instead of scanning fifty
+megabytes of text, the reader's small store is read while the database opens,
+and the library and the saved list wait until Contents, Search, or Saved asks
+for them. Cold start on the owner's emulator (API 35, release variant,
+1,080 by 2,280): median 890 ms over ten runs, range 814 to 1,071 ms. The one
+second gate is met for the first time. The page turn's frames do not meet the
+16.7 ms target on that emulator: 58 frames over two turns, 17 of them janky,
+95th percentile 57 ms, because a turn draws two full screens of vocalized
+Arabic in software. The gate stands, and the frame cost of the turn is the
+first thing 0.7 measures and fixes.
+
+**The content and the pin moved together.** `content/pin.json` names the new
+tag, its hash, and its size; `scripts/content.sh` verifies both; no request
+was made to Sunnah.com for this release.
+
 ## 0.5
 
 **0.5 makes the reading a page. The defects that made it read like a database

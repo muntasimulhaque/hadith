@@ -2,23 +2,30 @@
 <resources>
     <string name="browse_sheet_name">Contents</string>
     <plurals name="browse_hadith_count">
-        <item quantity="one">%1$d hadith</item>
-        <item quantity="other">%1$d hadiths</item>
+        <item quantity="one">%1$,d hadith</item>
+        <item quantity="other">%1$,d hadiths</item>
+    </plurals>
+    <plurals name="browse_book_count">
+        <item quantity="one">%1$,d book</item>
+        <item quantity="other">%1$,d books</item>
     </plurals>
     <string name="browse_section_saved">Saved</string>
     <plurals name="browse_saved_count">
         <item quantity="one">%1$d saved</item>
         <item quantity="other">%1$d saved</item>
     </plurals>
-    <string name="browse_filter_hint">Find a book or chapter</string>
-    <string name="browse_clear">Clear the filter</string>
-    <string name="browse_all_books">All books</string>
+    <string name="browse_continue">Continue reading</string>
+    <string name="browse_back">Back</string>
+    <string name="browse_search">Search all hadith</string>
+    <string name="browse_empty_title">Nothing here yet</string>
+    <string name="browse_empty_body">Try the other collection, or search for a book.</string>
     <string name="browse_chapter_fallback">Chapter %1$d</string>
-    <string name="browse_empty_filter">Nothing matches</string>
-    <string name="browse_empty_filter_body">Try a shorter word, or clear the filter to see every book and chapter.</string>
+    <string name="browse_chapter_begins">Begins at hadith %1$s</string>
+    <string name="browse_collection_bukhari_arabic">صحيح البخاري</string>
+    <string name="browse_collection_muslim_arabic">صحيح مسلم</string>
     <string name="saved_sheet_name">Saved</string>
     <string name="saved_empty_title">Nothing saved yet</string>
-    <string name="saved_empty_body">Open a hadith and tap Save. Your saved hadith are kept here, newest first.</string>
+    <string name="saved_empty_body">Open a hadith and tap Save in the foot bar. Your saved hadith are kept here, newest first.</string>
     <string name="saved_removed">Removed from saved</string>
     <string name="action_remove">Remove</string>
 </resources>

@@ -85,8 +85,8 @@ class ApiSources(private val raw: File) {
                             number,
                             chapterId,
                             chapterNumber,
-                            chapterEn.ifEmpty { if (number == 0) "Introduction" else "Book " + number },
-                            chapterAr.ifEmpty { chapterEn },
+                            plain(chapterEn).ifEmpty { if (number == 0) "Introduction" else "Book " + number },
+                            plain(chapterAr).ifEmpty { plain(chapterEn) },
                         )
                     }
                     val grades = english?.jsonObject?.get("grades")?.jsonArray ?: JsonArray(emptyList())
@@ -137,6 +137,14 @@ class ApiSources(private val raw: File) {
             .filter { it.isNotEmpty() }
             .joinToString("\n\n")
     }
+
+    /**
+     * A chapter title is text too. The API writes some of them with an anchor
+     * around a Quran verse, and the tags are markup, not the title: the
+     * reading printed "a >" and a URL where the author wrote a verse. The same
+     * extraction the body gets, collapsed to one line (owner decision, 0.6).
+     */
+    fun plain(html: String): String = paragraph(html).replace('\n', ' ').trim()
 
     private fun paragraph(html: String): String {
         val marked = html.replace(Regex("(?i)<br\\s*/?>"), HARD_BREAK)

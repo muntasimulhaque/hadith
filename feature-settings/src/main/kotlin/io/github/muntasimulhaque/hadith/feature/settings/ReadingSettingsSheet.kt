@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -41,6 +42,8 @@ import io.github.muntasimulhaque.hadith.ui.theme.NightBackground
 import io.github.muntasimulhaque.hadith.ui.theme.PaperBackground
 import io.github.muntasimulhaque.hadith.ui.theme.Space
 import io.github.muntasimulhaque.hadith.ui.theme.Steps
+import io.github.muntasimulhaque.hadith.ui.theme.chapterArabic
+import io.github.muntasimulhaque.hadith.ui.theme.chapterEnglish
 import io.github.muntasimulhaque.hadith.ui.theme.uiMuted
 
 /**
@@ -49,8 +52,11 @@ import io.github.muntasimulhaque.hadith.ui.theme.uiMuted
  *
  * The sheet is a half sheet with a light scrim, and the page above it changes
  * as the reader chooses. Typography is felt here, not configured in another
- * room (owner decision, 0.5). The app's own settings, the daily hadith and
- * the record of the text, live behind More settings.
+ * room (owner decision, 0.5). The text size comes first because it is the
+ * control a reader reaches for; a half sheet that opened on the theme would
+ * put the size row below the fold (owner decision, 0.6). The app's own
+ * settings, the daily hadith and the record of the text, live behind More
+ * settings.
  */
 @Composable
 fun ReadingSettingsSheet(
@@ -70,6 +76,22 @@ fun ReadingSettingsSheet(
         scroll = true,
         scrim = palette.scrim.copy(alpha = 0.10f),
     ) {
+        SectionHead(strings.text)
+        Column(Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
+            Text(
+                stringResource(R.string.settings_preview_arabic),
+                style = chapterArabic(ui.step).copy(textDirection = TextDirection.Rtl),
+                color = palette.teal,
+            )
+            Text(
+                stringResource(R.string.settings_preview_english),
+                style = chapterEnglish(ui.step),
+                color = palette.muted,
+                modifier = Modifier.padding(top = 2.dp),
+            )
+        }
+        ScaleRow(ui.step, onStep, strings.textSizeStep)
+
         SectionHead(strings.appearance)
         Row(
             Modifier.fillMaxWidth().selectableGroup(),
@@ -79,9 +101,6 @@ fun ReadingSettingsSheet(
             ThemeSwatch(strings.light, ui.theme == "light", light = true) { onTheme("light") }
             ThemeSwatch(strings.dark, ui.theme == "dark", dark = true) { onTheme("dark") }
         }
-
-        SectionHead(strings.text)
-        ScaleRow(ui.step, onStep, strings.textSizeStep)
 
         SectionHead(strings.translations)
         SwitchRow(

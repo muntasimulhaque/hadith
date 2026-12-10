@@ -1,213 +1,135 @@
 package io.github.muntasimulhaque.hadith.feature.reading
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.dp
-import android.view.accessibility.AccessibilityManager
-import io.github.muntasimulhaque.hadith.core.Hadith
-import io.github.muntasimulhaque.hadith.core.ReadingItem
-import io.github.muntasimulhaque.hadith.core.key
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
 import io.github.muntasimulhaque.hadith.ui.theme.LocalPalette
-import io.github.muntasimulhaque.hadith.ui.theme.Space
-import io.github.muntasimulhaque.hadith.ui.theme.readingEnglish
 
 /**
- * The reading: the page, its running head, its pill, and the actions strip.
+ * The reading: one hadith per page, left to right, with the book's own order.
  *
- * The page is the subject. The running head and the pill are guests: they
- * step aside as the reader reads down and come back on a scroll up or at the
- * top. The progress line stays. A head is keyed by where it falls, because a
- * chapter id repeats across books and six chapters resume after a neighbor
- * (owner decision, 0.3). The measure follows the reader's text size
- * (owner decision, 0.4). The actions strip rises without a scrim, and the
- * reading never becomes a dialog (owner decision, 0.5).
+ * The head and the foot are fixed; the page scrolls between them when the
+ * hadith outruns the screen. Nothing floats over the text, and no rule
+ * separates the page from its furniture. The page is the unit, not the
+ * viewport: a long narration scrolls instead of being cut (owner decision, 0.6).
+ *
+ * A page can be missing while it is read from the database; it is drawn as
+ * paper, never as a spinner. The reader's position is the settled page, not
+ * the first pixel of a window (owner decision, 0.6; 0.4 retired the window).
  */
 @Composable
 fun ReadingScreen(
-    items: List<ReadingItem>,
+    pages: Map<Int, ReadingPage>,
     collectionTitle: String,
+    pageCount: Int,
+    initialPage: Int,
+    jumpToken: Int,
+    initialOffset: Int,
+    offsetSort: Int?,
     bookTitle: String?,
-    progress: Float?,
+    referenceNumber: String?,
     translation: Boolean,
     step: Int,
     saved: Set<String>,
-    actions: Hadith?,
-    listState: LazyListState,
+    sharing: Boolean,
+    onNeedPage: (Int) -> Unit,
+    onSettled: (Int) -> Unit,
+    onOffset: (io.github.muntasimulhaque.hadith.core.Reference, Int) -> Unit,
     onContents: () -> Unit,
     onSearch: () -> Unit,
     onTextSettings: () -> Unit,
-    onOpenActions: (ReadingItem.Entry) -> Unit,
-    onCopy: () -> Unit,
-    onShare: () -> Unit,
     onSave: () -> Unit,
-    onDismissActions: () -> Unit,
-    onScrolled: (Int, Int) -> Unit,
+    onShare: () -> Unit,
 ) {
+    if (pageCount <= 0) return
     val palette = LocalPalette.current
-    // A reader who uses an accessibility service keeps the three doors in
-    // reach; the chrome still steps aside for everyone else (owner decision, 0.4).
-    val accessibility = LocalContext.current.getSystemService(AccessibilityManager::class.java)?.isEnabled == true
-    var hidden by remember { mutableStateOf(false) }
-    var last by remember { mutableIntStateOf(0) }
-    var firstIndex by remember { mutableIntStateOf(0) }
-    var lastOffset by remember { mutableIntStateOf(0) }
-    LaunchedEffect(listState) {
-        snapshotFlow {
-            Triple(
-                listState.firstVisibleItemIndex,
-                listState.firstVisibleItemScrollOffset,
-                listState.isScrollInProgress,
-            )
-        }.collect { (index, offset, scrolling) ->
-            val current = index * 4000 + offset
-            val jump = kotlin.math.abs(current - last) > 2000
-            when {
-                // The head of a book is not a page to hide the chrome over.
-                accessibility || index <= 1 -> hidden = false
-                jump -> hidden = false
-                current > last + 60 && scrolling -> hidden = true
-                current < last - 8 -> hidden = false
-            }
-            last = current
-            if (index != firstIndex || kotlin.math.abs(offset - lastOffset) >= 32) {
-                firstIndex = index
-                lastOffset = offset
-                onScrolled(index, offset)
-            }
-        }
+    val start = initialPage.coerceIn(0, pageCount - 1)
+    val pagerState = rememberPagerState(initialPage = start, pageCount = { pageCount })
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(jumpToken) {
+        val target = initialPage.coerceIn(0, pageCount - 1)
+        if (pagerState.currentPage != target) pagerState.scrollToPage(target)
     }
-    val density = LocalDensity.current
-    val englishStyle = readingEnglish(step)
-    val measure = with(density) {
-        (englishStyle.fontSize.toDp() * 34f).coerceAtMost(Space.measure)
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.settledPage }.distinctUntilChanged().collect { onSettled(it) }
     }
-    Box(Modifier.fillMaxSize().background(palette.background)) {
-        LazyColumn(
-            state = listState,
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
-            contentPadding = PaddingValues(
-                top = Space.runningHead + Space.page,
-                bottom = Space.pill + Space.pillLift + Space.page,
-                start = Space.page,
-                end = Space.page,
-            ),
-        ) {
-            items(
-                items = items,
-                key = { item -> item.key },
-                contentType = { item ->
-                    when (item) {
-                        is ReadingItem.BookHead -> "book"
-                        is ReadingItem.Heading -> "heading"
-                        is ReadingItem.Entry -> "entry"
-                    }
-                },
-            ) { item ->
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-                    Box(Modifier.widthIn(max = measure)) {
-                        when (item) {
-                            is ReadingItem.BookHead -> BookHead(item.book)
-                            is ReadingItem.Heading -> ChapterHead(item.chapter)
-                            is ReadingItem.Entry -> HadithRow(
-                                entry = item,
-                                translation = translation,
-                                step = step,
-                                saved = item.hadith.reference.toString() in saved,
-                                onClick = { onOpenActions(item) },
-                            )
-                        }
-                    }
+    LaunchedEffect(pagerState.currentPage) {
+        val page = pagerState.currentPage
+        onNeedPage(page - 1)
+        onNeedPage(page)
+        onNeedPage(page + 1)
+    }
+
+    val currentPage = pagerState.currentPage
+    val page = pages[currentPage]
+    val number = page?.hadith?.reference?.number ?: referenceNumber
+    val savedNow = page?.hadith?.reference?.toString()?.let { it in saved } == true
+
+    Column(Modifier.fillMaxSize().background(palette.background)) {
+        ReadingHead(
+            collection = collectionTitle,
+            book = page?.book?.titleEn ?: bookTitle,
+            canPrevious = currentPage > 0,
+            canNext = currentPage < pageCount - 1,
+            onPrevious = {
+                if (currentPage > 0) scope.launch { pagerState.animateScrollToPage(currentPage - 1) }
+            },
+            onNext = {
+                if (currentPage < pageCount - 1) scope.launch { pagerState.animateScrollToPage(currentPage + 1) }
+            },
+        )
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            beyondViewportPageCount = 1,
+            key = { index -> index },
+        ) { index ->
+            val item = pages[index]
+            if (item == null) {
+                LaunchedEffect(index) { onNeedPage(index) }
+                Box(Modifier.fillMaxSize().background(palette.background))
+            } else {
+                key(item.hadith.sort, jumpToken) {
+                ReadingPageView(
+                    page = item,
+                    translation = translation,
+                    step = step,
+                    initialOffset = if (item.hadith.sort == offsetSort) initialOffset else 0,
+                    onOffset = { offset ->
+                        if (index == pagerState.currentPage) onOffset(item.hadith.reference, offset)
+                    },
+                    onPrevious = if (index > 0) ({
+                        scope.launch { pagerState.animateScrollToPage(index - 1) }
+                    }) else null,
+                    onNext = if (index < pageCount - 1) ({
+                        scope.launch { pagerState.animateScrollToPage(index + 1) }
+                    }) else null,
+                )
                 }
             }
         }
-        Box(
-            Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth()
-                .height(Space.topFade)
-                .background(
-                    Brush.verticalGradient(
-                        listOf(palette.background, palette.background.copy(alpha = 0f))
-                    )
-                )
+        ReadingFolio(collectionTitle, number)
+        ReadingFoot(
+            saved = savedNow,
+            sharing = sharing,
+            onContents = onContents,
+            onSearch = onSearch,
+            onSave = onSave,
+            onShare = onShare,
+            onTextSize = onTextSettings,
         )
-        AnimatedVisibility(
-            visible = !hidden || accessibility,
-            enter = fadeIn() + slideInVertically { -it },
-            exit = fadeOut() + slideOutVertically { -it },
-            modifier = Modifier.align(Alignment.TopCenter),
-        ) {
-            ReadingRunningHead(collectionTitle, bookTitle)
-        }
-        if (actions != null) {
-            AnimatedVisibility(
-                visible = true,
-                enter = slideInVertically { it } + fadeIn(),
-                exit = slideOutVertically { it } + fadeOut(),
-                modifier = Modifier.align(Alignment.BottomCenter),
-            ) {
-                HadithActions(
-                    hadith = actions,
-                    saved = actions.reference.toString() in saved,
-                    onCopy = onCopy,
-                    onShare = onShare,
-                    onSave = onSave,
-                    onDismiss = onDismissActions,
-                )
-            }
-        } else {
-            AnimatedVisibility(
-                visible = !hidden || accessibility,
-                enter = fadeIn() + slideInVertically { it },
-                exit = fadeOut() + slideOutVertically { it },
-                modifier = Modifier.align(Alignment.BottomCenter),
-            ) {
-                ReadingPill(
-                    onContents = onContents,
-                    onSearch = onSearch,
-                    onTextSettings = onTextSettings,
-                )
-            }
-        }
-        if (progress != null) {
-            ReadingProgress(progress, Modifier.align(Alignment.BottomCenter))
-        }
     }
 }

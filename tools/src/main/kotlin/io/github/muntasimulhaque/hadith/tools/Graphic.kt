@@ -17,11 +17,11 @@ import javax.imageio.ImageIO
  */
 class Graphic(private val root: File) {
 
-    private val paper = Color(0xFBF9F4)
-    private val ink = Color(0x292622)
-    private val muted = Color(0x5D5A55)
-    private val outline = Color(0xE7E4E0)
-    private val rubric = Color(0xA63A22)
+    private val paper = Color(0xF6F1E6)
+    private val ink = Color(0x211E19)
+    private val muted = Color(0x5F5A50)
+    private val outline = Color(0xE4DAC9)
+    private val teal = Color(0x1F5A56)
 
     fun run(checkOnly: Boolean): Int {
         val image = draw()
@@ -77,7 +77,7 @@ class Graphic(private val root: File) {
         val english = hadith?.third ?: ""
 
         g.font = font("inter_variable.ttf", Font.PLAIN, 17f)
-        g.color = rubric
+        g.color = teal
         drawWrapped(g, chapterEn, 560, 108, 392, 24)
 
         g.font = arabicFont(34f)
@@ -95,12 +95,21 @@ class Graphic(private val root: File) {
         val file = File(root, "content/hadith.db")
         if (!file.isFile) return null
         Sqlite(file).use { db ->
-            db.connection.createStatement().use { s ->
-                s.executeQuery(
+            db.connection.prepareStatement(
+                    // The Prophet's mark is a ligature only the Arabic face
+                    // draws, and the graphic sets its English in Literata. A
+                    // tofu box on the store's face is worse than a different
+                    // opening hadith, so the first narration without the glyph
+                    // is drawn (owner decision, 0.6).
                     "SELECT c.title_en, h.arabic, h.english FROM hadith h JOIN chapter c " +
                         "ON c.collection_id = h.collection_id AND c.book_number = h.book_number AND c.chapter_id = h.chapter_id " +
-                        "WHERE h.collection_id = 'bukhari' AND h.number = '1'"
-                ).use { r ->
+                        "WHERE h.collection_id = 'bukhari' AND h.english NOT LIKE ? " +
+                        "AND c.title_en NOT LIKE 'Book %' AND length(c.title_en) > 0 " +
+                        "AND length(h.english) BETWEEN 120 AND 300 " +
+                        "ORDER BY h.sort LIMIT 1"
+            ).use { statement ->
+                statement.setString(1, "%\uFDFA%")
+                statement.executeQuery().use { r ->
                     if (r.next()) return Triple(r.getString(1), r.getString(2), r.getString(3))
                 }
             }
@@ -123,18 +132,26 @@ class Graphic(private val root: File) {
     private fun drawWrapped(g: java.awt.Graphics2D, text: String, x: Int, y: Int, width: Int, lineHeight: Int, max: Int = 2) {
         var line = StringBuilder()
         var drawn = 0
-        for (word in text.split(' ')) {
+        // A newline in the database is a source line break, not a word: the
+        // graphic draws one flowing paragraph, and a newline left in a word
+        // glued the next one to it ("Al-Khattab:I heard") (owner decision, 0.6).
+        val words = text.replace('\n', ' ').split(' ')
+        for ((index, word) in words.withIndex()) {
             val candidate = if (line.isEmpty()) word else line.toString() + " " + word
             if (g.fontMetrics.stringWidth(candidate) > width && line.isNotEmpty()) {
-                g.drawString(line.toString(), x, y + drawn * lineHeight)
+                val last = drawn == max - 1
+                g.drawString(if (last) line.toString() + "…" else line.toString(), x, y + drawn * lineHeight)
                 drawn++
                 if (drawn >= max) return
                 line = StringBuilder(word)
             } else {
                 line = StringBuilder(candidate)
             }
+            if (index == words.lastIndex && drawn < max) {
+                g.drawString(line.toString(), x, y + drawn * lineHeight)
+                return
+            }
         }
-        if (line.isNotEmpty() && drawn < max) g.drawString(line.toString(), x, y + drawn * lineHeight)
     }
 
     /** Right to left, one line at a time, cut at a word boundary. */

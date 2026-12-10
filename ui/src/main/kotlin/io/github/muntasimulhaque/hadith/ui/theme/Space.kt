@@ -5,9 +5,9 @@ import androidx.compose.ui.unit.dp
 /**
  * The app's one measure. Every margin, gap, and corner comes from here.
  *
- * The reading is a page, not a bar: the running head is a thin line at the
- * top, the pill is a guest at the foot, and the page keeps the room between
- * them (owner decision, 0.5).
+ * The reading is a page, not a bar: a quiet head, the text, a folio, and a
+ * fixed foot. Nothing floats over the text, and a rule is never drawn to
+ * separate two things that space can separate (owner decision, 0.6).
  */
 object Space {
     val page = 24.dp
@@ -19,35 +19,24 @@ object Space {
     val icon = 48.dp
     val glyph = 24.dp
     val stroke = 1.75.dp
-    val hairline = 1.dp
-    /** The running head: the collection and the book, while chrome is shown. */
-    val runningHead = 24.dp
-    /** The paper fade under the status bar when the chrome is away. */
-    val topFade = 40.dp
-    /** The reading pill at the foot: Contents, Search, and the text settings. */
-    val pill = 56.dp
-    val pillLift = 12.dp
-    /** The always-on progress line at the very foot of the page. */
-    val progress = 2.dp
-    /** The strip a hadith raises: its reference, its grade, and its three acts. */
-    val actions = 56.dp
-    /** Kept for the old measure, in case a surface still names the bar. */
-    val bar = 56.dp
-    val rowTop = 28.dp
-    val arabicToEnglish = 20.dp
-    val englishToFoot = 10.dp
-    val rowBottom = 28.dp
-    val chapterTop = 28.dp
+    /** The page's head: the collection and the book, and the two page controls. */
+    val head = 48.dp
+    /** The page's foot: Contents, Search, Save, Share, and the text settings. */
+    val foot = 56.dp
+    /** The hadith's number at the foot of the page. */
+    val folio = 20.dp
+    val sheetHeader = 56.dp
+    val rowTop = 24.dp
+    val rowBottom = 24.dp
+    val chapterTop = 24.dp
     val chapterGap = 8.dp
-    val chapterToHadith = 10.dp
+    val chapterToHadith = 12.dp
     /**
      * The absolute widest line of the reading. The reading also caps itself at
      * about 34 em, so the small steps do not run ninety characters on a
      * tablet (owner decision, 0.3; 0.4; 0.5).
      */
     val measure = 640.dp
-    /** The breath between two paragraphs of one narration. */
-    val paragraph = 10.dp
     val bookTop = 32.dp
     val bookToChapter = 16.dp
 }

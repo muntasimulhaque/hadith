@@ -9,7 +9,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 /**
  * The theme: the palette, and a Material scheme built from it so no component
  * draws a color of its own. Primary is the ink (every act), secondary and
- * tertiary the rubric (structure), and the containers the page and the sheet.
+ * tertiary the teal (structure), and the containers the page and the sheet.
  */
 @Composable
 fun HadithTheme(dark: Boolean, content: @Composable () -> Unit) {
@@ -20,13 +20,13 @@ fun HadithTheme(dark: Boolean, content: @Composable () -> Unit) {
             onPrimary = palette.background,
             primaryContainer = palette.surface,
             onPrimaryContainer = palette.ink,
-            secondary = palette.rubric,
+            secondary = palette.teal,
             onSecondary = palette.background,
-            secondaryContainer = palette.rubricSelected,
+            secondaryContainer = palette.tealSelected,
             onSecondaryContainer = palette.ink,
-            tertiary = palette.rubric,
+            tertiary = palette.teal,
             onTertiary = palette.background,
-            tertiaryContainer = palette.rubricSelected,
+            tertiaryContainer = palette.tealSelected,
             onTertiaryContainer = palette.ink,
             error = palette.error,
             onError = palette.background,
@@ -53,13 +53,13 @@ fun HadithTheme(dark: Boolean, content: @Composable () -> Unit) {
             onPrimary = palette.surface,
             primaryContainer = palette.surface,
             onPrimaryContainer = palette.ink,
-            secondary = palette.rubric,
+            secondary = palette.teal,
             onSecondary = palette.surface,
-            secondaryContainer = palette.rubricSelected,
+            secondaryContainer = palette.tealSelected,
             onSecondaryContainer = palette.ink,
-            tertiary = palette.rubric,
+            tertiary = palette.teal,
             onTertiary = palette.surface,
-            tertiaryContainer = palette.rubricSelected,
+            tertiaryContainer = palette.tealSelected,
             onTertiaryContainer = palette.ink,
             error = palette.error,
             onError = palette.surface,

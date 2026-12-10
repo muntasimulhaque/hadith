@@ -37,6 +37,20 @@
             </intent-filter>
         </activity>
 
+        <!-- The share card is a file the reader chooses to hand to another
+             app. The provider exposes only the cache the card is written to,
+             and grants a read for the one share. It is not a permission and
+             it never opens a network connection. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.share"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/share_paths" />
+        </provider>
+
         <!-- Not exported: the system sends these broadcasts, so the receiver
              needs no other caller. -->
         <receiver

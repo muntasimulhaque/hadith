@@ -4,10 +4,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -37,6 +37,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -45,54 +46,61 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.github.muntasimulhaque.hadith.core.Book
+import io.github.muntasimulhaque.hadith.core.Chapter
 import io.github.muntasimulhaque.hadith.core.Collection
 import io.github.muntasimulhaque.hadith.core.Hadith
 import io.github.muntasimulhaque.hadith.core.Reference
+import io.github.muntasimulhaque.hadith.core.bareArabic
+import io.github.muntasimulhaque.hadith.core.bareEnglish
 import io.github.muntasimulhaque.hadith.data.SearchHit
 import io.github.muntasimulhaque.hadith.ui.glyph.Glyph
 import io.github.muntasimulhaque.hadith.ui.glyph.GlyphIcon
 import io.github.muntasimulhaque.hadith.ui.kit.AppSheet
 import io.github.muntasimulhaque.hadith.ui.kit.EmptyNote
 import io.github.muntasimulhaque.hadith.ui.kit.GlyphButton
-import io.github.muntasimulhaque.hadith.ui.kit.Hairline
+import io.github.muntasimulhaque.hadith.ui.kit.SectionHead
 import io.github.muntasimulhaque.hadith.ui.kit.Snippet
 import io.github.muntasimulhaque.hadith.ui.kit.TextButton
 import io.github.muntasimulhaque.hadith.ui.theme.LocalPalette
 import io.github.muntasimulhaque.hadith.ui.theme.Space
-import io.github.muntasimulhaque.hadith.ui.theme.uiSnippetArabic
-import io.github.muntasimulhaque.hadith.ui.theme.uiSnippetEnglish
-import io.github.muntasimulhaque.hadith.ui.theme.uiSearchField
 import io.github.muntasimulhaque.hadith.ui.theme.uiLabelMedium
 import io.github.muntasimulhaque.hadith.ui.theme.uiMuted
 import io.github.muntasimulhaque.hadith.ui.theme.uiNumber
-import io.github.muntasimulhaque.hadith.ui.theme.uiTitle
+import io.github.muntasimulhaque.hadith.ui.theme.uiRowTitle
+import io.github.muntasimulhaque.hadith.ui.theme.uiSearchField
+import io.github.muntasimulhaque.hadith.ui.theme.uiSnippetArabic
+import io.github.muntasimulhaque.hadith.ui.theme.uiSnippetEnglish
 
 /** What the search sheet draws, handed from the app. */
 data class SearchUi(
     val query: String = "",
     val filter: Collection? = null,
+    val collections: List<Collection> = emptyList(),
+    val books: List<Book> = emptyList(),
+    val chapters: List<Chapter> = emptyList(),
     val results: List<SearchHit> = emptyList(),
     val jumps: List<Hadith> = emptyList(),
-    val searching: Boolean = false,
     val failed: Boolean = false,
     val ran: Boolean = false,
-    val translation: Boolean = true,
+    val arabicQuery: Boolean = false,
+    val latinQuery: Boolean = false,
     val collectionTitles: Map<Collection, String> = emptyMap(),
     val collectionShortTitles: Map<Collection, String> = emptyMap(),
+    val bookTitles: Map<String, String> = emptyMap(),
 ) {
     val empty: Boolean get() = query.isBlank()
-    val noMatches: Boolean get() = ran && !searching && !failed && results.isEmpty() && jumps.isEmpty()
+    val noMatches: Boolean get() = ran && !failed &&
+        collections.isEmpty() && books.isEmpty() && chapters.isEmpty() &&
+        results.isEmpty() && jumps.isEmpty()
 }
 
 /**
- * The search sheet: the field, the filter, and the results.
- *
- * The field takes the focus once the sheet has arrived above the keyboard,
- * and the search answers as the reader types (owner decision, 0.3). A result
- * names its reference and its chapter, shows the snippet where the words
- * fell, and opens the reading there (owner decision, 0.1). The field carries
- * its name for TalkBack, the chips are one selectable group, and the empty
- * states scroll at large text (owner decision, 0.4).
+ * The search sheet: one field, one scope, and answers grouped by what they
+ * are. A word, a book, a chapter, and a reference all land here; a result
+ * shows the script the reader typed, so the list stays scannable (owner
+ * decision, 0.6). The field takes the focus once the sheet has arrived above
+ * the keyboard, and the search answers as the reader types (owner decision, 0.3).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -102,6 +110,9 @@ fun SearchSheet(
     onQuery: (String) -> Unit,
     onFilter: (Collection?) -> Unit,
     onOpen: (Reference) -> Unit,
+    onOpenCollection: (Collection) -> Unit,
+    onOpenBook: (Book) -> Unit,
+    onOpenChapter: (Chapter) -> Unit,
     onRetry: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -163,6 +174,9 @@ fun SearchSheet(
         when {
             ui.empty -> EmptyState(Modifier.weight(1f)) {
                 EmptyNote(strings.emptyTitle, strings.emptyBody, Modifier.padding(top = 16.dp))
+                TextButton(strings.exampleReference, { onQuery(strings.exampleReference) }, Modifier.fillMaxWidth().padding(top = 12.dp))
+                TextButton(strings.exampleWord, { onQuery(strings.exampleWord) }, Modifier.fillMaxWidth().padding(top = 8.dp))
+                TextButton(strings.exampleBook, { onQuery(strings.exampleBook) }, Modifier.fillMaxWidth().padding(top = 8.dp))
             }
             ui.failed -> EmptyState(Modifier.weight(1f)) {
                 EmptyNote(strings.failed, strings.failedBody)
@@ -171,21 +185,51 @@ fun SearchSheet(
             ui.noMatches -> EmptyState(Modifier.weight(1f)) {
                 EmptyNote(strings.noMatches, strings.noMatchHint, Modifier.padding(top = 16.dp))
             }
-            ui.searching && ui.results.isEmpty() && ui.jumps.isEmpty() -> Text(
-                strings.searching,
-                style = uiMuted(),
-                color = palette.muted,
-                modifier = Modifier.padding(top = 24.dp),
-            )
             else -> LazyColumn(
                 Modifier.fillMaxWidth().weight(1f),
                 contentPadding = PaddingValues(top = 8.dp, bottom = 48.dp),
             ) {
-                items(ui.jumps, key = { "j:" + it.reference }) { hadith ->
-                    JumpRow(hadith, ui.collectionShortTitles[hadith.reference.collection] ?: ui.collectionTitles[hadith.reference.collection] ?: "", strings) { onOpen(hadith.reference) }
+                if (ui.collections.isNotEmpty()) {
+                    item(key = "h:collections") { SectionHead(strings.groupCollections) }
+                    items(ui.collections, key = { "col:" + it.id }) { collection ->
+                        CollectionResultRow(
+                            collection = collection,
+                            title = ui.collectionTitles[collection] ?: collection.id,
+                            onClick = { onOpenCollection(collection) },
+                        )
+                    }
                 }
-                items(ui.results, key = { "r:" + it.reference }) { hit ->
-                    ResultRow(hit, ui, strings) { onOpen(hit.reference) }
+                if (ui.books.isNotEmpty()) {
+                    item(key = "h:books") { SectionHead(strings.groupBooks) }
+                    items(ui.books.take(TITLE_LIMIT), key = { "book:" + it.collection.id + ":" + it.number }) { book ->
+                        BookResultRow(
+                            book = book,
+                            collection = ui.collectionShortTitles[book.collection] ?: "",
+                            onClick = { onOpenBook(book) },
+                        )
+                    }
+                }
+                if (ui.chapters.isNotEmpty()) {
+                    item(key = "h:chapters") { SectionHead(strings.groupChapters) }
+                    items(ui.chapters.take(TITLE_LIMIT), key = { "ch:" + it.collection.id + ":" + it.bookNumber + ":" + it.chapterId }) { chapter ->
+                        ChapterResultRow(
+                            chapter = chapter,
+                            collection = ui.collectionShortTitles[chapter.collection] ?: "",
+                            book = ui.bookTitles[chapter.collection.id + ":" + chapter.bookNumber] ?: "",
+                            arabic = ui.arabicQuery,
+                            latin = ui.latinQuery,
+                            onClick = { onOpenChapter(chapter) },
+                        )
+                    }
+                }
+                if (ui.jumps.isNotEmpty() || ui.results.isNotEmpty()) {
+                    item(key = "h:hadith") { SectionHead(strings.groupHadith) }
+                    items(ui.jumps, key = { "j:" + it.reference }) { hadith ->
+                        JumpRow(hadith, ui, strings) { onOpen(hadith.reference) }
+                    }
+                    items(ui.results, key = { "r:" + it.reference }) { hit ->
+                        ResultRow(hit, ui, strings) { onOpen(hit.reference) }
+                    }
                 }
             }
         }
@@ -206,8 +250,6 @@ private fun EmptyState(modifier: Modifier = Modifier, content: @Composable () ->
 @Composable
 private fun FilterChip(text: String, chosen: Boolean, onClick: () -> Unit) {
     val palette = LocalPalette.current
-    // The face is 32 dp; the touch box around it is the full 48 dp the
-    // guidelines ask for, so the chip is easy to hit and easy to see (0.3).
     Box(
         Modifier
             .defaultMinSize(minHeight = 48.dp)
@@ -233,75 +275,170 @@ private fun FilterChip(text: String, chosen: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun JumpRow(hadith: Hadith, collectionTitle: String, strings: SearchStrings, onClick: () -> Unit) {
+private fun CollectionResultRow(collection: Collection, title: String, onClick: () -> Unit) {
     val palette = LocalPalette.current
-    Column(
+    Row(
         Modifier
             .fillMaxWidth()
-            .clickableRow(onClick)
-            .padding(vertical = 14.dp),
+            .defaultMinSize(minHeight = 52.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(strings.goTo + " " + collectionTitle + " " + hadith.reference.number, style = uiLabelMedium(), color = palette.ink)
+        Text(title, style = uiRowTitle(), color = palette.ink, modifier = Modifier.weight(1f))
+        GlyphIcon(Glyph.ChevronRight, palette.muted, size = 18)
     }
-    Hairline()
+}
+
+@Composable
+private fun BookResultRow(book: Book, collection: String, onClick: () -> Unit) {
+    val palette = LocalPalette.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 52.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(book.titleEn, style = uiRowTitle(), color = palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                collection + " · " + book.number,
+                style = uiMuted(),
+                color = palette.muted,
+                modifier = Modifier.padding(top = 2.dp),
+            )
+        }
+        GlyphIcon(Glyph.ChevronRight, palette.muted, size = 18)
+    }
+}
+
+@Composable
+private fun ChapterResultRow(
+    chapter: Chapter,
+    collection: String,
+    book: String,
+    arabic: Boolean,
+    latin: Boolean,
+    onClick: () -> Unit,
+) {
+    val palette = LocalPalette.current
+    // One script, the one the reader typed: a title in both scripts doubled
+    // the row and pushed the hadith out of sight (owner decision, 0.6).
+    val showEnglish = latin && !chapter.bareEnglish && chapter.titleEn.isNotBlank()
+    val showArabic = arabic && !chapter.bareArabic && chapter.titleAr.isNotBlank()
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 64.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            if (showEnglish) {
+                Text(chapter.titleEn, style = uiRowTitle(), color = palette.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            if (showArabic) {
+                Text(
+                    chapter.titleAr,
+                    style = io.github.muntasimulhaque.hadith.ui.theme.uiListArabic().copy(textDirection = TextDirection.Rtl),
+                    color = palette.readingInk,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = if (showEnglish) 2.dp else 0.dp),
+                )
+            }
+            if (!showEnglish && !showArabic) {
+                Text(stringResource(R.string.search_chapter_fallback, chapter.number), style = uiRowTitle(), color = palette.ink)
+            }
+            Text(
+                listOfNotNull(collection.takeIf { it.isNotBlank() }, book.takeIf { it.isNotBlank() }).joinToString(" · "),
+                style = uiMuted(),
+                color = palette.muted,
+                modifier = Modifier.padding(top = 2.dp),
+            )
+        }
+        GlyphIcon(Glyph.ChevronRight, palette.muted, size = 18)
+    }
+}
+
+@Composable
+private fun JumpRow(hadith: Hadith, ui: SearchUi, strings: SearchStrings, onClick: () -> Unit) {
+    val palette = LocalPalette.current
+    val collection = ui.collectionShortTitles[hadith.reference.collection] ?: ""
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 52.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            strings.goTo + " " + collection + " " + hadith.reference.number,
+            style = uiRowTitle(),
+            color = palette.ink,
+            modifier = Modifier.weight(1f),
+        )
+        GlyphIcon(Glyph.ChevronRight, palette.muted, size = 18)
+    }
 }
 
 @Composable
 private fun ResultRow(hit: SearchHit, ui: SearchUi, strings: SearchStrings, onClick: () -> Unit) {
     val palette = LocalPalette.current
-    val title = (ui.collectionShortTitles[hit.reference.collection] ?: ui.collectionTitles[hit.reference.collection] ?: "") + " " + hit.reference.number
-    Box(Modifier.fillMaxWidth()) {
-        Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(title, style = uiNumber(), color = palette.rubric)
-                Spacer(Modifier.weight(1f))
-            }
-            if (hit.chapterTitleEn.isNotBlank()) {
-                Text(
-                    hit.chapterTitleEn,
-                    style = uiMuted(),
-                    color = palette.muted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 2.dp),
-                )
-            }
-            if (hit.arabicRanges.isNotEmpty()) {
-                Snippet(
-                    hit.arabic,
-                    hit.arabicRanges,
-                    uiSnippetArabic(),
-                    palette.readingInk,
-                    palette.rubricFound,
-                    Modifier.padding(top = 6.dp),
-                    maxLines = 2,
-                    textDirection = TextDirection.Rtl,
-                )
-            }
-            if (ui.translation && hit.englishRanges.isNotEmpty()) {
-                Snippet(
-                    hit.english,
-                    hit.englishRanges,
-                    uiSnippetEnglish(),
-                    palette.readingInk,
-                    palette.rubricFound,
-                    Modifier.padding(top = 4.dp),
-                    maxLines = 2,
-                )
-            }
+    val title = (ui.collectionShortTitles[hit.reference.collection] ?: "") + " " + hit.reference.number
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = 12.dp),
+    ) {
+        Text(title, style = uiNumber(), color = palette.teal)
+        if (hit.chapterTitleEn.isNotBlank()) {
+            Text(
+                hit.chapterTitleEn,
+                style = uiMuted(),
+                color = palette.muted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 2.dp),
+            )
         }
-        Box(
-            Modifier
-                .matchParentSize()
-                .clickableRow(onClick)
-                .semantics { contentDescription = strings.goTo + " " + title },
-        )
+        if (ui.arabicQuery && hit.arabicRanges.isNotEmpty()) {
+            Snippet(
+                hit.arabic,
+                hit.arabicRanges,
+                uiSnippetArabic(),
+                palette.readingInk,
+                palette.tealFound,
+                Modifier.padding(top = 6.dp),
+                maxLines = 2,
+                textDirection = TextDirection.Rtl,
+            )
+        }
+        if (ui.latinQuery && hit.englishRanges.isNotEmpty()) {
+            Snippet(
+                hit.english,
+                hit.englishRanges,
+                uiSnippetEnglish(),
+                palette.readingInk,
+                palette.tealFound,
+                Modifier.padding(top = 4.dp),
+                maxLines = 2,
+            )
+        }
     }
-    Hairline()
 }
 
-private fun Modifier.clickableRow(onClick: () -> Unit): Modifier =
-    this.clickable(role = Role.Button, onClick = onClick)
+/**
+ * How many titles of one kind the sheet lists. A title match is a door, not a
+ * result list: six books or chapters are enough to walk through, and more
+ * would push the hadith the reader typed out of sight (owner decision, 0.6).
+ */
+private const val TITLE_LIMIT = 4
 
 /** Every sentence the search sheet says, so the app hands them in one place. */
 data class SearchStrings(
@@ -314,11 +451,17 @@ data class SearchStrings(
     val muslim: String,
     val emptyTitle: String,
     val emptyBody: String,
-    val searching: String,
     val noMatches: String,
     val noMatchHint: String,
     val failed: String,
     val failedBody: String,
     val retry: String,
     val goTo: String,
+    val groupCollections: String,
+    val groupBooks: String,
+    val groupChapters: String,
+    val groupHadith: String,
+    val exampleReference: String,
+    val exampleWord: String,
+    val exampleBook: String,
 )

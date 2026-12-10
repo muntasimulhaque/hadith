@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import io.github.muntasimulhaque.hadith.ui.glyph.Glyph
 import io.github.muntasimulhaque.hadith.ui.glyph.GlyphIcon
 import io.github.muntasimulhaque.hadith.ui.theme.LocalPalette
@@ -25,7 +26,9 @@ fun GlyphButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     filled: Boolean = false,
+    enabled: Boolean = true,
     tint: androidx.compose.ui.graphics.Color? = null,
+    state: String? = null,
 ) {
     val palette = LocalPalette.current
     Box(
@@ -36,11 +39,15 @@ fun GlyphButton(
                 role = Role.Button,
                 interactionSource = null,
                 indication = ripple(bounded = false, radius = Space.icon / 2),
+                enabled = enabled,
                 onClick = onClick,
             )
-            .semantics { contentDescription = description },
+            .semantics {
+                contentDescription = description
+                if (state != null) stateDescription = state
+            },
         contentAlignment = Alignment.Center,
     ) {
-        GlyphIcon(glyph, tint ?: palette.ink, filled = filled)
+        GlyphIcon(glyph, tint ?: if (enabled) palette.ink else palette.muted, filled = filled)
     }
 }

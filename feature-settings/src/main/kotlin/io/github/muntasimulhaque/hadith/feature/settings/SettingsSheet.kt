@@ -55,8 +55,10 @@ data class SettingsStrings(
     val versionLabel: String,
     val privacy: String,
     val feedback: String,
+    val back: String,
     val aboutBody: String,
     val aboutSource: String,
+    val aboutGrade: String,
     val aboutFonts: String,
     val aboutLicense: String,
     val privacyBody: String,
@@ -90,6 +92,8 @@ fun SettingsSheet(
         title = strings.title,
         onDismiss = onDismiss,
         closeDescription = strings.close,
+        backDescription = strings.back,
+        onBack = onDismiss,
         full = true,
     ) {
         Column(
@@ -147,10 +151,13 @@ fun AboutSheet(ui: SettingsUi, strings: SettingsStrings, onDismiss: () -> Unit) 
         title = strings.about,
         onDismiss = onDismiss,
         closeDescription = strings.close,
+        backDescription = strings.back,
+        onBack = onDismiss,
         scroll = true,
     ) {
         Text(strings.aboutBody, style = uiLabel(), color = palette.ink)
         Text(strings.aboutSource, style = uiMuted(), color = palette.muted, modifier = Modifier.padding(top = 12.dp))
+        Text(strings.aboutGrade, style = uiMuted(), color = palette.muted, modifier = Modifier.padding(top = 12.dp))
         Text(strings.aboutFonts, style = uiMuted(), color = palette.muted, modifier = Modifier.padding(top = 12.dp))
         Text(String.format(strings.aboutLicense, ui.version), style = uiMuted(), color = palette.muted, modifier = Modifier.padding(top = 12.dp))
         Spacer(Modifier.heightIn(min = 24.dp))
@@ -165,6 +172,8 @@ fun PrivacySheet(strings: SettingsStrings, onDismiss: () -> Unit) {
         title = strings.privacy,
         onDismiss = onDismiss,
         closeDescription = strings.close,
+        backDescription = strings.back,
+        onBack = onDismiss,
         scroll = true,
     ) {
         Text(strings.privacyBody, style = uiLabel(), color = palette.ink)

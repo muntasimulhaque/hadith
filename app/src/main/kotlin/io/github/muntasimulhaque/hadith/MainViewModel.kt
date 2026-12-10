@@ -7,28 +7,30 @@ import android.util.Log
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.muntasimulhaque.hadith.core.Book
 import io.github.muntasimulhaque.hadith.core.Chapter
 import io.github.muntasimulhaque.hadith.core.ChapterPlace
 import io.github.muntasimulhaque.hadith.core.Collection
 import io.github.muntasimulhaque.hadith.core.Hadith
-import io.github.muntasimulhaque.hadith.core.ReaderPlace
-import io.github.muntasimulhaque.hadith.core.ReadingItem
+import io.github.muntasimulhaque.hadith.core.Normalize
 import io.github.muntasimulhaque.hadith.core.Reference
 import io.github.muntasimulhaque.hadith.core.SearchQuery
-import io.github.muntasimulhaque.hadith.core.joinWindows
+import io.github.muntasimulhaque.hadith.core.titleMatches
 import io.github.muntasimulhaque.hadith.core.place
-import io.github.muntasimulhaque.hadith.core.readerPlace
 import io.github.muntasimulhaque.hadith.daily.DailyHadithScheduler
 import io.github.muntasimulhaque.hadith.data.ContentDatabase
 import io.github.muntasimulhaque.hadith.data.ContentException
 import io.github.muntasimulhaque.hadith.data.ContentState
 import io.github.muntasimulhaque.hadith.data.Graph
 import io.github.muntasimulhaque.hadith.data.SearchHit
+import io.github.muntasimulhaque.hadith.feature.browse.BrowseLevel
 import io.github.muntasimulhaque.hadith.feature.browse.BrowseUi
+import io.github.muntasimulhaque.hadith.feature.reading.ReadingPage
 import io.github.muntasimulhaque.hadith.feature.search.SearchUi
 import io.github.muntasimulhaque.hadith.feature.settings.SettingsUi
 import io.github.muntasimulhaque.hadith.feature.reading.R as ReadingR
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -50,31 +52,33 @@ data class AppState(
     val step: Int = 3,
     val english: Boolean = true,
     val collection: Collection = Collection.Bukhari,
-    val items: List<ReadingItem> = emptyList(),
-    val atStart: Boolean = true,
-    val atEnd: Boolean = true,
+    val firstSort: Int = 0,
+    val pageCount: Int = 0,
+    val pageIndex: Int = 0,
+    val jumpToken: Int = 0,
+    val initialOffset: Int = 0,
+    val offsetSort: Int? = null,
+    val pages: Map<Int, ReadingPage> = emptyMap(),
+    val hadith: Hadith? = null,
+    val book: Book? = null,
+    val chapter: Chapter? = null,
     val saved: List<String> = emptyList(),
+    val savedHadiths: List<Hadith> = emptyList(),
     val sheet: Sheet = Sheet.None,
-    val cardHadith: Hadith? = null,
-    val place: ReaderPlace? = null,
     val search: SearchUi = SearchUi(),
     val browse: BrowseUi = BrowseUi(),
     val settings: SettingsUi = SettingsUi(),
-    val savedHadiths: List<Hadith> = emptyList(),
     val snackbar: String? = null,
     val snackbarUndo: Reference? = null,
     val daily: Boolean = false,
     val dailyMinute: Int = 7 * 60,
     val dailyBlocked: Boolean = false,
-    val scrollTo: Int? = null,
-    val scrollOffset: Int = 0,
     val version: String = "",
 )
 
 /** The sheets the app can raise, one at a time. */
 sealed interface Sheet {
     data object None : Sheet
-    data class Card(val reference: Reference) : Sheet
     data object Search : Sheet
     data object Browse : Sheet
     data object Saved : Sheet
@@ -91,6 +95,10 @@ sealed interface Sheet {
  * thread, so a preference arriving on IO can never overwrite a page that just
  * loaded (owner decision, 0.3). An open request carries a generation, so a
  * slow notification intent cannot land after a newer reading (0.4).
+ *
+ * The reading is a page: the settled page, not a window's first item, is the
+ * reader's place. `sort - firstSort` is the page index, and the page at the
+ * index is the one the pager asks for (owner decision, 0.6).
  */
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -102,13 +110,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val state: StateFlow<AppState> = _state
 
     private var searchJob: Job? = null
-    private var olderJob: Job? = null
-    private var newerJob: Job? = null
     private var savedJob: Job? = null
     private var browseJob: Job? = null
+    private var positionJob: Job? = null
     private var lastSavedPosition: String? = null
-    private var lastSavedOffset: Int = 0
+    private var lastSavedOffset = 0
     private var offering = false
+    private var pendingSettle: Int? = null
+    private val loadingPages = HashSet<Int>()
 
     private val openMutex = Mutex()
     private var openGeneration = 0
@@ -118,6 +127,27 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     /** The sheets below the one on screen. Its top is where Back goes. */
     private val sheetStack = ArrayDeque<Sheet>()
+
+    private data class Library(
+        val books: List<Book>,
+        val chapters: List<Chapter>,
+        val counts: Map<Collection, Int>,
+    ) {
+        val bookCounts: Map<Collection, Int> = books.groupingBy { it.collection }.eachCount()
+        val bookTitles: Map<String, String> = books.associate { it.collection.id + ":" + it.number to it.titleEn }
+        val indexedBooks: List<Pair<Book, List<Normalize.Word>>> = books.map { book ->
+            book to Normalize.words(book.titleEn + " " + book.titleAr + " " + book.number)
+        }
+        val indexedChapters: List<Pair<Chapter, List<Normalize.Word>>> = chapters.map { chapter ->
+            chapter to Normalize.words(
+                (bookTitles[chapter.collection.id + ":" + chapter.bookNumber] ?: "") + " " +
+                    chapter.titleEn + " " + chapter.titleAr + " " + chapter.number
+            )
+        }
+    }
+
+    private var libraryCache: Library? = null
+    private val libraryMutex = Mutex()
 
     init {
         val fast = graph.fast
@@ -152,7 +182,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             dailyEnabled = snapshot.daily,
                             dailyMinute = snapshot.dailyMinute,
                         ),
-                        search = current.search.copy(translation = snapshot.english),
                     )
                 }
             }
@@ -180,48 +209,57 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     /** True once the splash can step aside: the reading or its failure page. */
     fun isSettled(): Boolean = _state.value.content !is ContentState.Loading
 
-    /** Copies the database, loads the first window, then opens the last page. */
+    /** Copies the database, opens the last page, and loads the saved list. */
     fun prepare() {
         _state.update { it.copy(content = ContentState.Loading) }
         viewModelScope.launch {
             try {
+                // The reader's own small store is read on its own thread while
+                // the database opens: on a slow phone the first preferences
+                // read measured two seconds, and the reading waited for it
+                // after the count had already answered (owner decision, 0.6).
+                val fastRead = viewModelScope.async(Dispatchers.IO) {
+                    Triple(graph.fast.lastRead(), graph.fast.lastOffset(), graph.fast.saved())
+                }
                 val database = withContext(Dispatchers.IO) { graph.database }
                 val count = withContext(Dispatchers.IO) { graph.reading.count(Collection.Bukhari) }
                 if (count == 0) {
                     _state.update { it.copy(content = ContentState.Failed(storage = false)) }
                     return@launch
                 }
-                val last = withContext(Dispatchers.IO) { graph.fast.lastRead() }
-                val lastOffset = withContext(Dispatchers.IO) { graph.fast.lastOffset() }
-                val savedNow = withContext(Dispatchers.IO) {
-                    graph.fast.saved().map { reference -> reference.toString() }
-                }
+                val (last, lastOffset, savedRefs) = fastRead.await()
+                val savedNow = savedRefs.map { reference -> reference.toString() }
                 val pending = pendingOpen
                 val target = pending ?: last ?: Reference(Collection.Bukhari, "1")
                 pendingOpen = null
                 val offset = if (pending == null && last != null) lastOffset else 0
-                val loaded = loadWindow(target)
-                if (loaded == null) {
+                val opened = withContext(Dispatchers.IO) { loadOpened(target) }
+                if (opened == null) {
                     _state.update { it.copy(content = ContentState.Failed(storage = false)) }
                     return@launch
                 }
                 _state.update { current ->
-                    applyWindow(
+                    applyOpen(
                         current.copy(
                             content = ContentState.Ready(database.contentVersion),
                             saved = savedNow,
-                            search = current.search.copy(collectionTitles = titles()),
+                            settings = current.settings.copy(version = current.version),
                         ),
-                        loaded,
-                        scroll = true,
-                        offset = offset,
+                        opened,
+                        offset,
                     )
                 }
-                loadSaved()
+                // The library and the saved list are not on the first frame's
+                // path: Contents and Search ask for the library, and the Saved
+                // sheet asks for its hadith. Loading them here put 5,225
+                // chapter titles and their normalization in the way of the
+                // page's own composition (owner decision, 0.6).
+                loadPage(opened.index - 1)
+                loadPage(opened.index + 1)
                 val late = pendingOpen
                 if (late != null) {
                     pendingOpen = null
-                    open(late, scroll = true)
+                    open(late)
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -245,25 +283,57 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         Collection.Muslim to app.getString(R.string.collection_muslim_short),
     )
 
+    private fun searchTitles(ui: SearchUi = _state.value.search): SearchUi =
+        ui.copy(collectionTitles = titles(), collectionShortTitles = shortTitles())
+
+    private suspend fun library(): Library = libraryMutex.withLock {
+        libraryCache ?: withContext(Dispatchers.IO) {
+            val books = Collection.entries.flatMap { graph.reading.books(it) }
+            val chapters = Collection.entries.flatMap { graph.reading.chapters(it) }
+            val counts = Collection.entries.associateWith { graph.reading.count(it) }
+            Library(books, chapters, counts).also { libraryCache = it }
+        }
+    }
+
+    private fun loadLibrary() {
+        viewModelScope.launch {
+            try {
+                val lib = library()
+                _state.update { current ->
+                    current.copy(
+                        search = current.search.copy(bookTitles = lib.bookTitles),
+                        browse = current.browse.copy(
+                            counts = lib.counts,
+                            bookCounts = lib.bookCounts,
+                            savedCount = current.saved.size,
+                        ),
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                Log.e(ContentDatabase.TAG, "the library could not be read", e)
+            }
+        }
+    }
+
     fun openFromIntent(intent: android.content.Intent?) {
         val reference = intent?.getStringExtra(EXTRA)?.let { Reference.parse(it) } ?: return
         pendingOpen = reference
         if (_state.value.content is ContentState.Ready) {
             pendingOpen = null
-            sheetStack.clear()
-            _state.update { it.copy(sheet = Sheet.None, cardHadith = null) }
-            open(reference, scroll = true)
+            open(reference)
         }
     }
 
-    /** Moves the reading to [reference], loading the window that holds it. */
-    fun open(reference: Reference, scroll: Boolean) {
+    /** Moves the reading to [reference] and closes every sheet. */
+    fun open(reference: Reference) {
         val generation = ++openGeneration
         viewModelScope.launch {
             openMutex.withLock {
                 if (generation != openGeneration) return@withLock
-                val loaded = try {
-                    loadWindow(reference)
+                val opened = try {
+                    withContext(Dispatchers.IO) { loadOpened(reference) }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Throwable) {
@@ -275,108 +345,151 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     return@withLock
                 }
                 if (generation != openGeneration) return@withLock
-                _state.update { current -> applyWindow(current, loaded, scroll) }
-                if (_state.value.sheet == Sheet.Browse) {
-                    browseBook(loaded.hadith.bookNumber)
-                    loadBrowseData(loaded.hadith.reference.collection)
-                }
+                sheetStack.clear()
+                _state.update { current -> applyOpen(current, opened, 0) }
+                savePosition(opened.hadith.reference, 0)
+                loadPage(opened.index - 1)
+                loadPage(opened.index + 1)
+                if (opened.hadith.inBookNumber >= 50 && !_state.value.daily) offer()
             }
         }
     }
 
-    private data class WindowLoad(
+    private data class Opened(
         val hadith: Hadith,
-        val items: List<ReadingItem>,
-        val firstSort: Int?,
-        val targetIndex: Int,
+        val page: ReadingPage,
+        val collection: Collection,
+        val firstSort: Int,
+        val pageCount: Int,
+        val index: Int,
     )
 
-    private suspend fun loadWindow(reference: Reference): WindowLoad? = withContext(Dispatchers.IO) {
-        val hadith = graph.search.resolve(reference) ?: return@withContext null
-        val items = graph.reading.window(
-            hadith.reference.collection,
-            (hadith.sort - 1).coerceAtLeast(0),
-            WINDOW,
-        )
-        val firstSort = graph.reading.firstOf(hadith.reference.collection)?.sort
-        val target = items.indexOfFirst { it is ReadingItem.Entry && it.hadith.sort == hadith.sort }
-        WindowLoad(hadith, items, firstSort, target)
+    private suspend fun loadOpened(reference: Reference): Opened? {
+        val hadith = graph.search.resolve(reference) ?: return null
+        val collection = hadith.reference.collection
+        val first = graph.reading.firstSort(collection) ?: hadith.sort
+        val count = graph.reading.count(collection)
+        if (count <= 0) return null
+        val index = (hadith.sort - first).coerceIn(0, count - 1)
+        val page = pageOf(hadith) ?: return null
+        return Opened(hadith, page, collection, first, count, index)
     }
 
-    private fun applyWindow(current: AppState, loaded: WindowLoad, scroll: Boolean, offset: Int = 0): AppState {
-        val firstEntry = loaded.items.filterIsInstance<ReadingItem.Entry>().firstOrNull()
-        val target = loaded.targetIndex.coerceAtLeast(0)
-        val card = current.sheet is Sheet.Card
+    private fun pageOf(hadith: Hadith): ReadingPage? {
+        val book = graph.reading.bookOf(hadith)
+        val chapter = graph.reading.chapterOf(hadith.reference)
+        val chapterStart = chapter != null && chapter.sort == hadith.sort
+        return ReadingPage(hadith, book, chapter, chapterStart)
+    }
+
+    private fun applyOpen(current: AppState, opened: Opened, offset: Int): AppState {
+        val pages = LinkedHashMap<Int, ReadingPage>()
+        pages[opened.index] = opened.page
         return current.copy(
-            collection = loaded.hadith.reference.collection,
-            items = loaded.items,
-            atStart = loaded.firstSort != null && firstEntry?.hadith?.sort == loaded.firstSort,
-            atEnd = false,
-            scrollTo = if (scroll) loaded.targetIndex.takeIf { it >= 0 } else null,
-            scrollOffset = if (scroll) offset.coerceAtLeast(0) else 0,
-            place = readerPlace(loaded.items, target),
-            sheet = if (card) Sheet.Card(loaded.hadith.reference) else current.sheet,
-            cardHadith = if (card) loaded.hadith else current.cardHadith,
-            search = current.search.copy(collectionTitles = titles(), collectionShortTitles = shortTitles()),
+            collection = opened.collection,
+            firstSort = opened.firstSort,
+            pageCount = opened.pageCount,
+            pageIndex = opened.index,
+            jumpToken = current.jumpToken + 1,
+            initialOffset = offset.coerceAtLeast(0),
+            offsetSort = if (offset > 0) opened.hadith.sort else null,
+            pages = pages,
+            hadith = opened.hadith,
+            book = opened.page.book,
+            chapter = opened.page.chapter,
+            sheet = Sheet.None,
+            search = searchTitles(current.search),
+            browse = current.browse.copy(
+                current = opened.page.chapter?.place,
+                currentReference = opened.hadith.reference,
+                currentBookTitle = opened.page.book?.titleEn.orEmpty(),
+            ),
         )
     }
 
-    /** Opens the card for [reference], from the reading when it is there. */
-    fun openCard(reference: Reference) {
-        val inWindow = _state.value.items.filterIsInstance<ReadingItem.Entry>()
-            .firstOrNull { it.hadith.reference == reference }?.hadith
-        _state.update { it.copy(sheet = Sheet.Card(reference), cardHadith = inWindow ?: it.cardHadith) }
-        if (inWindow == null) {
-            viewModelScope.launch {
-                val hadith = try {
-                    withContext(Dispatchers.IO) { graph.search.resolve(reference) }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Throwable) {
-                    Log.e(ContentDatabase.TAG, "the card could not be read", e)
-                    null
-                } ?: return@launch
-                _state.update { current ->
-                    val sheetNow = current.sheet
-                    if (sheetNow is Sheet.Card && sheetNow.reference == reference) {
-                        current.copy(cardHadith = hadith)
-                    } else {
-                        current
+    /** Loads the page at [index] into the cache, if it is not there already. */
+    fun loadPage(index: Int) {
+        if (index !in 0 until _state.value.pageCount) return
+        if (_state.value.pages.containsKey(index)) return
+        if (!loadingPages.add(index)) return
+        val sort = _state.value.firstSort + index
+        viewModelScope.launch {
+            try {
+                val page = withContext(Dispatchers.IO) {
+                    val hadith = graph.reading.hadithAt(sort) ?: return@withContext null
+                    pageOf(hadith)
+                }
+                if (page != null) {
+                    _state.update { current ->
+                        val pages = LinkedHashMap(current.pages)
+                        pages[index] = page
+                        val keepFrom = current.pageIndex - 8
+                        val keepTo = current.pageIndex + 8
+                        pages.keys.retainAll { it in keepFrom..keepTo }
+                        current.copy(pages = pages)
+                    }
+                    if (pendingSettle == index) {
+                        pendingSettle = null
+                        settlePage(index)
                     }
                 }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                Log.e(ContentDatabase.TAG, "a page could not be read", e)
+            } finally {
+                loadingPages.remove(index)
             }
         }
     }
 
-    /**
-     * The reader's place, from the first item the eye can see. The bar, the
-     * progress line, Browse's chosen chapter, and the saved position all read
-     * this one value (owner decision, 0.4).
-     */
-    fun scrolled(index: Int, offset: Int) {
-        val items = _state.value.items
-        if (index !in items.indices) return
-        val entryIndex = (index until items.size).firstOrNull { items[it] is ReadingItem.Entry } ?: return
-        val entry = items[entryIndex] as? ReadingItem.Entry ?: return
-        val reference = entry.hadith.reference
-        val place = readerPlace(items, index)
-        val moved = reference.toString() != lastSavedPosition
-        if (moved || offset != lastSavedOffset) {
-            lastSavedPosition = reference.toString()
-            lastSavedOffset = offset
-            try {
-                graph.fast.setLastRead(reference, offset)
-            } catch (e: Throwable) {
-                Log.e(ContentDatabase.TAG, "the reading position could not be saved", e)
-            }
-            if (place != null && place != _state.value.place) {
-                _state.update { it.copy(place = place) }
-            }
-            if (moved && entry.hadith.inBookNumber >= 50 && !_state.value.daily && _state.value.sheet == Sheet.None) {
-                offer()
-            }
-        } else if (place != null && place != _state.value.place) {
-            _state.update { it.copy(place = place) }
+    /** The pager has settled on [index]: make it the reader's place. */
+    fun settlePage(index: Int) {
+        if (index !in 0 until _state.value.pageCount) return
+        val page = _state.value.pages[index]
+        if (page == null) {
+            pendingSettle = index
+            loadPage(index)
+            return
+        }
+        _state.update { current ->
+            current.copy(
+                pageIndex = index,
+                hadith = page.hadith,
+                book = page.book,
+                chapter = page.chapter,
+                browse = current.browse.copy(
+                    current = page.chapter?.place,
+                    currentReference = page.hadith.reference,
+                    currentBookTitle = page.book?.titleEn.orEmpty(),
+                ),
+            )
+        }
+        val offset = if (page.hadith.sort == _state.value.offsetSort) _state.value.initialOffset else 0
+        savePosition(page.hadith.reference, offset)
+        if (page.hadith.inBookNumber >= 50 && !_state.value.daily && _state.value.sheet == Sheet.None) {
+            offer()
+        }
+    }
+
+    /** The page's vertical offset, debounced before it is written. */
+    fun saveOffset(reference: Reference, offset: Int) {
+        positionJob?.cancel()
+        positionJob = viewModelScope.launch {
+            delay(250)
+            savePosition(reference, offset)
+        }
+    }
+
+    private fun savePosition(reference: Reference, offset: Int) {
+        val key = reference.toString()
+        if (key == lastSavedPosition && offset == lastSavedOffset) return
+        lastSavedPosition = key
+        lastSavedOffset = offset
+        try {
+            graph.fast.setLastRead(reference, offset)
+        } catch (e: Throwable) {
+            Log.e(ContentDatabase.TAG, "the reading position could not be saved", e)
         }
     }
 
@@ -396,83 +509,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun loadPrevious() {
-        if (olderJob?.isActive == true) return
-        val current = _state.value
-        val first = current.items.filterIsInstance<ReadingItem.Entry>().firstOrNull() ?: return
-        if (current.atStart) return
-        if (current.items.size > MAX_ITEMS) {
-            open(first.hadith.reference, scroll = true)
-            return
-        }
-        olderJob = viewModelScope.launch {
-            try {
-                val collectionFirst = withContext(Dispatchers.IO) {
-                    graph.reading.firstOf(current.collection)?.sort ?: 0
-                }
-                if (first.hadith.sort <= collectionFirst) {
-                    _state.update { it.copy(atStart = true) }
-                    return@launch
-                }
-                val from = (first.hadith.sort - PREVIOUS).coerceAtLeast(collectionFirst)
-                val page = withContext(Dispatchers.IO) {
-                    graph.reading.window(current.collection, from, first.hadith.sort - from)
-                }
-                _state.update { latest ->
-                    val joined = joinWindows(page, latest.items)
-                    val firstSort = latest.items.filterIsInstance<ReadingItem.Entry>().firstOrNull()?.hadith?.sort
-                    val at = joined.indexOfFirst { it is ReadingItem.Entry && it.hadith.sort == firstSort }
-                    latest.copy(
-                        items = joined,
-                        atStart = from <= collectionFirst,
-                        scrollTo = at.takeIf { it >= 0 },
-                        scrollOffset = 0,
-                    )
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Throwable) {
-                Log.e(ContentDatabase.TAG, "the previous page could not be loaded", e)
-                snackbar(app.getString(R.string.reading_trouble))
-            } finally {
-                olderJob = null
-            }
-        }
-    }
-
-    fun loadNext() {
-        if (newerJob?.isActive == true) return
-        val current = _state.value
-        val last = current.items.filterIsInstance<ReadingItem.Entry>().lastOrNull() ?: return
-        if (current.atEnd) return
-        if (current.items.size > MAX_ITEMS) {
-            open(last.hadith.reference, scroll = true)
-            return
-        }
-        newerJob = viewModelScope.launch {
-            try {
-                val more = withContext(Dispatchers.IO) {
-                    graph.reading.window(current.collection, last.hadith.sort + 1, WINDOW)
-                }
-                val entries = more.count { it is ReadingItem.Entry }
-                _state.update { latest ->
-                    latest.copy(items = joinWindows(latest.items, more), atEnd = entries < WINDOW)
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Throwable) {
-                Log.e(ContentDatabase.TAG, "the next page could not be loaded", e)
-                snackbar(app.getString(R.string.reading_trouble))
-            } finally {
-                newerJob = null
-            }
-        }
-    }
-
-    fun scrollHandled() {
-        _state.update { it.copy(scrollTo = null, scrollOffset = 0) }
-    }
-
     fun sheet(sheet: Sheet) {
         sheetStack.clear()
         _state.update { it.copy(sheet = sheet) }
@@ -490,13 +526,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun closeSheet() {
         val previous = if (sheetStack.isEmpty()) Sheet.None else sheetStack.removeLast()
-        _state.update { it.copy(sheet = previous, cardHadith = null) }
+        _state.update { it.copy(sheet = previous) }
     }
 
     /** Leaves every sheet at once, for a jump from a sheet to the reading. */
     fun closeAllSheets() {
         sheetStack.clear()
-        _state.update { it.copy(sheet = Sheet.None, cardHadith = null) }
+        _state.update { it.copy(sheet = Sheet.None) }
     }
 
     fun snackbar(text: String?) {
@@ -555,45 +591,116 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         searchJob?.cancel()
         if (text.isBlank()) {
             _state.update {
-                it.copy(search = it.search.copy(results = emptyList(), jumps = emptyList(), searching = false, failed = false, ran = false))
+                it.copy(
+                    search = it.search.copy(
+                        collections = emptyList(),
+                        books = emptyList(),
+                        chapters = emptyList(),
+                        results = emptyList(),
+                        jumps = emptyList(),
+                        failed = false,
+                        ran = false,
+                        arabicQuery = false,
+                        latinQuery = false,
+                    )
+                )
             }
             return
         }
         searchJob = viewModelScope.launch {
             delay(60)
-            _state.update { it.copy(search = it.search.copy(searching = true, failed = false)) }
             try {
                 when (val query = SearchQuery.parse(text)) {
                     SearchQuery.Empty -> _state.update {
-                        it.copy(search = it.search.copy(results = emptyList(), jumps = emptyList(), searching = false, ran = true))
+                        it.copy(search = it.search.copy(results = emptyList(), jumps = emptyList(), ran = true))
                     }
                     is SearchQuery.NumberJump -> {
                         val jumps = withContext(Dispatchers.IO) { graph.search.jump(query.base, query.suffix) }
                         _state.update {
-                            it.copy(search = it.search.copy(jumps = jumps, results = emptyList(), searching = false, ran = true))
+                            it.copy(
+                                search = it.search.copy(
+                                    jumps = jumps,
+                                    results = emptyList(),
+                                    collections = emptyList(),
+                                    books = emptyList(),
+                                    chapters = emptyList(),
+                                    failed = false,
+                                    ran = true,
+                                )
+                            )
                         }
                     }
                     is SearchQuery.ReferenceJump -> {
                         val hit = withContext(Dispatchers.IO) { graph.search.resolve(query.reference) }
                         _state.update {
-                            it.copy(search = it.search.copy(jumps = listOfNotNull(hit), results = emptyList(), searching = false, ran = true))
+                            it.copy(
+                                search = it.search.copy(
+                                    jumps = listOfNotNull(hit),
+                                    results = emptyList(),
+                                    collections = emptyList(),
+                                    books = emptyList(),
+                                    chapters = emptyList(),
+                                    failed = false,
+                                    ran = true,
+                                )
+                            )
                         }
                     }
                     is SearchQuery.Text -> {
                         val filter = _state.value.search.filter
+                        val lib = library()
                         val hits: List<SearchHit> = withContext(Dispatchers.IO) {
                             graph.search.search(query, filter, limit = 100)
                         }
+                        val books = titleMatches(
+                            lib.indexedBooks.filter { filter == null || it.first.collection == filter },
+                            text,
+                        )
+                        val chapters = titleMatches(
+                            lib.indexedChapters.filter { filter == null || it.first.collection == filter },
+                            text,
+                        )
+                        val collections = collectionsMatching(text).filter { filter == null || it == filter }
+                        val arabic = SearchQuery.arabicTerms(query.terms).isNotEmpty()
+                        val latin = SearchQuery.latinTerms(query.terms).isNotEmpty()
                         _state.update {
-                            it.copy(search = it.search.copy(results = hits, jumps = emptyList(), searching = false, ran = true))
+                            it.copy(
+                                search = it.search.copy(
+                                    collections = collections,
+                                    books = books,
+                                    chapters = chapters,
+                                    results = hits,
+                                    jumps = emptyList(),
+                                    failed = false,
+                                    ran = true,
+                                    arabicQuery = arabic,
+                                    latinQuery = latin,
+                                    bookTitles = lib.bookTitles,
+                                )
+                            )
                         }
                     }
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
-                _state.update { it.copy(search = it.search.copy(searching = false, failed = true, ran = true)) }
+                Log.e(ContentDatabase.TAG, "the search could not be finished", e)
+                _state.update { it.copy(search = it.search.copy(failed = true, ran = true)) }
             }
+        }
+    }
+
+    private fun collectionsMatching(text: String): List<Collection> {
+        val words = Normalize.words(text)
+        if (words.isEmpty()) return emptyList()
+        return Collection.entries.filter { collection ->
+            val title = Normalize.words(
+                app.getString(if (collection == Collection.Bukhari) R.string.collection_bukhari else R.string.collection_muslim) +
+                    " " + app.getString(
+                    if (collection == Collection.Bukhari) R.string.collection_bukhari_short else R.string.collection_muslim_short
+                )
+            )
+            words.all { term -> title.any { it.text.startsWith(term.text) } }
         }
     }
 
@@ -685,39 +792,43 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         closeAllSheets()
     }
 
-    /**
-     * Changes the list, not the reading. A reader who opens the other
-     * collection in Contents has not asked to leave the page (owner decision, 0.5).
-     */
-    fun toggleCollection(collection: Collection) {
-        if (collection == _state.value.browse.collection) return
-        _state.update {
-            it.copy(browse = it.browse.copy(collection = collection, book = null, filter = ""))
-        }
-        loadBrowseData(collection)
-    }
-
     /** The chapter the reader stands in, by its book and its id. */
-    fun currentPlace(): ChapterPlace? = _state.value.place?.chapter?.place
+    fun currentPlace(): ChapterPlace? = _state.value.chapter?.place
 
-    fun browseFilter(text: String) {
-        _state.update { it.copy(browse = it.browse.copy(filter = text)) }
-    }
-
-    /** Opens the first narration of a chapter, from Browse. */
+    /** Opens the first narration of a chapter, from Contents or Search. */
     fun openChapter(chapter: Chapter) {
         viewModelScope.launch {
             try {
                 val first = withContext(Dispatchers.IO) {
-                    graph.reading.window(chapter.collection, chapter.sort, 1)
-                        .filterIsInstance<ReadingItem.Entry>().firstOrNull()?.hadith
+                    graph.reading.hadithAt(chapter.sort) ?: graph.reading.firstOf(chapter.collection, chapter.bookNumber)
                 }
-                closeAllSheets()
-                if (first != null) open(first.reference, scroll = true)
+                if (first != null) open(first.reference) else snackbar(app.getString(R.string.reading_trouble))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
                 Log.e(ContentDatabase.TAG, "the chapter could not be opened", e)
+                snackbar(app.getString(R.string.reading_trouble))
+            }
+        }
+    }
+
+    /** Opens the first narration of a collection, a book, or a chapter. */
+    fun openFirst(collection: Collection, book: Int? = null, chapter: Chapter? = null) {
+        viewModelScope.launch {
+            try {
+                val first = withContext(Dispatchers.IO) {
+                    when {
+                        chapter != null -> graph.reading.hadithAt(chapter.sort)
+                            ?: graph.reading.firstOf(collection, chapter.bookNumber)
+                        book != null -> graph.reading.firstOf(collection, book)
+                        else -> graph.reading.firstOf(collection)
+                    }
+                }
+                if (first != null) open(first.reference) else snackbar(app.getString(R.string.reading_trouble))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                Log.e(ContentDatabase.TAG, "the first hadith could not be opened", e)
                 snackbar(app.getString(R.string.reading_trouble))
             }
         }
@@ -735,44 +846,71 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /** Opens Contents on the book the reader stands in. */
+    /** Opens Contents on its root, with the current book and chapter marked. */
     fun loadBrowse() {
-        val collection = _state.value.collection
-        val book = _state.value.place?.book?.number
+        val current = _state.value
         _state.update {
-            it.copy(browse = it.browse.copy(collection = collection, book = book, filter = ""))
+            it.copy(
+                browse = it.browse.copy(
+                    level = BrowseLevel.Root,
+                    collection = current.collection,
+                    book = null,
+                    current = current.chapter?.place,
+                    currentReference = current.hadith?.reference,
+                    currentBookTitle = current.book?.titleEn.orEmpty(),
+                    savedCount = current.saved.size,
+                )
+            )
+        }
+        loadLibrary()
+        loadBrowseData(current.collection)
+    }
+
+    fun browseCollection(collection: Collection) {
+        _state.update {
+            it.copy(browse = it.browse.copy(level = BrowseLevel.Books, collection = collection, book = null))
         }
         loadBrowseData(collection)
     }
 
-    /** Moves Contents one level: all books, or one book's chapters. */
     fun browseBook(book: Int?) {
-        _state.update { it.copy(browse = it.browse.copy(book = book, filter = "")) }
+        _state.update {
+            it.copy(browse = it.browse.copy(level = if (book == null) BrowseLevel.Books else BrowseLevel.Chapters, book = book))
+        }
+    }
+
+    fun browseBack() {
+        _state.update { current ->
+            val browse = current.browse
+            when (browse.level) {
+                BrowseLevel.Root -> current
+                BrowseLevel.Books -> current.copy(browse = browse.copy(level = BrowseLevel.Root, book = null))
+                BrowseLevel.Chapters -> current.copy(browse = browse.copy(level = BrowseLevel.Books, book = null))
+            }
+        }
     }
 
     private fun loadBrowseData(collection: Collection) {
-        _state.update { it.copy(browse = it.browse.copy(collection = collection)) }
         browseJob?.cancel()
         browseJob = viewModelScope.launch {
             try {
-                val books = withContext(Dispatchers.IO) { graph.reading.books(collection) }
-                val chapters = withContext(Dispatchers.IO) { graph.reading.chapters(collection) }
-                val counts = withContext(Dispatchers.IO) {
-                    mapOf(
-                        Collection.Bukhari to graph.reading.count(Collection.Bukhari),
-                        Collection.Muslim to graph.reading.count(Collection.Muslim),
-                    )
-                }
-                val place = if (_state.value.collection == collection) _state.value.place?.chapter?.place else null
+                val lib = library()
+                val books = lib.books.filter { it.collection == collection }
+                val chapters = lib.chapters.filter { it.collection == collection }
+                val current = _state.value
+                val place = if (current.collection == collection) current.chapter?.place else null
                 _state.update { latest ->
                     latest.copy(
                         browse = latest.browse.copy(
                             collection = collection,
                             books = books,
                             chapters = chapters,
-                            counts = counts,
+                            counts = lib.counts,
+                            bookCounts = lib.bookCounts,
                             savedCount = latest.saved.size,
                             current = place,
+                            currentReference = latest.browse.currentReference,
+                            currentBookTitle = latest.browse.currentBookTitle,
                         ),
                     )
                 }
@@ -823,11 +961,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-
     companion object {
         const val EXTRA = "hadith.reference"
-        private const val WINDOW = 200
-        private const val PREVIOUS = 100
-        private const val MAX_ITEMS = 600
     }
 }

@@ -5,28 +5,42 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The reading's two scales stay in their lanes: the five steps move the
- * hadith body, and an editorial heading keeps its size at every step, so a
- * chapter can never outgrow its book (owner decision, 0.5).
+ * The reading's scale stays in its lanes: the five steps move every line of
+ * the page, the chapter head is the body's size at each step, and the English
+ * stays a translation rather than a second body (owner decision, 0.6).
  */
 class TypeScaleTest {
 
     @Test
-    fun `a chapter never outgrows its book`() {
-        assertTrue(bookEnglish().fontSize.value > chapterEnglish().fontSize.value)
-        assertTrue(bookArabic().fontSize.value > chapterArabic().fontSize.value)
+    fun `the chapter head is the body at every step`() {
         for (step in 1..5) {
-            assertTrue(readingEnglish(step).fontSize.value >= chapterEnglish().fontSize.value)
-            assertTrue(readingArabic(step).fontSize.value >= chapterArabic().fontSize.value)
+            assertEquals(readingEnglish(step).fontSize.value, chapterEnglish(step).fontSize.value)
+            assertEquals(readingArabic(step).fontSize.value, chapterArabic(step).fontSize.value)
         }
     }
 
     @Test
     fun `the five steps rise and the third is the default reading`() {
-        assertEquals(listOf(15f, 16f, 18f, 20f, 23f), Steps.english)
+        assertEquals(listOf(14f, 15f, 16f, 18f, 20f), Steps.english)
         assertEquals(listOf(20f, 23f, 26f, 29f, 32f), Steps.arabic)
-        assertEquals(18f, Steps.englishSize(3))
+        assertEquals(16f, Steps.englishSize(3))
         assertEquals(26f, Steps.arabicSize(3))
+    }
+
+    @Test
+    fun `the translation sits below the Arabic at every step`() {
+        for (step in 1..5) {
+            val ratio = Steps.englishSize(step) / Steps.arabicSize(step)
+            assertTrue("step " + step + " ratio " + ratio, ratio in 0.55f..0.70f)
+        }
+    }
+
+    @Test
+    fun `the Arabic leading clears the diacritics`() {
+        for (step in 1..5) {
+            val style = readingArabic(step)
+            assertTrue(style.lineHeight.value / style.fontSize.value >= 1.7f)
+        }
     }
 
     @Test
