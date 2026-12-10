@@ -76,7 +76,9 @@ The store copy now names the daily hadith and the text sizes as they are, and
 every store note is bare paragraphs.
 
 The baseline profile is regenerated from the new journey on the owner's
-emulator.
+emulator. The release build's own speed numbers, the cold start, the fling,
+and the search, were not taken for this release, so 0.4's stand; the next
+release measures its own and writes them here.
 
 **The hand-off.** Run 48512337582, tag `v0.5` at d5cddba.
 `play-store/aab/hadith-0.5.aab`, **18,831,120 bytes**, SHA-256

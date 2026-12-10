@@ -161,7 +161,7 @@ as a dead letter.
 | `ui/` | the theme (paper, night, and the rubric), the type, the hand-drawn glyphs, the shared shapes (the sheet, the text button, the icon button, the choice row, the switch row) |
 | `feature-reading/` | the reading and its running head, its pill and its progress line, the actions strip, the first paint, the hadith rows and the chapter headings, the share text |
 | `feature-search/` | the search sheet, its field, its filter, and its result rows |
-| `feature-browse/` | Contents (the books, then a book's chapters, and the Saved door) and the Saved sheet |
+| `feature-browse/` | Contents (the books, then a book's chapters, and the Saved door) and the Saved sheet; the module keeps its older name, its words are Contents |
 | `feature-settings/` | the reading settings (theme, the five-step scale, the translation), Settings, About, and Privacy |
 | `app/` | the shell: the activity, the view model that holds the one state and the open sheet, the screen that composes the features and hosts the sheets, the daily hadith's scheduler, worker, receiver, and notification, the frozen names |
 | `benchmark/` | the macrobenchmark module and the baseline profile generator, run on the owner's emulator |

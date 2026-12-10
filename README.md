@@ -82,7 +82,7 @@ gitignored.
 | `core/` | pure JVM Kotlin: the reference, the normalizer, the query, the ranking, the deck |
 | `data/` | the database on the phone, its repositories, the reader's settings and lists |
 | `ui/` | the theme, the three families, the glyphs, the shared shapes |
-| `feature-reading/` | the reading, its bar, the chapter heads and rows, the card |
+| `feature-reading/` | the reading with its running head, pill, and progress line, the actions strip, the chapter heads and rows |
 | `feature-search/` | the search sheet |
 | `feature-browse/` | Contents and Saved |
 | `feature-settings/` | the reading settings, Settings, About, Privacy |
