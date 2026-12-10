@@ -301,6 +301,16 @@ as a dead letter.
   still being read is drawn as paper, never as a spinner, and the reader's
   place is the settled page, not the first pixel of a window (owner decision,
   0.6; 0.4 read the place from a window that no longer exists).
+- **A collection's count is its books' sum, not a scan.** Counting
+  hadiths by reading the text table measured 2.4 seconds on the first frame;
+  `count` now sums `book.hadith_count`, and `firstSort` is the books'
+  minimum `first_sort`. The content gate keeps the book counts and the rows
+  in step (owner decision, 0.6).
+- **A sheet's Back leaves the sheet, not one level.** A modal bottom sheet is
+  a dialog, and a `BackHandler` inside it cannot take the key from a dialog
+  that chooses not to dismiss: `shouldDismissOnBackPress = false` made Back
+  do nothing at all. The header chevron is the way up; Back closes the sheet
+  (owner decision, 0.6; measured on the owner's emulator).
 - **The share card's leading is not a multiplier.** `StaticLayout`'s
   `setLineSpacing` adds to the face's own line box, and Kitab's is tall: a
   1.75 multiplier opened the card into a field of gaps the reading never
