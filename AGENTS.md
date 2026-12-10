@@ -119,6 +119,13 @@ as a dead letter.
 13. **No workflow may gate on a hosted emulator.** A hosted emulator is a
     signal, never a stop: the release gates run on the JVM, and the store
     capture runs on the owner's own emulator.
+14. **The owner is the only reader.** There is one install of this app, and it
+    is the owner's. A database recopied on first run after an update, a
+    database republished because its read date moved: each is the owner's own
+    cost and the owner's own call, and "this would affect the user" is not an
+    argument in this repository. An agent that believes a change is right
+    makes it and says why it is right; the build still waits for the owner's
+    word (law 12) (owner decision, 0.5).
 
 ## Style
 
@@ -280,9 +287,10 @@ as a dead letter.
 
 Sunnah.com's API is a library with a daily allowance, not a build resource.
 Its plan allows five requests a second and five thousand a day; the whole
-corpus is about three and a half thousand requests. The allowance is shared by
-every machine that carries the key, so it is gone the moment one of them
-spends it, and a fetch that starts without it dies halfway with 429s.
+corpus cost 1,733 requests when it was last measured, on 10 December 2026.
+The allowance is shared by every machine that carries the key, so it is gone
+the moment one of them spends it, and a fetch that starts without it dies
+halfway with 429s.
 
 **The rules, in the order they bind.**
 
@@ -317,10 +325,11 @@ gitignored; it is the provenance of a build, never an input to another one.
 Sunnah.com asks for the data to be refreshed at least monthly. The refresh is a
 **full** one, every month, of the whole corpus. A corrected typo changes no
 count, so a check of totals or per-book numbers cannot see it, and one wrong
-word in a hadith is not worth saving three thousand requests for. The whole
-corpus is about **3,400 requests** against a plan of **5,000 a day**, so the
-full refresh is affordable once a month and is the routine; there is no
-counts-only probe, no "nothing changed" early exit, and no partial refresh.
+word in a hadith is not worth saving half of a day's allowance for. The
+whole corpus cost **1,733 requests** when it was last measured, on
+10 December 2026, against a plan of **5,000 a day**, so the full refresh is
+affordable once a month and is the routine; there is no counts-only probe, no
+"nothing changed" early exit, and no partial refresh.
 
 **How it is forced.** `tools fetch` never re-asks a file it already has, which
 is what makes an interrupted fetch resumable. The full refresh is therefore
@@ -330,7 +339,7 @@ aside by hand.
 
 **The budget is checked before the first request.** Read
 `content/raw/sunnah/usage.json` for the day's spend and say what the refresh
-will cost (about 3,400) and what will be left (about 1,600 of the 5,000 plan;
+will cost (about 1,700) and what will be left (about 3,300 of the 5,000 plan;
 the tool stops itself at 4,500). If the day cannot cover it, stop and say so;
 never start a refresh that will die halfway. The allowance resets at the start
 of each calendar day, by the local date, and an interrupted refresh resumes the
@@ -349,12 +358,12 @@ and gates, and it publishes nothing. Widening the workflow's permission to let
 CI publish was considered and refused; the narrow path is the owner's own
 machine, where the pin is updated too.
 
-**What a refresh cannot yet do cheaply.** Whether the API sends `ETag` or
-`Last-Modified` is untested: every request of 9 December 2026 was answered 429
-once the day's allowance was spent, and no header was read. A session on a
-fresh allowance must check it, because a conditional request would let even the
-full pass re-ask only the pages that changed, with no loss of text coverage.
-That is an optimisation to test, never a reason to fetch less than everything.
+**What a refresh cannot yet do cheaply.** The API sends no validator. A 200
+for `collections/bukhari` and a 200 for a book's first hadiths page, read on
+10 December 2026, carried no `ETag`, no `Last-Modified`, and no
+`Cache-Control`, and `If-Modified-Since` was ignored with the full body coming
+back as a 200. A conditional refresh is impossible until Sunnah.com offers a
+validator, so every refresh reads every page (owner decision, 0.5).
 
 **A session that means to build a release** checks `tools pin --check` first.
 If it says ok, the content on disk is the content the release carries, and the
