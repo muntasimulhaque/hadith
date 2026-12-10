@@ -86,6 +86,10 @@ The baseline profile is regenerated from the new journey.
 the same upload key as 0.1, 0.2 and 0.3. The bundle's own gate ran against the
 pinned content downloaded by hash, never the API.
 
+**Submitted.** 0.4 went to Google Play for review on 10 December 2026. The
+bundle's record above stands as the one that was uploaded; the same bytes
+remain downloadable from run 48456618166 by their hash.
+
 ## 0.3
 
 **0.3 is the reading made honest: the defects an audit of the shipped
