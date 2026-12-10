@@ -101,8 +101,8 @@ questions: muntasim.haque@gmail.com.
 
 ## The bundle
 
-`play-store/aab/hadith-0.3.aab`, with `hadith-0.3.aab.sha256` beside it: run
-48357273011, tag `v0.3` at b2c0b75, **18,820,188 bytes**, SHA-256
-`38e31ba9960d912b12ab61f1030359e127f3447ba3eda68cbdaf508098ae9e4d`, signed and
+`play-store/aab/hadith-0.4.aab`, with `hadith-0.4.aab.sha256` beside it: run
+48456618166, tag `v0.4` at 689128a, **18,874,758 bytes**, SHA-256
+`1cba39240e9c369110a448d39a5a9afbb00d7aebd6fcf1e03175780796c34903`, signed and
 `jar verified`. This bundle carries the Arch at every launcher density, proved
 from its own manifest and resource table.

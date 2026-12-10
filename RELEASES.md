@@ -78,6 +78,14 @@ was made to Sunnah.com for this release.
 
 The baseline profile is regenerated from the new journey.
 
+**The hand-off.** Run 48456618166, tag `v0.4` at 689128a.
+`play-store/aab/hadith-0.4.aab`, **18,874,758 bytes**, SHA-256
+`1cba39240e9c369110a448d39a5a9afbb00d7aebd6fcf1e03175780796c34903`, and
+`jarsigner` says `jar verified`; the signer's certificate SHA-256 is
+`53:7D:09:D2:03:00:12:9E:97:3B:79:45:31:6B:FE:24:CF:AD:CF:BC:77:EE:C5:22:9C:BF:30:17:0D:9D:E5:21`,
+the same upload key as 0.1, 0.2 and 0.3. The bundle's own gate ran against the
+pinned content downloaded by hash, never the API.
+
 ## 0.3
 
 **0.3 is the reading made honest: the defects an audit of the shipped
