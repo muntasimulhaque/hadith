@@ -282,6 +282,11 @@ as a dead letter.
   comma, a slash, or a hyphen (`1008, 1009`, `1697/1698a`, `5709-5712`);
   `Reference.parse` accepts any printable text after the colon, and `data`'s
   test round-trips every row (owner decision, 0.3).
+- **The gates replace the pinned database with the fixture.** The first step
+  of `build.yml` is `build --fixture`, and it writes `content/hadith.db` and
+  `content/manifest.json`, so a run that mirrors the gates locally leaves
+  `pin --check` failing until `bash scripts/content.sh` puts the proved
+  database back. `checkdb --release` refuses the fixture either way (0.5).
 
 ## The content a release carries, and the budget it costs
 
