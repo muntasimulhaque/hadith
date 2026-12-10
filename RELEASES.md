@@ -97,6 +97,17 @@ first thing 0.7 measures and fixes.
 tag, its hash, and its size; `scripts/content.sh` verifies both; no request
 was made to Sunnah.com for this release.
 
+**The hand-off.** Run 48588683748, tag `v0.6` at 860d5a2.
+`play-store/aab/hadith-0.6.aab`, **18,817,261 bytes**, SHA-256
+`f092cefe0a33793e92cb8b7f2c0d5a534b385a562a18b0f748fae4dce71b6287`, and
+`jarsigner` says `jar verified`; the signer's certificate SHA-256 is
+`53:7D:09:D2:03:00:12:9E:97:3B:79:45:31:6B:FE:24:CF:AD:CF:BC:77:EE:C5:22:9C:BF:30:17:0D:9D:E5:21`,
+the same upload key as 0.1 to 0.5. The bundle's gate ran against the pinned
+content downloaded by hash (`228e5114132b`), 50,774,016 bytes, never the API.
+
+**The store note, one bare paragraph to paste.**
+One hadith to a page, in the books' order. The next page is a swipe or an arrow; a long narration scrolls inside its page. Save keeps a hadith; Share makes it a card with the Arabic, the English, and its reference. The page's one color is verdigris on warm paper, the chapter opens in it, and the English sits under the Arabic at five text sizes. Contents walks from the two books to their chapters, and one search finds a word, a book, a chapter, or a reference. No ads, no account, no network.
+
 ## 0.5
 
 **0.5 makes the reading a page. The defects that made it read like a database
