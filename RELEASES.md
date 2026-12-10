@@ -84,12 +84,15 @@ history list, the copy parity, the decision tags, and the English-only rule.
 The device accessibility test now finds the Settings glyph and the 56dp turn.
 The content database, the tools, and the offline rule are untouched.
 
-**The hand-off.** The JVM suite, `lint`, `assembleDebug`, `checkdb`, `search`,
-and `pin --check` pass locally, and `connectedDebugAndroidTest` passes on the
-owner's emulator. The same emulator ran the reading, the four doors, the
-books, the chapters, the search, the one-page Settings, and both share
-choices; the image card was one 1080 by 2106 PNG. The store set was recaptured
-there. No tag yet; the signed bundle waits for it.
+**The hand-off.** Run 48630011537, tag `v0.7` at b7603d4.
+`play-store/aab/hadith-0.7.aab`, **18,834,198 bytes**, SHA-256
+`9a07e2e5aae60301b7512443f9ab3105607a362d0005a5834c9dfc285bd975f1`, and
+`jarsigner` says `jar verified`; the signer's certificate SHA-256 is
+`53:7D:09:D2:03:00:12:9E:97:3B:79:45:31:6B:FE:24:CF:AD:CF:BC:77:EE:C5:22:9C:BF:30:17:0D:9D:E5:21`,
+the same upload key as 0.1 to 0.6. The bundle's gate ran against the pinned
+content downloaded by hash (`228e5114132b`), 50,774,016 bytes, never the API.
+The store set was recaptured on the owner's emulator and committed. The bundle
+is staged for Play; the upload and the store note are the hand-over.
 
 ## 0.6
 
