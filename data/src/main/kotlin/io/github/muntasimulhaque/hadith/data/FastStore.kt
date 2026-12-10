@@ -20,6 +20,13 @@ class FastStore(context: Context) {
 
     fun lastRead(): Reference? = store.getString(KEY_LAST, null)?.let { Reference.parse(it) }
 
+    /** The reader's last places, newest first, at most [HISTORY_CAP]. */
+    fun history(): List<Reference> =
+        store.getString(KEY_HISTORY, null)
+            ?.split('\n')
+            ?.mapNotNull { Reference.parse(it.trim()) }
+            .orEmpty()
+
     /**
      * The first visible item's own scroll offset, so a long hadith opens on
      * the line the reader left, not at its first word (owner decision, 0.5).
@@ -27,13 +34,22 @@ class FastStore(context: Context) {
     fun lastOffset(): Int = store.getInt(KEY_LAST_OFFSET, 0).coerceAtLeast(0)
 
     fun setLastRead(reference: Reference, offset: Int) {
+        val next = historyAfter(history(), reference)
         store.edit {
             putString(KEY_LAST, reference.toString())
             putInt(KEY_LAST_OFFSET, offset.coerceAtLeast(0))
+            putString(KEY_HISTORY, next.joinToString("\n") { it.toString() })
         }
     }
 
-    // The three settings that shape the first frame are mirrored here. A
+    fun keepScreenOn(): Boolean? =
+        if (store.contains(KEY_KEEP_SCREEN_ON)) store.getBoolean(KEY_KEEP_SCREEN_ON, true) else null
+
+    fun setKeepScreenOn(value: Boolean) {
+        if (keepScreenOn() != value) store.edit { putBoolean(KEY_KEEP_SCREEN_ON, value) }
+    }
+
+    // The four settings that shape the first frame are mirrored here. A
     // DataStore read can take seconds on this phone, and a reader who chose
     // the night page must not see a white flash before it arrives (0.4).
     fun theme(): String? = store.getString(KEY_THEME, null)
@@ -77,9 +93,11 @@ class FastStore(context: Context) {
     private companion object {
         const val KEY_LAST = "last_read"
         const val KEY_LAST_OFFSET = "last_read_offset"
+        const val KEY_HISTORY = "last_read_history"
         const val KEY_SAVED = "saved"
         const val KEY_THEME = "theme"
         const val KEY_STEP = "text_step"
         const val KEY_ENGLISH = "translation_english"
+        const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
     }
 }

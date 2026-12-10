@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.muntasimulhaque.hadith.ui.glyph.Glyph
 import io.github.muntasimulhaque.hadith.ui.glyph.GlyphIcon
@@ -172,7 +173,19 @@ fun EmptyNote(title: String, body: String, modifier: Modifier = Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(title, style = uiLabelMedium(), color = palette.ink)
-        Text(body, style = uiLabel(), color = palette.muted)
+        Text(
+            title,
+            style = uiLabelMedium(),
+            color = palette.ink,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Text(
+            body,
+            style = uiLabel(),
+            color = palette.muted,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }

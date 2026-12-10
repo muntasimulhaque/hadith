@@ -6,7 +6,6 @@ import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import android.provider.Settings as AndroidSettings
 import android.util.Log
@@ -32,10 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -61,16 +57,15 @@ import io.github.muntasimulhaque.hadith.core.Hadith
 import io.github.muntasimulhaque.hadith.data.ContentState
 import io.github.muntasimulhaque.hadith.feature.browse.BrowseSheet
 import io.github.muntasimulhaque.hadith.feature.browse.BrowseStrings
-import io.github.muntasimulhaque.hadith.feature.browse.SavedSheet
 import io.github.muntasimulhaque.hadith.feature.reading.ContentProblem
 import io.github.muntasimulhaque.hadith.feature.reading.FirstPaint
 import io.github.muntasimulhaque.hadith.feature.reading.ReadingScreen
-import io.github.muntasimulhaque.hadith.feature.reading.ShareCard
+import io.github.muntasimulhaque.hadith.feature.reading.ShareSheet
+import io.github.muntasimulhaque.hadith.feature.reading.ShareStrings
 import io.github.muntasimulhaque.hadith.feature.search.SearchSheet
 import io.github.muntasimulhaque.hadith.feature.search.SearchStrings
 import io.github.muntasimulhaque.hadith.feature.settings.AboutSheet
 import io.github.muntasimulhaque.hadith.feature.settings.PrivacySheet
-import io.github.muntasimulhaque.hadith.feature.settings.ReadingSettingsSheet
 import io.github.muntasimulhaque.hadith.feature.settings.SettingsSheet
 import io.github.muntasimulhaque.hadith.feature.settings.SettingsStrings
 import io.github.muntasimulhaque.hadith.ui.kit.AppSheet
@@ -86,10 +81,6 @@ import io.github.muntasimulhaque.hadith.feature.reading.R as ReadingR
 import io.github.muntasimulhaque.hadith.feature.search.R as SearchR
 import io.github.muntasimulhaque.hadith.feature.settings.R as SettingsR
 import java.io.File
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 @Composable
 fun App(model: MainViewModel) {
@@ -140,8 +131,6 @@ private fun SystemBars(dark: Boolean) {
 private fun Reading(model: MainViewModel) {
     val state by model.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var sharing by remember { mutableStateOf(false) }
     val collectionTitle = stringResource(
         if (state.collection == Collection.Bukhari) ReadingR.string.collection_bukhari
         else ReadingR.string.collection_muslim
@@ -183,12 +172,10 @@ private fun Reading(model: MainViewModel) {
         jumpToken = state.jumpToken,
         initialOffset = state.initialOffset,
         offsetSort = state.offsetSort,
-        bookTitle = state.book?.titleEn,
-        referenceNumber = state.hadith?.reference?.number,
         translation = state.english,
         step = state.step,
         saved = saved,
-        sharing = sharing,
+        keepScreenOn = state.keepScreenOn,
         onNeedPage = model::loadPage,
         onSettled = model::settlePage,
         onOffset = model::saveOffset,
@@ -197,33 +184,9 @@ private fun Reading(model: MainViewModel) {
             model.sheet(Sheet.Browse)
         },
         onSearch = { model.sheet(Sheet.Search) },
-        onTextSettings = { model.sheet(Sheet.ReadingSettings) },
+        onSettings = { model.sheet(Sheet.Settings) },
         onSave = { state.hadith?.let { model.toggleSaved(it.reference) } },
-        onShare = {
-            val hadith = state.hadith
-            if (hadith != null && !sharing) {
-                sharing = true
-                scope.launch {
-                    try {
-                        val files = withContext(Dispatchers.IO) { ShareCard.render(context, hadith, state.book) }
-                        if (files.isEmpty()) {
-                            model.snackbar(cardFailed)
-                        } else {
-                            shareCards(context, files, shareCaption(context, hadith, state.book)) {
-                                model.snackbar(shareUnavailable)
-                            }
-                        }
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Throwable) {
-                        Log.e("HadithShare", "the card could not be made", e)
-                        model.snackbar(cardFailed)
-                    } finally {
-                        sharing = false
-                    }
-                }
-            }
-        },
+        onShare = { if (state.hadith != null) model.sheet(Sheet.Share) },
     )
 
     when (val sheet = state.sheet) {
@@ -241,59 +204,66 @@ private fun Reading(model: MainViewModel) {
             onDismiss = model::closeSheet,
         )
         Sheet.Browse -> BrowseSheet(
-            ui = state.browse.copy(savedCount = state.saved.size),
+            ui = state.browse,
             strings = browseStrings(),
-            onCollection = model::browseCollection,
-            onBook = model::browseBook,
-            onBack = model::browseBack,
-            onOpenSaved = {
-                model.loadSaved()
-                model.pushSheet(Sheet.Saved)
-            },
-            onOpenChapter = { chapter -> model.openChapter(chapter) },
-            onSearch = { model.pushSheet(Sheet.Search) },
-            onDismiss = model::closeSheet,
-        )
-        Sheet.Saved -> SavedSheet(
-            hadiths = state.savedHadiths,
-            strings = browseStrings(),
-            collectionTitles = mapOf(
-                Collection.Bukhari to stringResource(ReadingR.string.collection_bukhari),
-                Collection.Muslim to stringResource(ReadingR.string.collection_muslim),
-            ),
+            saved = state.savedHadiths,
             translation = state.english,
             undoVisible = state.snackbarUndo != null,
             undoLabel = stringResource(R.string.action_undo),
-            onUndo = model::undoRemove,
+            onTab = model::browseTab,
+            onBook = model::browseBook,
+            onBack = model::browseBack,
+            onOpenChapter = { chapter -> model.openChapter(chapter) },
             onOpen = { model.open(it) },
-            onRemove = { model.toggleSaved(it) },
+            onRemoveSaved = { model.toggleSaved(it) },
+            onUndo = model::undoRemove,
+            onSearch = { model.pushSheet(Sheet.Search) },
             onDismiss = model::closeSheet,
         )
         Sheet.Settings -> SettingsSheet(
-            ui = state.settings.copy(version = state.version),
+            ui = state.settings.copy(
+                theme = state.theme,
+                step = state.step,
+                english = state.english,
+                keepScreenOn = state.keepScreenOn,
+                version = state.version,
+                previewArabic = state.hadith?.arabic.orEmpty(),
+                previewEnglish = state.hadith?.english.orEmpty(),
+            ),
             strings = settingsStrings(),
+            onTheme = model::setTheme,
+            onStep = model::setStep,
+            onEnglish = model::setEnglish,
+            onKeepScreenOn = model::setKeepScreenOn,
             onDaily = { enabled -> if (enabled) enableDaily() else model.setDaily(false) },
             onTime = { model.pushSheet(Sheet.DailyHour) },
             onNotifications = { openNotificationSettings(context) { model.snackbar(feedbackUnavailable) } },
             onAbout = { model.pushSheet(Sheet.About) },
             onPrivacy = { model.pushSheet(Sheet.Privacy) },
             onFeedback = { feedback(context, state.version) { model.snackbar(feedbackUnavailable) } },
-            onReading = { model.pushSheet(Sheet.ReadingSettings) },
             onDismiss = model::closeSheet,
         )
-        Sheet.ReadingSettings -> ReadingSettingsSheet(
-            ui = state.settings.copy(
-                theme = state.theme,
-                step = state.step,
-                english = state.english,
-            ),
-            strings = settingsStrings(),
-            onTheme = model::setTheme,
-            onStep = model::setStep,
-            onEnglish = model::setEnglish,
-            onMore = { model.pushSheet(Sheet.Settings) },
-            onDismiss = model::closeSheet,
-        )
+        Sheet.Share -> {
+            val hadith = state.hadith
+            if (hadith != null) {
+                val book = state.book
+                ShareSheet(
+                    hadith = hadith,
+                    book = book,
+                    strings = shareStrings(),
+                    onShareImage = { file ->
+                        shareImage(context, file, hadith, book) { model.snackbar(shareUnavailable) }
+                        model.closeSheet()
+                    },
+                    onShareText = {
+                        shareText(context, hadith, book) { model.snackbar(shareUnavailable) }
+                        model.closeSheet()
+                    },
+                    onFailed = { model.snackbar(cardFailed) },
+                    onDismiss = model::closeSheet,
+                )
+            }
+        }
         Sheet.About -> AboutSheet(
             ui = state.settings.copy(version = state.version),
             strings = settingsStrings(),
@@ -451,16 +421,15 @@ private fun browseStrings(): BrowseStrings = BrowseStrings(
     title = stringResource(BrowseR.string.browse_sheet_name),
     bukhari = stringResource(SearchR.string.collection_bukhari),
     muslim = stringResource(SearchR.string.collection_muslim),
-    bukhariArabic = stringResource(BrowseR.string.browse_collection_bukhari_arabic),
-    muslimArabic = stringResource(BrowseR.string.browse_collection_muslim_arabic),
+    lastRead = stringResource(BrowseR.string.browse_tab_last_read),
     saved = stringResource(BrowseR.string.browse_section_saved),
     close = stringResource(R.string.action_close),
     back = stringResource(BrowseR.string.browse_back),
     search = stringResource(BrowseR.string.browse_search),
-    continueReading = stringResource(BrowseR.string.browse_continue),
     emptyTitle = stringResource(BrowseR.string.browse_empty_title),
     emptyBody = stringResource(BrowseR.string.browse_empty_body),
-    savedTitle = stringResource(BrowseR.string.saved_sheet_name),
+    lastReadEmptyTitle = stringResource(BrowseR.string.last_read_empty_title),
+    lastReadEmptyBody = stringResource(BrowseR.string.last_read_empty_body),
     savedEmptyTitle = stringResource(BrowseR.string.saved_empty_title),
     savedEmptyBody = stringResource(BrowseR.string.saved_empty_body),
     savedRemoved = stringResource(BrowseR.string.saved_removed),
@@ -479,9 +448,11 @@ private fun settingsStrings(): SettingsStrings = SettingsStrings(
     translations = stringResource(SettingsR.string.settings_title_translations),
     translationShow = stringResource(SettingsR.string.settings_translation_show),
     translationEnglish = stringResource(SettingsR.string.settings_translation_english),
-    reading = stringResource(SettingsR.string.settings_title_reading),
-    readingSubtitle = stringResource(SettingsR.string.settings_reading_subtitle),
-    moreSettings = stringResource(SettingsR.string.settings_more),
+    screen = stringResource(SettingsR.string.settings_title_screen),
+    keepScreenOn = stringResource(SettingsR.string.settings_keep_screen_on),
+    keepScreenOnSubtitle = stringResource(SettingsR.string.settings_keep_screen_on_subtitle),
+    previewArabic = stringResource(SettingsR.string.settings_preview_arabic),
+    previewEnglish = stringResource(SettingsR.string.settings_preview_english),
     daily = stringResource(SettingsR.string.settings_title_daily),
     dailyOn = stringResource(SettingsR.string.settings_daily_subtitle_on),
     dailyOff = stringResource(SettingsR.string.settings_daily_off),
@@ -528,7 +499,19 @@ private fun searchStrings(): SearchStrings = SearchStrings(
     exampleBook = stringResource(SearchR.string.search_example_book),
 )
 
-private fun shareCaption(context: Context, hadith: Hadith, book: Book?): String {
+@Composable
+private fun shareStrings(): ShareStrings = ShareStrings(
+    title = stringResource(ReadingR.string.share_sheet_name),
+    image = stringResource(ReadingR.string.share_as_image),
+    text = stringResource(ReadingR.string.share_as_text),
+    preparing = stringResource(ReadingR.string.share_preparing_image),
+    dimensions = stringResource(ReadingR.string.share_dimensions),
+    preview = stringResource(ReadingR.string.share_preview),
+    failed = stringResource(R.string.share_card_failed),
+    close = stringResource(R.string.action_close),
+)
+
+private fun imageCaption(context: Context, hadith: Hadith, book: Book?): String {
     val short = context.getString(
         if (hadith.reference.collection == Collection.Bukhari) ReadingR.string.collection_bukhari_short
         else ReadingR.string.collection_muslim_short
@@ -537,36 +520,42 @@ private fun shareCaption(context: Context, hadith: Hadith, book: Book?): String 
     return buildString {
         append(short).append(' ').append(hadith.reference.number).append(" · ").append(grade)
         if (!book?.titleEn.isNullOrBlank()) {
-            append('\n').append(book?.titleEn)
+            append('\n').append(book.titleEn)
+        }
+    }
+}
+
+private fun textCaption(context: Context, hadith: Hadith, book: Book?): String {
+    val name = context.getString(
+        if (hadith.reference.collection == Collection.Bukhari) ReadingR.string.collection_bukhari
+        else ReadingR.string.collection_muslim
+    )
+    val grade = hadith.gradeEn ?: context.getString(ReadingR.string.grade_sahih)
+    return buildString {
+        append(name).append(' ').append(hadith.reference.number).append(" · ").append(grade)
+        if (!book?.titleEn.isNullOrBlank()) {
+            append('\n').append(book.titleEn)
         }
         append("\n\n").append(hadith.arabic)
         if (hadith.english.isNotBlank()) append("\n\n").append(hadith.english)
     }
 }
 
-private fun shareCards(context: Context, files: List<File>, caption: String, unavailable: () -> Unit) {
+private fun shareImage(
+    context: Context,
+    file: File,
+    hadith: Hadith,
+    book: Book?,
+    unavailable: () -> Unit,
+) {
     try {
-        val authority = context.packageName + ".share"
-        val uris = files.map { FileProvider.getUriForFile(context, authority, it) }
-        if (uris.isEmpty()) {
-            unavailable()
-            return
+        val uri = FileProvider.getUriForFile(context, context.packageName + ".share", file)
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "image/png"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            putExtra(Intent.EXTRA_TEXT, imageCaption(context, hadith, book))
         }
-        val intent = if (uris.size == 1) {
-            Intent(Intent.ACTION_SEND).apply {
-                type = "image/png"
-                putExtra(Intent.EXTRA_STREAM, uris.first())
-            }
-        } else {
-            Intent(Intent.ACTION_SEND_MULTIPLE).apply {
-                type = "image/png"
-                putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
-            }
-        }
-        intent.putExtra(Intent.EXTRA_TEXT, caption)
-        intent.clipData = ClipData.newRawUri("hadith", uris.first()).apply {
-            for (uri in uris.drop(1)) addItem(ClipData.Item(uri))
-        }
+        intent.clipData = ClipData.newRawUri("hadith", uri)
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         val chooser = Intent.createChooser(intent, null).apply {
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -574,7 +563,27 @@ private fun shareCards(context: Context, files: List<File>, caption: String, una
         if (context !is Activity) chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(chooser)
     } catch (e: Throwable) {
-        Log.e("HadithShare", "the share sheet could not be opened", e)
+        Log.e("HadithShare", "the image share could not be opened", e)
+        unavailable()
+    }
+}
+
+private fun shareText(
+    context: Context,
+    hadith: Hadith,
+    book: Book?,
+    unavailable: () -> Unit,
+) {
+    try {
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, textCaption(context, hadith, book))
+        }
+        val chooser = Intent.createChooser(intent, null)
+        if (context !is Activity) chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        context.startActivity(chooser)
+    } catch (e: Throwable) {
+        Log.e("HadithShare", "the text share could not be opened", e)
         unavailable()
     }
 }

@@ -12,6 +12,8 @@ import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import io.github.muntasimulhaque.hadith.ui.R
 
@@ -29,6 +31,13 @@ import io.github.muntasimulhaque.hadith.ui.R
  * x-height is large and Kitab's is small, so 26/16 reads as a translation,
  * while 26/18 reads as a parallel text. The translation is smaller, not
  * larger, than the Arabic (owner decision, 0.6).
+ *
+ * The page has four vertical measures, and none of them is the same: the line
+ * inside a paragraph, the paragraph, the section a chapter head opens, and the
+ * language switch from the Arabic to the English. The chapter's Arabic is a
+ * heading cut above the body, centred and tighter, and the chapter's English is
+ * the body's size in a firmer weight, so a heading never reads as another
+ * paragraph and never becomes a caption (owner decision, 0.7).
  */
 
 /** The five steps: 1 the smallest, 3 the default, 5 the largest. */
@@ -129,25 +138,73 @@ fun readingEnglish(step: Int): TextStyle = TextStyle(
 fun readingEnglishNarrator(step: Int): TextStyle =
     readingEnglish(step).copy(fontStyle = FontStyle.Italic)
 
-/** A chapter's Arabic title: the body's size at the reader's step. */
+/**
+ * A chapter's Arabic title: a heading cut above the body, not a step on the
+ * scale. 1.08 lands between the 26 and 29 body steps, so the heading never
+ * looks like the reader changed the text size, while the tighter leading holds
+ * the heading together. The colour and the centring finish the distinction
+ * (owner decision, 0.7).
+ */
 fun chapterArabic(step: Int): TextStyle = TextStyle(
     fontFamily = Kitab,
-    fontSize = Steps.arabicSize(step).sp,
-    lineHeight = (Steps.arabicSize(step) * 1.55f).sp,
+    fontSize = (Steps.arabicSize(step) * 1.08f).sp,
+    lineHeight = (Steps.arabicSize(step) * 1.08f * 1.45f).sp,
     lineHeightStyle = trim(),
     fontSynthesis = FontSynthesis.None,
     localeList = ArabicLocale,
 )
 
-/** A chapter's English title: the body's size at the reader's step, a little firmer. */
+/**
+ * A chapter's English title: the body's size in SemiBold. It is the same
+ * heading in the other voice, so it is a little firmer, never smaller; the
+ * tighter leading and the muted colour keep it under the Arabic (owner
+ * decision, 0.7).
+ */
 fun chapterEnglish(step: Int): TextStyle = TextStyle(
     fontFamily = LiterataReading[Steps.index(step)],
     fontSize = Steps.englishSize(step).sp,
-    fontWeight = FontWeight.Medium,
-    lineHeight = (Steps.englishSize(step) * 1.4f).sp,
+    fontWeight = FontWeight.SemiBold,
+    lineHeight = (Steps.englishSize(step) * 1.35f).sp,
+    lineHeightStyle = trim(),
     fontSynthesis = FontSynthesis.None,
     localeList = EnglishLocale,
 )
+
+/**
+ * The page's running head: the collection and the book, then the hadith's
+ * number. It is the app's voice, not the book's, so it is Inter, small and
+ * letterspaced; the number is the line's teal word (owner decision, 0.7).
+ */
+fun runningHead(): TextStyle = TextStyle(
+    fontFamily = Inter,
+    fontSize = 13.sp,
+    fontWeight = FontWeight.Medium,
+    lineHeight = 18.sp,
+    letterSpacing = 0.04.em,
+    fontSynthesis = FontSynthesis.None,
+    localeList = EnglishLocale,
+)
+
+/** The gap between two Arabic paragraphs, a little wider than a line's own lead. */
+fun arabicParagraphGap(step: Int): TextUnit = (Steps.arabicSize(step) * 0.95f).sp
+
+/** The gap between two English paragraphs, a little wider than a line's own lead. */
+fun englishParagraphGap(step: Int): TextUnit = (Steps.englishSize(step) * 0.85f).sp
+
+/** The breath between the Arabic and the English: the largest gap in the page. */
+fun languageGap(step: Int): TextUnit = (Steps.englishSize(step) * 2.0f).sp
+
+/** The air above a chapter head, larger than a paragraph gap. */
+fun chapterTopGap(step: Int): TextUnit = (Steps.arabicSize(step) * 1.2f).sp
+
+/** The air under a chapter head, before its first narration. */
+fun chapterBottomGap(step: Int): TextUnit = (Steps.arabicSize(step) * 1.0f).sp
+
+/** The small gap between a chapter's Arabic title and its English title. */
+fun chapterLanguageGap(step: Int): TextUnit = (Steps.englishSize(step) * 0.35f).sp
+
+/** The gap between the running head and the chapter head, or the body. */
+fun runningHeadGap(step: Int): TextUnit = (Steps.arabicSize(step) * 1.2f).sp
 
 fun uiLabel(): TextStyle = TextStyle(
     fontFamily = Inter,

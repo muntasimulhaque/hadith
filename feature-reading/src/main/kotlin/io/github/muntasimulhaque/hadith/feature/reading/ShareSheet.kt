@@ -1,0 +1,189 @@
+package io.github.muntasimulhaque.hadith.feature.reading
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import io.github.muntasimulhaque.hadith.core.Book
+import io.github.muntasimulhaque.hadith.core.Hadith
+import io.github.muntasimulhaque.hadith.ui.kit.AppSheet
+import io.github.muntasimulhaque.hadith.ui.kit.TextButton
+import io.github.muntasimulhaque.hadith.ui.theme.LocalPalette
+import io.github.muntasimulhaque.hadith.ui.theme.uiLabel
+import io.github.muntasimulhaque.hadith.ui.theme.uiMuted
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** Every sentence the share sheet says, in one place. */
+data class ShareStrings(
+    val title: String,
+    val image: String,
+    val text: String,
+    val preparing: String,
+    val dimensions: String,
+    val preview: String,
+    val failed: String,
+    val close: String,
+)
+
+/**
+ * The share sheet: the card as it will be sent, then two equal choices side by
+ * side, Share as image and Share as text. The preview is the actual card at
+ * half scale, not a second layout; the dimensions are the real ones. Image
+ * sends one file; text sends the whole hadith. The sheet prepares the card on
+ * IO and never blocks the frame (owner decision, 0.7).
+ */
+@Composable
+fun ShareSheet(
+    hadith: Hadith,
+    book: Book?,
+    strings: ShareStrings,
+    onShareImage: (java.io.File) -> Unit,
+    onShareText: () -> Unit,
+    onFailed: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val palette = LocalPalette.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var card by remember { mutableStateOf<ShareCard.Card?>(null) }
+    var preview by remember { mutableStateOf<CardPreview?>(null) }
+    var preparing by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+
+    LaunchedEffect(hadith.reference.toString(), book?.number) {
+        failed = false
+        try {
+            val built = withContext(Dispatchers.IO) { ShareCard.prepare(context, hadith, book) }
+            val image = withContext(Dispatchers.IO) { built.preview() }
+            card = built
+            preview = image
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            failed = true
+            onFailed()
+        }
+    }
+    val shown = preview
+    DisposableEffect(shown) {
+        onDispose { shown?.bitmap?.recycle() }
+    }
+
+    AppSheet(
+        title = strings.title,
+        onDismiss = onDismiss,
+        closeDescription = strings.close,
+        full = true,
+    ) {
+        Column(Modifier.fillMaxSize()) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                val bitmap = preview?.bitmap
+                if (bitmap != null) {
+                    Image(
+                        bitmap = bitmap.asImageBitmap(),
+                        contentDescription = strings.preview,
+                        modifier = Modifier.fillMaxWidth(),
+                        contentScale = ContentScale.FillWidth,
+                    )
+                } else {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(320.dp)
+                            .background(palette.background),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (failed) {
+                            Text(
+                                strings.failed,
+                                style = uiLabel(),
+                                color = palette.muted,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.padding(24.dp),
+                            )
+                        }
+                    }
+                }
+            }
+            if (preview != null) {
+                val p = preview
+                if (p != null) {
+                    Text(
+                        String.format(strings.dimensions, p.width, p.height),
+                        style = uiMuted(),
+                        color = palette.muted,
+                        modifier = Modifier.padding(top = 12.dp, bottom = 12.dp),
+                    )
+                }
+            }
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 24.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextButton(
+                    text = if (preparing) strings.preparing else strings.image,
+                    onClick = {
+                        val ready = card
+                        if (ready != null && !preparing) {
+                            preparing = true
+                            scope.launch {
+                                try {
+                                    val file = withContext(Dispatchers.IO) { ready.render(context) }
+                                    onShareImage(file)
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (e: Throwable) {
+                                    onFailed()
+                                } finally {
+                                    preparing = false
+                                }
+                            }
+                        }
+                    },
+                    modifier = Modifier.weight(1f),
+                    enabled = card != null && !preparing,
+                )
+                TextButton(
+                    text = strings.text,
+                    onClick = onShareText,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}

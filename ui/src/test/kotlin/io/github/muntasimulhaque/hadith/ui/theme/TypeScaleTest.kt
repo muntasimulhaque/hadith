@@ -1,21 +1,35 @@
 package io.github.muntasimulhaque.hadith.ui.theme
 
+import androidx.compose.ui.text.font.FontWeight
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The reading's scale stays in its lanes: the five steps move every line of
- * the page, the chapter head is the body's size at each step, and the English
- * stays a translation rather than a second body (owner decision, 0.6).
+ * The reading's scale stays in its lanes: the five steps move every line of the
+ * page, the chapter's Arabic is a heading cut above the body, its English is
+ * the body a little firmer, and the page's four vertical measures keep their
+ * order at every step (owner decision, 0.7; 0.6).
  */
 class TypeScaleTest {
 
     @Test
-    fun `the chapter head is the body at every step`() {
+    fun `the chapter's Arabic is a heading cut above the body`() {
+        for (step in 1..5) {
+            val ratio = chapterArabic(step).fontSize.value / readingArabic(step).fontSize.value
+            assertTrue("step " + step + " ratio " + ratio, ratio in 1.06f..1.10f)
+            val leading = chapterArabic(step).lineHeight.value / chapterArabic(step).fontSize.value
+            assertTrue("step " + step + " leading " + leading, leading in 1.40f..1.50f)
+        }
+    }
+
+    @Test
+    fun `the chapter's English is the body a little firmer`() {
         for (step in 1..5) {
             assertEquals(readingEnglish(step).fontSize.value, chapterEnglish(step).fontSize.value)
-            assertEquals(readingArabic(step).fontSize.value, chapterArabic(step).fontSize.value)
+            assertEquals(FontWeight.SemiBold, chapterEnglish(step).fontWeight)
+            val leading = chapterEnglish(step).lineHeight.value / chapterEnglish(step).fontSize.value
+            assertTrue("step " + step + " leading " + leading, leading in 1.30f..1.40f)
         }
     }
 
@@ -40,6 +54,21 @@ class TypeScaleTest {
         for (step in 1..5) {
             val style = readingArabic(step)
             assertTrue(style.lineHeight.value / style.fontSize.value >= 1.7f)
+        }
+    }
+
+    @Test
+    fun `the page's gaps keep their order at every step`() {
+        for (step in 1..5) {
+            val arabicLineExtra = readingArabic(step).lineHeight.value - readingArabic(step).fontSize.value
+            val englishLineExtra = readingEnglish(step).lineHeight.value - readingEnglish(step).fontSize.value
+            assertTrue("step " + step + " Arabic paragraph over its line", arabicParagraphGap(step).value > arabicLineExtra)
+            assertTrue("step " + step + " English paragraph over its line", englishParagraphGap(step).value > englishLineExtra)
+            assertTrue("step " + step + " language over English paragraph", languageGap(step).value > englishParagraphGap(step).value)
+            assertTrue("step " + step + " section over paragraph", chapterTopGap(step).value > arabicParagraphGap(step).value)
+            assertTrue("step " + step + " chapter foot over paragraph", chapterBottomGap(step).value > arabicParagraphGap(step).value)
+            assertTrue("step " + step + " running head over paragraph", runningHeadGap(step).value > arabicParagraphGap(step).value)
+            assertTrue("step " + step + " heading pair is tight", chapterLanguageGap(step).value < englishParagraphGap(step).value)
         }
     }
 

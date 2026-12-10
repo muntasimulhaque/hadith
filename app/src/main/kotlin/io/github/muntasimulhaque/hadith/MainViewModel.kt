@@ -23,7 +23,7 @@ import io.github.muntasimulhaque.hadith.data.ContentException
 import io.github.muntasimulhaque.hadith.data.ContentState
 import io.github.muntasimulhaque.hadith.data.Graph
 import io.github.muntasimulhaque.hadith.data.SearchHit
-import io.github.muntasimulhaque.hadith.feature.browse.BrowseLevel
+import io.github.muntasimulhaque.hadith.feature.browse.BrowseTab
 import io.github.muntasimulhaque.hadith.feature.browse.BrowseUi
 import io.github.muntasimulhaque.hadith.feature.reading.ReadingPage
 import io.github.muntasimulhaque.hadith.feature.search.SearchUi
@@ -51,6 +51,7 @@ data class AppState(
     val theme: String = "system",
     val step: Int = 3,
     val english: Boolean = true,
+    val keepScreenOn: Boolean = true,
     val collection: Collection = Collection.Bukhari,
     val firstSort: Int = 0,
     val pageCount: Int = 0,
@@ -81,9 +82,8 @@ sealed interface Sheet {
     data object None : Sheet
     data object Search : Sheet
     data object Browse : Sheet
-    data object Saved : Sheet
     data object Settings : Sheet
-    data object ReadingSettings : Sheet
+    data object Share : Sheet
     data object About : Sheet
     data object Privacy : Sheet
     data object DailyOffer : Sheet
@@ -111,6 +111,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private var searchJob: Job? = null
     private var savedJob: Job? = null
+    private var historyJob: Job? = null
     private var browseJob: Job? = null
     private var positionJob: Job? = null
     private var lastSavedPosition: String? = null
@@ -131,9 +132,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private data class Library(
         val books: List<Book>,
         val chapters: List<Chapter>,
-        val counts: Map<Collection, Int>,
     ) {
-        val bookCounts: Map<Collection, Int> = books.groupingBy { it.collection }.eachCount()
         val bookTitles: Map<String, String> = books.associate { it.collection.id + ":" + it.number to it.titleEn }
         val indexedBooks: List<Pair<Book, List<Normalize.Word>>> = books.map { book ->
             book to Normalize.words(book.titleEn + " " + book.titleAr + " " + book.number)
@@ -156,6 +155,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 theme = fast.theme() ?: it.theme,
                 step = fast.textStep() ?: it.step,
                 english = fast.english() ?: it.english,
+                keepScreenOn = fast.keepScreenOn() ?: it.keepScreenOn,
             )
         }
         viewModelScope.launch(Dispatchers.IO) {
@@ -164,6 +164,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     graph.fast.setTheme(snapshot.theme)
                     graph.fast.setTextStep(snapshot.textStep)
                     graph.fast.setEnglish(snapshot.english)
+                    graph.fast.setKeepScreenOn(snapshot.keepScreenOn)
                 } catch (e: Throwable) {
                     Log.e(ContentDatabase.TAG, "the first-frame settings could not be mirrored", e)
                 }
@@ -172,6 +173,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         theme = snapshot.theme,
                         step = snapshot.textStep,
                         english = snapshot.english,
+                        keepScreenOn = snapshot.keepScreenOn,
                         daily = snapshot.daily,
                         dailyMinute = snapshot.dailyMinute,
                         dailyBlocked = !notificationsEnabled(),
@@ -179,6 +181,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             theme = snapshot.theme,
                             step = snapshot.textStep,
                             english = snapshot.english,
+                            keepScreenOn = snapshot.keepScreenOn,
                             dailyEnabled = snapshot.daily,
                             dailyMinute = snapshot.dailyMinute,
                         ),
@@ -290,30 +293,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         libraryCache ?: withContext(Dispatchers.IO) {
             val books = Collection.entries.flatMap { graph.reading.books(it) }
             val chapters = Collection.entries.flatMap { graph.reading.chapters(it) }
-            val counts = Collection.entries.associateWith { graph.reading.count(it) }
-            Library(books, chapters, counts).also { libraryCache = it }
-        }
-    }
-
-    private fun loadLibrary() {
-        viewModelScope.launch {
-            try {
-                val lib = library()
-                _state.update { current ->
-                    current.copy(
-                        search = current.search.copy(bookTitles = lib.bookTitles),
-                        browse = current.browse.copy(
-                            counts = lib.counts,
-                            bookCounts = lib.bookCounts,
-                            savedCount = current.saved.size,
-                        ),
-                    )
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Throwable) {
-                Log.e(ContentDatabase.TAG, "the library could not be read", e)
-            }
+            Library(books, chapters).also { libraryCache = it }
         }
     }
 
@@ -328,6 +308,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Moves the reading to [reference] and closes every sheet. */
     fun open(reference: Reference) {
+        if (reference == _state.value.hadith?.reference) {
+            closeAllSheets()
+            return
+        }
         val generation = ++openGeneration
         viewModelScope.launch {
             openMutex.withLock {
@@ -737,6 +721,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         graph.fast.setEnglish(value)
     }
 
+    fun setKeepScreenOn(value: Boolean) = writePreference {
+        prefs.setKeepScreenOn(value)
+        graph.fast.setKeepScreenOn(value)
+    }
+
     fun setDaily(enabled: Boolean) {
         if (enabled && !notificationsEnabled()) {
             _state.update {
@@ -846,46 +835,91 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /** Opens Contents on its root, with the current book and chapter marked. */
+    /** Opens Contents on the reader's own collection, with the current book and chapter marked. */
     fun loadBrowse() {
         val current = _state.value
+        val tab = if (current.collection == Collection.Muslim) BrowseTab.Muslim else BrowseTab.Bukhari
         _state.update {
             it.copy(
                 browse = it.browse.copy(
-                    level = BrowseLevel.Root,
+                    tab = tab,
                     collection = current.collection,
                     book = null,
+                    books = emptyList(),
+                    chapters = emptyList(),
                     current = current.chapter?.place,
                     currentReference = current.hadith?.reference,
                     currentBookTitle = current.book?.titleEn.orEmpty(),
-                    savedCount = current.saved.size,
+                    historyLoading = false,
+                    booksLoading = true,
                 )
             )
         }
-        loadLibrary()
         loadBrowseData(current.collection)
     }
 
-    fun browseCollection(collection: Collection) {
-        _state.update {
-            it.copy(browse = it.browse.copy(level = BrowseLevel.Books, collection = collection, book = null))
+    /** Switches Contents to one of its four doors. */
+    fun browseTab(tab: BrowseTab) {
+        when (tab) {
+            BrowseTab.LastRead -> {
+                browseJob?.cancel()
+                _state.update {
+                    it.copy(browse = it.browse.copy(tab = tab, book = null, historyLoading = true))
+                }
+                loadHistory()
+            }
+            BrowseTab.Saved -> {
+                browseJob?.cancel()
+                _state.update { it.copy(browse = it.browse.copy(tab = tab, book = null)) }
+                loadSaved()
+            }
+            BrowseTab.Bukhari, BrowseTab.Muslim -> {
+                val collection = tab.collection ?: return
+                _state.update {
+                    it.copy(browse = it.browse.copy(tab = tab, collection = collection, book = null, books = emptyList(), chapters = emptyList(), booksLoading = true))
+                }
+                loadBrowseData(collection)
+            }
         }
-        loadBrowseData(collection)
     }
 
     fun browseBook(book: Int?) {
-        _state.update {
-            it.copy(browse = it.browse.copy(level = if (book == null) BrowseLevel.Books else BrowseLevel.Chapters, book = book))
-        }
+        _state.update { it.copy(browse = it.browse.copy(book = book)) }
     }
 
     fun browseBack() {
         _state.update { current ->
-            val browse = current.browse
-            when (browse.level) {
-                BrowseLevel.Root -> current
-                BrowseLevel.Books -> current.copy(browse = browse.copy(level = BrowseLevel.Root, book = null))
-                BrowseLevel.Chapters -> current.copy(browse = browse.copy(level = BrowseLevel.Books, book = null))
+            if (current.browse.book == null) current
+            else current.copy(browse = current.browse.copy(book = null))
+        }
+    }
+
+    /** The reader's last places, newest first. Missing references are skipped. */
+    fun loadHistory() {
+        historyJob?.cancel()
+        historyJob = viewModelScope.launch {
+            try {
+                val (titles, hadiths) = withContext(Dispatchers.IO) {
+                    val books = Collection.entries.flatMap { graph.reading.books(it) }
+                    val titles = books.associate { it.collection.id + ":" + it.number to it.titleEn }
+                    val refs = graph.fast.history()
+                    titles to refs.mapNotNull { graph.search.resolve(it) }
+                }
+                _state.update { current ->
+                    if (current.browse.tab != BrowseTab.LastRead) return@update current
+                    current.copy(
+                        browse = current.browse.copy(
+                            history = hadiths,
+                            historyLoading = false,
+                            bookTitles = titles,
+                        )
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                Log.e(ContentDatabase.TAG, "the last read list could not be read", e)
+                _state.update { it.copy(browse = it.browse.copy(historyLoading = false)) }
             }
         }
     }
@@ -894,9 +928,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         browseJob?.cancel()
         browseJob = viewModelScope.launch {
             try {
-                val lib = library()
-                val books = lib.books.filter { it.collection == collection }
-                val chapters = lib.chapters.filter { it.collection == collection }
+                val (books, chapters, titles) = withContext(Dispatchers.IO) {
+                    val allBooks = Collection.entries.flatMap { graph.reading.books(it) }
+                    Triple(
+                        allBooks.filter { it.collection == collection },
+                        graph.reading.chapters(collection),
+                        allBooks.associate { it.collection.id + ":" + it.number to it.titleEn },
+                    )
+                }
                 val current = _state.value
                 val place = if (current.collection == collection) current.chapter?.place else null
                 _state.update { latest ->
@@ -905,9 +944,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             collection = collection,
                             books = books,
                             chapters = chapters,
-                            counts = lib.counts,
-                            bookCounts = lib.bookCounts,
-                            savedCount = latest.saved.size,
+                            bookTitles = titles,
+                            booksLoading = false,
                             current = place,
                             currentReference = latest.browse.currentReference,
                             currentBookTitle = latest.browse.currentBookTitle,
@@ -918,6 +956,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 throw e
             } catch (e: Throwable) {
                 Log.e(ContentDatabase.TAG, "browse could not be read", e)
+                _state.update { it.copy(browse = it.browse.copy(booksLoading = false)) }
                 snackbar(app.getString(R.string.reading_trouble))
             }
         }

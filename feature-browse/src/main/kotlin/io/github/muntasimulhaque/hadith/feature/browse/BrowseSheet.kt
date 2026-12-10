@@ -23,7 +23,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextDirection
@@ -33,15 +32,17 @@ import io.github.muntasimulhaque.hadith.core.Book
 import io.github.muntasimulhaque.hadith.core.Chapter
 import io.github.muntasimulhaque.hadith.core.ChapterPlace
 import io.github.muntasimulhaque.hadith.core.Collection
+import io.github.muntasimulhaque.hadith.core.Hadith
 import io.github.muntasimulhaque.hadith.core.Reference
 import io.github.muntasimulhaque.hadith.core.bareArabic
 import io.github.muntasimulhaque.hadith.core.bareEnglish
 import io.github.muntasimulhaque.hadith.core.place
 import io.github.muntasimulhaque.hadith.ui.glyph.Glyph
 import io.github.muntasimulhaque.hadith.ui.glyph.GlyphIcon
-import io.github.muntasimulhaque.hadith.ui.kit.ActionRow
 import io.github.muntasimulhaque.hadith.ui.kit.AppSheet
+import io.github.muntasimulhaque.hadith.ui.kit.EmptyNote
 import io.github.muntasimulhaque.hadith.ui.kit.GlyphButton
+import io.github.muntasimulhaque.hadith.ui.kit.TextButton
 import io.github.muntasimulhaque.hadith.ui.theme.LocalPalette
 import io.github.muntasimulhaque.hadith.ui.theme.Space
 import io.github.muntasimulhaque.hadith.ui.theme.uiLabelMedium
@@ -50,39 +51,36 @@ import io.github.muntasimulhaque.hadith.ui.theme.uiMuted
 import io.github.muntasimulhaque.hadith.ui.theme.uiNumber
 import io.github.muntasimulhaque.hadith.ui.theme.uiRowTitle
 
-/** The three levels Contents walks: the library, a collection's books, a book's chapters. */
-enum class BrowseLevel { Root, Books, Chapters }
-
 /** What Contents draws, handed from the app. */
 data class BrowseUi(
-    val level: BrowseLevel = BrowseLevel.Root,
+    val tab: BrowseTab = BrowseTab.Bukhari,
     val collection: Collection = Collection.Bukhari,
     val book: Int? = null,
     val books: List<Book> = emptyList(),
     val chapters: List<Chapter> = emptyList(),
-    val counts: Map<Collection, Int> = emptyMap(),
-    val bookCounts: Map<Collection, Int> = emptyMap(),
-    val savedCount: Int = 0,
     val current: ChapterPlace? = null,
     val currentReference: Reference? = null,
     val currentBookTitle: String = "",
+    val history: List<Hadith> = emptyList(),
+    val historyLoading: Boolean = false,
+    val booksLoading: Boolean = false,
+    val bookTitles: Map<String, String> = emptyMap(),
 )
 
-/** Every sentence Contents and Saved say, in one place. */
+/** Every sentence Contents, Last Read, and Saved say, in one place. */
 data class BrowseStrings(
     val title: String,
     val bukhari: String,
     val muslim: String,
-    val bukhariArabic: String,
-    val muslimArabic: String,
+    val lastRead: String,
     val saved: String,
     val close: String,
     val back: String,
     val search: String,
-    val continueReading: String,
     val emptyTitle: String,
     val emptyBody: String,
-    val savedTitle: String,
+    val lastReadEmptyTitle: String,
+    val lastReadEmptyBody: String,
     val savedEmptyTitle: String,
     val savedEmptyBody: String,
     val savedRemoved: String,
@@ -90,211 +88,147 @@ data class BrowseStrings(
 )
 
 /**
- * Contents: the library, a collection's books, and a book's chapters, one
- * level at a time. The root is always the root; the current book and chapter
- * are marked, never used as the opening level. A row with a chevron is a door;
- * a radio button is a choice, and this sheet makes no choices (owner decision, 0.6). There is no filter; the one search lives in the Search sheet.
+ * Contents: four doors at the top, then the chosen list. The two collections
+ * open their books; a book opens its chapters; Last Read opens the reader's
+ * last places; Saved opens what they kept. The four doors stay visible at the
+ * top level, so switching is one tap; only a book's chapters step them aside,
+ * the way a detail page does (owner decision, 0.7).
  *
- * The current row wears a 2 dp teal edge and a light tint, not a full card.
- * No rule separates the rows (owner decision, 0.6). The sheet's back chevron
- * walks one level up; the handle and Back close it.
+ * The doors are words, not cards: no counts, no Arabic names, no glyphs, no
+ * descriptions. The list below carries the content. A row with a chevron is a
+ * row inside a list; the doors are buttons (owner decision, 0.7).
  */
 @Composable
 fun BrowseSheet(
     ui: BrowseUi,
     strings: BrowseStrings,
-    onCollection: (Collection) -> Unit,
+    saved: List<Hadith>,
+    translation: Boolean,
+    undoVisible: Boolean,
+    undoLabel: String,
+    onTab: (BrowseTab) -> Unit,
     onBook: (Int?) -> Unit,
     onBack: () -> Unit,
-    onOpenSaved: () -> Unit,
     onOpenChapter: (Chapter) -> Unit,
+    onOpen: (Reference) -> Unit,
+    onRemoveSaved: (Reference) -> Unit,
+    onUndo: () -> Unit,
     onSearch: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val palette = LocalPalette.current
     val selectedBook = remember(ui.books, ui.book) { ui.books.firstOrNull { it.number == ui.book } }
-    val title = when (ui.level) {
-        BrowseLevel.Root -> strings.title
-        BrowseLevel.Books -> if (ui.collection == Collection.Muslim) strings.muslim else strings.bukhari
-        BrowseLevel.Chapters -> selectedBook?.titleEn ?: strings.title
-    }
+    val title = if (ui.book != null) selectedBook?.titleEn ?: strings.title else strings.title
     val chapters = remember(ui.chapters, ui.book) {
         ui.book?.let { number -> ui.chapters.filter { it.bookNumber == number } }.orEmpty()
     }
     val listState = rememberLazyListState()
-    LaunchedEffect(ui.level, ui.book, ui.current, ui.books, ui.chapters) {
-        val target = when (ui.level) {
-            BrowseLevel.Root -> -1
-            BrowseLevel.Books -> ui.books.indexOfFirst { it.number == ui.current?.book }
-            BrowseLevel.Chapters -> chapters.indexOfFirst { it.place == ui.current }
+    LaunchedEffect(ui.tab, ui.book, ui.current, ui.books, ui.chapters) {
+        val target = when {
+            ui.tab == BrowseTab.LastRead || ui.tab == BrowseTab.Saved -> 0
+            ui.book == null -> ui.books.indexOfFirst { it.number == ui.current?.book }.takeIf { it >= 0 } ?: 0
+            else -> chapters.indexOfFirst { it.place == ui.current }.takeIf { it >= 0 } ?: 0
         }
-        if (target >= 0) listState.scrollToItem(target)
+        listState.scrollToItem(target)
     }
+
     AppSheet(
         title = title,
         onDismiss = onDismiss,
         closeDescription = strings.close,
         backDescription = strings.back,
-        onBack = if (ui.level == BrowseLevel.Root) null else onBack,
+        onBack = if (ui.book != null) onBack else null,
         trailing = {
             GlyphButton(Glyph.Search, strings.search, onSearch)
         },
         full = true,
     ) {
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxWidth().weight(1f),
-            contentPadding = PaddingValues(bottom = 48.dp),
-        ) {
-            when (ui.level) {
-                BrowseLevel.Root -> {
-                    item(key = "continue") {
-                        ContinueRow(ui, strings, onDismiss)
-                    }
-                    item(key = "bukhari") {
-                        CollectionRow(
-                            title = strings.bukhari,
-                            arabic = strings.bukhariArabic,
-                            count = ui.counts[Collection.Bukhari] ?: 0,
-                            bookCount = ui.bookCounts[Collection.Bukhari] ?: 0,
-                            current = ui.currentReference?.collection == Collection.Bukhari,
-                            onClick = { onCollection(Collection.Bukhari) },
-                        )
-                    }
-                    item(key = "muslim") {
-                        CollectionRow(
-                            title = strings.muslim,
-                            arabic = strings.muslimArabic,
-                            count = ui.counts[Collection.Muslim] ?: 0,
-                            bookCount = ui.bookCounts[Collection.Muslim] ?: 0,
-                            current = ui.currentReference?.collection == Collection.Muslim,
-                            onClick = { onCollection(Collection.Muslim) },
-                        )
-                    }
-                    item(key = "saved") {
-                        SavedRow(strings, ui.savedCount, onOpenSaved)
+        if (ui.book == null) {
+            BrowseTabs(
+                selected = ui.tab,
+                strings = strings,
+                onTab = onTab,
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
+        }
+        when (ui.tab) {
+            BrowseTab.LastRead -> {
+                if (ui.historyLoading && ui.history.isEmpty()) {
+                    Box(Modifier.fillMaxWidth().weight(1f))
+                } else {
+                    HistoryList(
+                        hadiths = ui.history,
+                        strings = strings,
+                        bookTitles = ui.bookTitles,
+                        translation = translation,
+                        current = ui.currentReference,
+                        onOpen = onOpen,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+            BrowseTab.Saved -> {
+                SavedList(
+                    hadiths = saved,
+                    strings = strings,
+                    bookTitles = ui.bookTitles,
+                    translation = translation,
+                    onOpen = onOpen,
+                    onRemove = onRemoveSaved,
+                    modifier = Modifier.weight(1f),
+                )
+                if (undoVisible) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 24.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(strings.savedRemoved, style = uiMuted(), color = palette.muted, modifier = Modifier.weight(1f))
+                        TextButton(undoLabel, onUndo)
                     }
                 }
-                BrowseLevel.Books -> {
-                    if (ui.books.isEmpty()) {
-                        item(key = "empty") { EmptyRow(strings.emptyTitle, strings.emptyBody) }
+            }
+            BrowseTab.Bukhari, BrowseTab.Muslim -> {
+                if (ui.book == null) {
+                    if (ui.books.isEmpty() && ui.booksLoading) {
+                        Box(Modifier.fillMaxWidth().weight(1f))
+                    } else if (ui.books.isEmpty()) {
+                        EmptyNote(strings.emptyTitle, strings.emptyBody)
                     } else {
-                        items(ui.books, key = { "b:" + it.number }) { book ->
-                            BookRow(
-                                book = book,
-                                current = ui.current?.book == book.number,
-                                onClick = { onBook(book.number) },
-                            )
+                        LazyColumn(
+                            state = listState,
+                            modifier = Modifier.fillMaxWidth().weight(1f),
+                            contentPadding = PaddingValues(bottom = 48.dp),
+                        ) {
+                            items(ui.books, key = { "b:" + it.number }) { book ->
+                                BookRow(
+                                    book = book,
+                                    current = ui.current?.book == book.number,
+                                    onClick = { onBook(book.number) },
+                                )
+                            }
                         }
                     }
-                }
-                BrowseLevel.Chapters -> {
+                } else {
                     if (chapters.isEmpty()) {
-                        item(key = "empty") { EmptyRow(strings.emptyTitle, strings.emptyBody) }
+                        EmptyNote(strings.emptyTitle, strings.emptyBody)
                     } else {
-                        items(chapters, key = { "c:" + it.bookNumber + ":" + it.chapterId }) { chapter ->
-                            ChapterRow(
-                                chapter = chapter,
-                                chosen = chapter.place == ui.current,
-                                onClick = { onOpenChapter(chapter) },
-                            )
+                        LazyColumn(
+                            state = listState,
+                            modifier = Modifier.fillMaxWidth().weight(1f),
+                            contentPadding = PaddingValues(bottom = 48.dp),
+                        ) {
+                            items(chapters, key = { "c:" + it.bookNumber + ":" + it.chapterId }) { chapter ->
+                                ChapterRow(
+                                    chapter = chapter,
+                                    chosen = chapter.place == ui.current,
+                                    onClick = { onOpenChapter(chapter) },
+                                )
+                            }
                         }
                     }
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun ContinueRow(ui: BrowseUi, strings: BrowseStrings, onContinue: () -> Unit) {
-    val collection = when (ui.currentReference?.collection) {
-        Collection.Bukhari -> strings.bukhari
-        Collection.Muslim -> strings.muslim
-        null -> null
-    }
-    val location = listOfNotNull(
-        collection,
-        ui.currentBookTitle.takeIf { it.isNotBlank() },
-        ui.currentReference?.number,
-    ).joinToString(" · ")
-    ActionRow(
-        label = strings.continueReading,
-        subtitle = location.takeIf { it.isNotBlank() },
-        onClick = onContinue,
-    )
-}
-
-@Composable
-private fun CollectionRow(
-    title: String,
-    arabic: String,
-    count: Int,
-    bookCount: Int,
-    current: Boolean,
-    onClick: () -> Unit,
-) {
-    val palette = LocalPalette.current
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .defaultMinSize(minHeight = 72.dp)
-            .background(if (current) palette.tealSelected else Color.Transparent, RoundedCornerShape(Space.buttonCorner))
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(start = 8.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        CurrentBar(current)
-        Spacer(Modifier.width(10.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                title,
-                style = uiRowTitle(),
-                color = palette.ink,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                arabic,
-                style = uiListArabic().copy(textDirection = TextDirection.Rtl),
-                color = palette.muted,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 1.dp),
-            )
-            Text(
-                pluralStringResource(R.plurals.browse_book_count, bookCount, bookCount) + " · " +
-                    pluralStringResource(R.plurals.browse_hadith_count, count, count),
-                style = uiMuted(),
-                color = palette.muted,
-                modifier = Modifier.padding(top = 2.dp),
-            )
-        }
-        GlyphIcon(Glyph.ChevronRight, palette.muted, size = 18)
-    }
-}
-
-@Composable
-private fun SavedRow(strings: BrowseStrings, count: Int, onClick: () -> Unit) {
-    val palette = LocalPalette.current
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .defaultMinSize(minHeight = 64.dp)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(start = 10.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(strings.saved, style = uiRowTitle(), color = palette.ink)
-            Text(
-                pluralStringResource(R.plurals.browse_saved_count, count, count),
-                style = uiMuted(),
-                color = palette.muted,
-                modifier = Modifier.padding(top = 2.dp),
-            )
-        }
-        GlyphIcon(Glyph.ChevronRight, palette.muted, size = 18)
     }
 }
 
@@ -398,7 +332,7 @@ private fun ChapterRow(chapter: Chapter, chosen: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun CurrentBar(current: Boolean) {
+internal fun CurrentBar(current: Boolean) {
     val palette = LocalPalette.current
     if (current) {
         Box(
@@ -409,14 +343,5 @@ private fun CurrentBar(current: Boolean) {
         )
     } else {
         Spacer(Modifier.width(2.dp))
-    }
-}
-
-@Composable
-private fun EmptyRow(title: String, body: String) {
-    val palette = LocalPalette.current
-    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 32.dp)) {
-        Text(title, style = uiRowTitle(), color = palette.ink)
-        Text(body, style = uiLabelMedium(), color = palette.muted, modifier = Modifier.padding(top = 4.dp))
     }
 }

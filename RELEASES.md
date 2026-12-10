@@ -4,6 +4,93 @@ Every release of Hadith: The Prophet's Guidance, newest first, the current
 release included. The reason a decision was made lives in the KDoc beside the
 code it decided, tagged `owner decision`, and in `git log`.
 
+## 0.7
+
+**0.7 makes the page a page: the acts at the top, the turn at the foot, the
+running head in the text, and four doors into Contents.**
+
+**The page's voice.** The chapter head is a heading now, not another
+paragraph: its Arabic is a heading cut above the body, centred and tighter,
+and its English is the body's size in SemiBold and muted. The hadith's Arabic
+is still the page's largest text; the English is still a translation at 0.62
+of it. The vertical rhythm has four measures, not one: the line inside a
+paragraph, the paragraph, the section a chapter head opens, and the language
+switch from the Arabic to the English. The paragraph gap is larger than a
+line's own lead, the section gap is larger than a paragraph, and the language
+switch is the largest. A chapter's Arabic and English titles sit close
+together; the air is around the pair, before the first narration. The gaps
+are measured in em, so they grow with the reader's five steps. The English
+narrator's line stays italic.
+
+**The running head replaced the title bar and the folio.** The page's first
+block is now the collection and the book on one centered line, and the
+hadith's number on the next, in the teal. It scrolls with the text and its
+number is never ellipsized. The top bar is the toolbar: Contents, Search,
+Save, Share, and Settings, with no title. The bottom bar is the turn: the
+previous page at the left corner and the next at the right, with nothing
+between them. The page turn is the reading's frequent move, so it sits where
+the thumb is; the acts are occasional, so they sit at the top. The arrows are
+56dp targets with 28dp glyphs.
+
+**Contents is four doors, then the list.** Sahih al-Bukhari, Sahih Muslim,
+Last Read, and Saved sit side by side as text-only buttons. No counts, no
+Arabic names, no glyphs. The labels wrap in a FlowRow rather than shrinking:
+the two collections on the first row, Last Read and Saved on the next on a
+phone, all four in one row on a tablet. The chosen door wears solid ink and
+paper text. A collection opens its books, with the current book and chapter
+marked and in view; a book opens its chapters, and the four doors step aside
+for the book's title and a back chevron. Last Read opens the last 20 distinct
+places, newest first, with the current place marked; Saved opens what the
+reader kept, with the bookmark remove and the undo. The "Continue reading"
+row is gone, because Last Read and the marked chapter already hold the
+reader's place.
+
+**Share is a preview and two choices.** Tapping Share now opens the card
+itself: the real page at half scale, the real dimensions, and two equal
+buttons side by side, Share as image and Share as text. The image is one file,
+not a set. The card is 1080 wide and its height grows with the hadith, from a
+4:5 minimum to a measured maximum; the text is never cut. The longest
+narration in the corpus is 31,889 characters; at the card's default type it
+would be a 1080 by roughly 58,000 bitmap, about 250MB, so the PNG is drawn in
+512-row bands and written row by row: the app holds one tile and the file is
+still one image. The body type is measured down to a 28 over 18 floor, never
+cut. The image share sends the picture with a short reference caption; the
+text share sends the whole hadith as text. The card prints the grade; the
+reading still does not.
+
+**Settings is one page, and the reading controls come first.** The Aa is now
+the Settings glyph. The gear opens one sheet: the reading controls over a live
+preview of the reader's own current hadith, then the daily hadith, then About.
+The five text sizes, the three themes, the translation switch, and the new
+Keep the screen on switch are inline; About, Privacy, the hour picker, the
+system notification settings, and Send feedback keep their chevrons. There is
+no Reading row and no More settings. The reader looking for the daily hadith
+no longer has to know it lives behind the text size.
+
+**The screen stays on while the reading is on the glass.** The Compose
+`keepScreenOn` modifier is applied to the reading surface, released when the
+app leaves the foreground, and controlled by the new switch, which is on by
+default. No wake lock, no alarm permission, no battery cost in the background.
+
+**The last 20 places are kept on the phone.** The last read store now writes
+the current page's offset and a bounded list of the last 20 distinct
+references, newest first. The list dedupes a re-read, caps at 20, and opens
+the current row where the reader left it; every other row opens at its first
+line. The privacy page names the new list, and the About page keeps its
+sources.
+
+**The gates.** The JVM suite covers the new type scale and its four gaps, the
+history list, the copy parity, the decision tags, and the English-only rule.
+The device accessibility test now finds the Settings glyph and the 56dp turn.
+The content database, the tools, and the offline rule are untouched.
+
+**The hand-off.** The JVM suite, `lint`, `assembleDebug`, `checkdb`, `search`,
+and `pin --check` pass locally, and `connectedDebugAndroidTest` passes on the
+owner's emulator. The same emulator ran the reading, the four doors, the
+books, the chapters, the search, the one-page Settings, and both share
+choices; the image card was one 1080 by 2106 PNG. The store set was recaptured
+there. No tag yet; the signed bundle waits for it.
+
 ## 0.6
 
 **0.6 makes the reading a page: one hadith, one screen, the next one a swipe

@@ -11,6 +11,7 @@ import android.text.TextDirectionHeuristics
 import android.text.TextPaint
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.createBitmap
+import androidx.core.graphics.withClip
 import androidx.core.graphics.withTranslation
 import androidx.compose.ui.graphics.toArgb
 import io.github.muntasimulhaque.hadith.core.Book
@@ -23,181 +24,187 @@ import io.github.muntasimulhaque.hadith.ui.theme.PaperMuted
 import io.github.muntasimulhaque.hadith.ui.theme.PaperTeal
 import java.io.File
 import java.io.FileOutputStream
+import java.io.OutputStream
+import java.util.zip.CRC32
+import java.util.zip.Deflater
+
+/** The preview of a card: the final dimensions, and a half-scale bitmap of the same page. */
+data class CardPreview(val bitmap: Bitmap, val width: Int, val height: Int)
 
 /**
- * The share card: the hadith as a page, for any hadith.
+ * The share card: the hadith as one page, for any hadith.
  *
- * A single tall image cannot hold the longest narration without risking
- * memory, and cutting the text would edit it. The card is therefore a set:
- * 1080 by 1350, the Arabic and then the English, split at a word when the
- * page runs out. The text is never truncated; the caption carries the whole
- * hadith as text as well (owner decision, 0.6).
+ * The card is one image, never a set. Its width is 1080; its height grows with
+ * the text, from a 4:5 minimum to a measured maximum, and the body type is
+ * measured down to a 28 over 18 floor rather than cutting a word. The longest
+ * narration in the corpus is 31,889 characters; at the default type it would be
+ * a 1080 by roughly 58,000 bitmap, about 250MB, so the final PNG is drawn in
+ * bands and written row by row: the app never holds the whole page in memory.
+ * The text is never truncated (owner decision, 0.7; 0.6 split a set).
  *
  * The card is the one surface that prints the grade. The reading does not: a
- * constant "Sahih" on every page is noise. A recipient who meets the hadith
- * out of context needs it, and the short reference makes it meaningful
- * (owner decision, 0.6).
+ * constant "Sahih" on every page is noise. A recipient who meets the hadith out
+ * of context needs it, and the short reference makes it meaningful (owner
+ * decision, 0.6).
  */
 object ShareCard {
 
     private const val CARD_WIDTH = 1080
-    private const val CARD_HEIGHT = 1350
+    private const val MIN_HEIGHT = 1350
+    private const val MAX_HEIGHT = 16_384
     private const val MARGIN = 96
     private const val HEADER = 140
     private const val FOOTER = 80
     private const val BODY_WIDTH = CARD_WIDTH - MARGIN * 2
-    private const val BODY_HEIGHT = CARD_HEIGHT - MARGIN * 2 - HEADER - FOOTER
     private const val ARABIC_SIZE = 64f
     private const val ENGLISH_SIZE = 40f
     private const val ARABIC_LEADING = 1.75f
     private const val ENGLISH_LEADING = 1.55f
     private const val ARABIC_GAP = 38f
     private const val ENGLISH_GAP = 24f
+    private const val LANGUAGE_GAP = 64f
+    private const val FLOOR_SCALE = 28f / ARABIC_SIZE
+    private const val PREVIEW_SCALE = 0.5f
 
     private data class Block(val text: String, val arabic: Boolean)
+    internal data class Placed(val layout: StaticLayout, val top: Int)
+    private data class Built(val placed: List<Placed>, val height: Int)
 
-    /** The card files, newest set only. The caller shares them and may forget them. */
-    fun render(context: Context, hadith: Hadith, book: Book?): List<File> {
-        val dir = File(context.cacheDir, "share").apply { mkdirs() }
-        clean(dir)
+    /**
+     * The card as the reader's own page: the reference and grade at the head,
+     * the Arabic then the English, the app's mark at the foot. It is prepared on
+     * IO, then previewed and shared without rebuilding the text.
+     */
+    class Card internal constructor(
+        val width: Int,
+        val height: Int,
+        private val placed: List<Placed>,
+        private val reference: String,
+        private val bookTitle: String?,
+        private val mark: String,
+        private val referencePaint: TextPaint,
+        private val bookPaint: TextPaint,
+        private val markPaint: TextPaint,
+        private val stem: String,
+    ) {
+        /** A half-scale bitmap of the same page, for the share sheet. */
+        fun preview(): CardPreview {
+            val w = (width * PREVIEW_SCALE).toInt().coerceAtLeast(1)
+            val h = (height * PREVIEW_SCALE).toInt().coerceAtLeast(1)
+            val bitmap = createBitmap(w, h)
+            val canvas = Canvas(bitmap)
+            canvas.drawColor(PaperBackground.toArgb())
+            canvas.scale(PREVIEW_SCALE, PREVIEW_SCALE)
+            draw(canvas)
+            return CardPreview(bitmap, width, height)
+        }
+
+        /** The one PNG file, written in bands so the app's memory stays small. */
+        fun render(context: Context): File {
+            val dir = File(context.cacheDir, "share").apply { mkdirs() }
+            cleanShareDir(dir)
+            val file = File(dir, "hadith-" + stem + "-" + System.currentTimeMillis() + ".png")
+            PngWriter.write(file, width, height) { canvas -> draw(canvas) }
+            return file
+        }
+
+        private fun draw(canvas: Canvas) {
+            canvas.drawText(reference, MARGIN.toFloat(), (MARGIN + 42).toFloat(), referencePaint)
+            if (!bookTitle.isNullOrBlank()) {
+                canvas.drawText(bookTitle, MARGIN.toFloat(), (MARGIN + 96).toFloat(), bookPaint)
+            }
+            for (page in placed) {
+                canvas.withTranslation(MARGIN.toFloat(), page.top.toFloat()) {
+                    page.layout.draw(this)
+                }
+            }
+            canvas.drawText(mark, MARGIN.toFloat(), (height - MARGIN + 30).toFloat(), markPaint)
+        }
+    }
+
+    /**
+     * Lays the hadith out as one card. The default type is tried first; a
+     * narration that would exceed the measured height is set down toward the
+     * floor, never cut. The current corpus' longest narration fits at the floor.
+     */
+    fun prepare(context: Context, hadith: Hadith, book: Book?): Card {
         val blocks = buildList {
             for (paragraph in paragraphs(hadith.arabic)) add(Block(paragraph, true))
             if (hadith.english.isNotBlank()) {
                 for (paragraph in paragraphs(hadith.english)) add(Block(paragraph, false))
             }
         }
-        val pages = paginate(context, blocks)
-        if (pages.isEmpty()) return emptyList()
-        val stem = "hadith-" + hadith.reference.collection.id + "-" +
-            hadith.reference.number.replace(Regex("[^A-Za-z0-9]+"), "_")
-        val files = ArrayList<File>(pages.size)
-        for ((index, page) in pages.withIndex()) {
-            val file = File(dir, stem + "-" + (index + 1) + ".png")
-            draw(context, hadith, book, page, index + 1, pages.size, file)
-            files.add(file)
-        }
-        return files
-    }
-
-    private fun paginate(context: Context, blocks: List<Block>): List<List<Block>> {
-        val pages = ArrayList<List<Block>>()
-        var page = ArrayList<Block>()
-        var used = 0f
-        for (block in blocks) {
-            var remaining = block.text.trim()
-            while (remaining.isNotEmpty()) {
-                val paint = paint(context, block.arabic)
-                val gap = if (page.isEmpty()) 0f else gap(block.arabic)
-                val available = BODY_HEIGHT - used - gap
-                val layout = layout(remaining, paint, BODY_WIDTH, block.arabic)
-                when {
-                    layout.height <= available -> {
-                        page.add(Block(remaining, block.arabic))
-                        used += gap + layout.height
-                        remaining = ""
-                    }
-                    page.isNotEmpty() -> {
-                        pages.add(page)
-                        page = ArrayList()
-                        used = 0f
-                    }
-                    else -> {
-                        val prefix = fit(remaining, paint, block.arabic, available)
-                        if (prefix.isEmpty()) {
-                            val one = layout.getLineEnd(0).coerceAtLeast(1)
-                            val line = remaining.substring(0, one).trimEnd()
-                            page.add(Block(line, block.arabic))
-                            remaining = remaining.substring(one).trimStart()
-                        } else {
-                            page.add(Block(prefix, block.arabic))
-                            remaining = remaining.substring(prefix.length).trimStart()
-                        }
-                        pages.add(page)
-                        page = ArrayList()
-                        used = 0f
-                    }
+        var built = build(context, blocks, 1f)
+        if (built.height > MAX_HEIGHT) {
+            var low = FLOOR_SCALE
+            var high = 1f
+            built = build(context, blocks, low)
+            repeat(8) {
+                val mid = (low + high) / 2f
+                val candidate = build(context, blocks, mid)
+                if (candidate.height <= MAX_HEIGHT) {
+                    low = mid
+                    built = candidate
+                } else {
+                    high = mid
                 }
             }
         }
-        if (page.isNotEmpty()) pages.add(page)
-        return pages
-    }
-
-    /** The longest prefix of [text] that fits [maxHeight], cut at a word. */
-    private fun fit(text: String, paint: TextPaint, arabic: Boolean, maxHeight: Float): String {
-        val words = text.split(' ')
-        var best = ""
-        var current = StringBuilder()
-        for (word in words) {
-            val candidate = if (current.isEmpty()) word else current.toString() + " " + word
-            val height = layout(candidate, paint, BODY_WIDTH, arabic).height
-            if (height > maxHeight) break
-            current = StringBuilder(candidate)
-            best = candidate
-        }
-        return best
-    }
-
-    private fun draw(
-        context: Context,
-        hadith: Hadith,
-        book: Book?,
-        page: List<Block>,
-        index: Int,
-        total: Int,
-        file: File,
-    ) {
-        val bitmap = createBitmap(CARD_WIDTH, CARD_HEIGHT)
-        val canvas = Canvas(bitmap)
-        canvas.drawColor(PaperBackground.toArgb())
         val short = context.getString(
             if (hadith.reference.collection.id == "muslim") R.string.collection_muslim_short
             else R.string.collection_bukhari_short
         )
         val grade = hadith.gradeEn ?: context.getString(R.string.grade_sahih)
         val reference = short + " " + hadith.reference.number + " · " + grade
-        canvas.drawText(reference, MARGIN.toFloat(), MARGIN + 42f, textPaint(context, UiR.font.inter_variable, 38f, PaperTeal.toArgb(), Typeface.DEFAULT))
-        if (!book?.titleEn.isNullOrBlank()) {
-            canvas.drawText(book?.titleEn ?: "", MARGIN.toFloat(), MARGIN + 96f, textPaint(context, UiR.font.inter_variable, 34f, PaperMuted.toArgb(), Typeface.DEFAULT))
-        }
-        var y = (MARGIN + HEADER).toFloat()
-        for (block in page) {
-            val paint = paint(context, block.arabic)
+        val bookTitle = book?.titleEn?.takeIf { it.isNotBlank() }
+        val mark = context.getString(R.string.share_card_mark)
+        val stem = hadith.reference.collection.id + "-" +
+            hadith.reference.number.replace(Regex("[^A-Za-z0-9]+"), "_")
+        return Card(
+            width = CARD_WIDTH,
+            height = built.height,
+            placed = built.placed,
+            reference = reference,
+            bookTitle = bookTitle,
+            mark = mark,
+            referencePaint = textPaint(context, UiR.font.inter_variable, 38f, PaperTeal.toArgb(), Typeface.DEFAULT),
+            bookPaint = textPaint(context, UiR.font.inter_variable, 34f, PaperMuted.toArgb(), Typeface.DEFAULT),
+            markPaint = textPaint(context, UiR.font.inter_variable, 28f, PaperMuted.toArgb(), Typeface.DEFAULT),
+            stem = stem,
+        )
+    }
+
+    private fun build(context: Context, blocks: List<Block>, scale: Float): Built {
+        val arabicPaint = bodyPaint(context, true, scale)
+        val englishPaint = bodyPaint(context, false, scale)
+        val placed = ArrayList<Placed>(blocks.size)
+        var y = MARGIN + HEADER
+        var previous: Block? = null
+        for (block in blocks) {
+            if (previous != null) y += gap(previous, block, scale).toInt()
+            val paint = if (block.arabic) arabicPaint else englishPaint
             val layout = layout(block.text, paint, BODY_WIDTH, block.arabic)
-            canvas.withTranslation(MARGIN.toFloat(), y) {
-                layout.draw(this)
-            }
-            y += layout.height + gap(block.arabic)
+            placed.add(Placed(layout, y))
+            y += layout.height
+            previous = block
         }
-        val mark = textPaint(context, UiR.font.inter_variable, 28f, PaperMuted.toArgb(), Typeface.DEFAULT)
-        val base = CARD_HEIGHT - MARGIN + 30f
-        canvas.drawText(context.getString(R.string.share_card_mark), MARGIN.toFloat(), base, mark)
-        val folio = index.toString() + "/" + total
-        val folioPaint = textPaint(context, UiR.font.inter_variable, 28f, PaperMuted.toArgb(), Typeface.DEFAULT)
-        canvas.drawText(folio, CARD_WIDTH - MARGIN - folioPaint.measureText(folio), base, folioPaint)
-        FileOutputStream(file).use { output ->
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
-        }
-        bitmap.recycle()
+        val height = maxOf(MIN_HEIGHT, y + FOOTER + MARGIN)
+        return Built(placed, height)
     }
 
-    /** The extra leading that makes [paint]'s line box [multiple] of its size. */
-    private fun leading(paint: TextPaint, multiple: Float): Float {
-        val metrics = paint.fontMetrics
-        val natural = metrics.descent - metrics.ascent + metrics.leading
-        return paint.textSize * multiple - natural
+    private fun gap(previous: Block, block: Block, scale: Float): Float {
+        if (previous.arabic && !block.arabic) return LANGUAGE_GAP * scale
+        return (if (block.arabic) ARABIC_GAP else ENGLISH_GAP) * scale
     }
 
-    private fun gap(arabic: Boolean): Float = if (arabic) ARABIC_GAP else ENGLISH_GAP
-
-    private fun paint(context: Context, arabic: Boolean): TextPaint {
+    private fun bodyPaint(context: Context, arabic: Boolean, scale: Float): TextPaint {
         val typeface = ResourcesCompat.getFont(
             context,
             if (arabic) UiR.font.kitab_regular else UiR.font.literata_variable,
         ) ?: Typeface.DEFAULT
         return TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             this.typeface = typeface
-            textSize = if (arabic) ARABIC_SIZE else ENGLISH_SIZE
+            textSize = (if (arabic) ARABIC_SIZE else ENGLISH_SIZE) * scale
             color = PaperInk.toArgb()
         }
     }
@@ -211,6 +218,13 @@ object ShareCard {
         }
     }
 
+    /** The extra leading that makes [paint]'s line box [multiple] of its size. */
+    private fun leading(paint: TextPaint, multiple: Float): Float {
+        val metrics = paint.fontMetrics
+        val natural = metrics.descent - metrics.ascent + metrics.leading
+        return paint.textSize * multiple - natural
+    }
+
     private fun layout(text: String, paint: TextPaint, width: Int, arabic: Boolean): StaticLayout =
         StaticLayout.Builder.obtain(text, 0, text.length, paint, width)
             .setAlignment(Layout.Alignment.ALIGN_NORMAL)
@@ -222,11 +236,111 @@ object ShareCard {
             .setLineSpacing(leading(paint, if (arabic) ARABIC_LEADING else ENGLISH_LEADING), 1f)
             .setTextDirection(if (arabic) TextDirectionHeuristics.RTL else TextDirectionHeuristics.LTR)
             .build()
+}
 
-    private fun clean(dir: File) {
-        val cutoff = System.currentTimeMillis() - 24L * 60L * 60L * 1000L
-        dir.listFiles()?.forEach { file ->
-            if (file.isFile && file.lastModified() < cutoff) file.delete()
+private const val PNG_TILE = 512
+
+private fun cleanShareDir(dir: File) {
+    val cutoff = System.currentTimeMillis() - 24L * 60L * 60L * 1000L
+    dir.listFiles()?.forEach { file ->
+        if (file.isFile && file.lastModified() < cutoff) file.delete()
+    }
+}
+
+/**
+ * A single PNG writer that draws the card in bands: one 1080 by 512 bitmap
+ * is alive at a time, the rows are fed to the deflater, and the file is still
+ * one image. A 1080 by 15,700 bitmap would be about 68MB; this is a few.
+ */
+private object PngWriter {
+
+    fun write(file: File, width: Int, height: Int, draw: (Canvas) -> Unit) {
+        val rowsPerBand = minOf(PNG_TILE, height)
+        val tile = createBitmap(width, rowsPerBand)
+        val canvas = Canvas(tile)
+        FileOutputStream(file).use { out ->
+            writeSignature(out)
+            writeIhdr(out, width, height)
+            val deflater = Deflater(Deflater.BEST_COMPRESSION)
+            val compressed = ByteArray(64 * 1024)
+            var y = 0
+            while (y < height) {
+                val rows = minOf(rowsPerBand, height - y)
+                tile.eraseColor(PaperBackground.toArgb())
+                canvas.withClip(0f, 0f, width.toFloat(), rows.toFloat()) {
+                    translate(0f, -y.toFloat())
+                    draw(this)
+                }
+                val pixels = IntArray(width * rows)
+                tile.getPixels(pixels, 0, width, 0, 0, width, rows)
+                val row = ByteArray(1 + width * 3)
+                for (r in 0 until rows) {
+                    row[0] = 0
+                    var p = 1
+                    val offset = r * width
+                    for (c in 0 until width) {
+                        val color = pixels[offset + c]
+                        row[p++] = ((color shr 16) and 0xff).toByte()
+                        row[p++] = ((color shr 8) and 0xff).toByte()
+                        row[p++] = (color and 0xff).toByte()
+                    }
+                    deflater.setInput(row)
+                    while (!deflater.needsInput()) {
+                        val n = deflater.deflate(compressed)
+                        if (n > 0) writeChunk(out, "IDAT", compressed, n)
+                    }
+                }
+                y += rows
+            }
+            deflater.finish()
+            while (!deflater.finished()) {
+                val n = deflater.deflate(compressed)
+                if (n > 0) writeChunk(out, "IDAT", compressed, n)
+            }
+            deflater.end()
+            writeChunk(out, "IEND", ByteArray(0), 0)
         }
+        tile.recycle()
+    }
+
+    private fun writeSignature(out: OutputStream) {
+        out.write(byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A))
+    }
+
+    private fun writeIhdr(out: OutputStream, width: Int, height: Int) {
+        val data = ByteArray(13)
+        putInt(data, 0, width)
+        putInt(data, 4, height)
+        data[8] = 8
+        data[9] = 2
+        data[10] = 0
+        data[11] = 0
+        data[12] = 0
+        writeChunk(out, "IHDR", data, data.size)
+    }
+
+    private fun writeChunk(out: OutputStream, type: String, data: ByteArray, length: Int) {
+        putInt(out, length)
+        val typeBytes = type.toByteArray(Charsets.US_ASCII)
+        out.write(typeBytes)
+        out.write(data, 0, length)
+        val crc = CRC32()
+        crc.update(typeBytes)
+        crc.update(data, 0, length)
+        putInt(out, crc.value.toInt())
+    }
+
+    private fun putInt(out: OutputStream, value: Int) {
+        out.write((value ushr 24) and 0xff)
+        out.write((value ushr 16) and 0xff)
+        out.write((value ushr 8) and 0xff)
+        out.write(value and 0xff)
+    }
+
+    private fun putInt(target: ByteArray, offset: Int, value: Int) {
+        target[offset] = ((value ushr 24) and 0xff).toByte()
+        target[offset + 1] = ((value ushr 16) and 0xff).toByte()
+        target[offset + 2] = ((value ushr 8) and 0xff).toByte()
+        target[offset + 3] = (value and 0xff).toByte()
     }
 }

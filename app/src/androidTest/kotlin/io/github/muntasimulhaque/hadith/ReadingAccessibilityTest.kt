@@ -19,10 +19,10 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * The reading under an accessibility audit: the page's head and foot are
+ * The reading under an accessibility audit: the page's toolbar and turn are
  * reachable and at least 48 dp, the chapter head speaks as a heading, and the
  * text size row names each of its five steps. Runs on the owner's emulator
- * only; it never gates a build (owner decision, 0.3; 0.6).
+ * only; it never gates a build (owner decision, 0.3; 0.7).
  */
 class ReadingAccessibilityTest {
 
@@ -36,9 +36,9 @@ class ReadingAccessibilityTest {
     }
 
     @Test
-    fun thePageHeadAndFootAreAtLeast48dp() {
+    fun thePageToolbarAndTurnAreAtLeast48dp() {
         awaitReading()
-        for (label in listOf("Previous hadith", "Next hadith", "Contents", "Search", "Save", "Share", "Text settings")) {
+        for (label in listOf("Previous hadith", "Next hadith", "Contents", "Search", "Save", "Share", "Settings")) {
             rule.onNodeWithContentDescription(label)
                 .assertHeightIsAtLeast(48.dp)
                 .assertWidthIsAtLeast(48.dp)
@@ -65,7 +65,7 @@ class ReadingAccessibilityTest {
     @Test
     fun theTextSizeRowSpeaksEachStep() {
         awaitReading()
-        rule.onNodeWithContentDescription("Text settings").performClick()
+        rule.onNodeWithContentDescription("Settings").performClick()
         val steps = rule.onAllNodes(hasContentDescription("Text size ", substring = true))
         rule.waitUntil(10_000) { steps.fetchSemanticsNodes().size == 5 }
         assertEquals(5, steps.fetchSemanticsNodes().size)
@@ -74,7 +74,7 @@ class ReadingAccessibilityTest {
     @Test
     fun theSheetHandleClosesTheSheet() {
         awaitReading()
-        rule.onNodeWithContentDescription("Text settings").performClick()
+        rule.onNodeWithContentDescription("Settings").performClick()
         rule.waitUntil(10_000) {
             rule.onAllNodes(hasContentDescription("Close")).fetchSemanticsNodes().isNotEmpty()
         }

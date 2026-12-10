@@ -13,12 +13,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.Dp
 import io.github.muntasimulhaque.hadith.ui.glyph.Glyph
 import io.github.muntasimulhaque.hadith.ui.glyph.GlyphIcon
 import io.github.muntasimulhaque.hadith.ui.theme.LocalPalette
 import io.github.muntasimulhaque.hadith.ui.theme.Space
 
-/** A 48 dp target around one glyph, with the words it stands for. */
+/** A target around one glyph, with the words it stands for. */
 @Composable
 fun GlyphButton(
     glyph: Glyph,
@@ -29,16 +30,18 @@ fun GlyphButton(
     enabled: Boolean = true,
     tint: androidx.compose.ui.graphics.Color? = null,
     state: String? = null,
+    target: Dp = Space.icon,
+    glyphSize: Int = 24,
 ) {
     val palette = LocalPalette.current
     Box(
         modifier
-            .size(Space.icon)
+            .size(target)
             .background(androidx.compose.ui.graphics.Color.Transparent, CircleShape)
             .clickable(
                 role = Role.Button,
                 interactionSource = null,
-                indication = ripple(bounded = false, radius = Space.icon / 2),
+                indication = ripple(bounded = false, radius = target / 2),
                 enabled = enabled,
                 onClick = onClick,
             )
@@ -48,6 +51,6 @@ fun GlyphButton(
             },
         contentAlignment = Alignment.Center,
     ) {
-        GlyphIcon(glyph, tint ?: if (enabled) palette.ink else palette.muted, filled = filled)
+        GlyphIcon(glyph, tint ?: if (enabled) palette.ink else palette.muted, filled = filled, size = glyphSize)
     }
 }

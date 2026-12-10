@@ -13,9 +13,9 @@
     <string name="settings_title_translations">Translation</string>
     <string name="settings_translation_show">English translation</string>
     <string name="settings_translation_english">Shown under the Arabic</string>
-    <string name="settings_title_reading">Reading</string>
-    <string name="settings_reading_subtitle">Theme, text size, and translation</string>
-    <string name="settings_more">More settings</string>
+    <string name="settings_title_screen">Screen</string>
+    <string name="settings_keep_screen_on">Keep the screen on</string>
+    <string name="settings_keep_screen_on_subtitle">The screen stays on while you read</string>
     <string name="settings_title_daily">Daily hadith</string>
     <string name="settings_daily_subtitle_on">One hadith a day, around %1$s</string>
     <string name="settings_daily_off">The daily hadith is off</string>
@@ -34,6 +34,6 @@
     <string name="about_grade">Both Sahih al-Bukhari and Sahih Muslim are Sahih throughout, as Sunnah.com records them. The reading prints no grade; the share card carries it for a reader who meets the hadith out of context.</string>
     <string name="about_fonts">Kitab, Inter, and Literata are used under the SIL Open Font License 1.1.</string>
     <string name="about_version_license">Version %1$s · MIT license</string>
-    <string name="privacy_body">Hadith collects nothing. It declares no permission to reach the network, has no analytics, and has no account. Your saved hadith, your reading position, and your settings stay on this phone and leave it only when you uninstall the app. The one notification is the daily hadith, which you turn on yourself. When you tap Share, the app makes an image of the hadith in its cache and hands it to the app you choose. It does not upload it.</string>
+    <string name="privacy_body">Hadith collects nothing. It declares no permission to reach the network, has no analytics, and has no account. Your saved hadith, the hadith you have read recently, your reading position, and your settings stay on this phone and leave it only when you uninstall the app. The one notification is the daily hadith, which you turn on yourself. When you tap Share, the app makes an image of the hadith in its cache, or prepares the hadith as text, and hands it to the app you choose. It does not upload it.</string>
     <string name="action_close">Close</string>
 </resources>
