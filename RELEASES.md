@@ -91,6 +91,10 @@ submitted: the first bundle was built before the baseline profile was cut from
 the new journey, and a profile for the old doors is not the profile 0.5 ships.
 The first run's bytes and hash are in `git log`; they were never uploaded.
 
+**Submitted.** 0.5 went to Google Play for review on 10 December 2026. The
+bundle's record above stands as the one that was uploaded; the same bytes
+remain downloadable from run 48512337582 by their hash.
+
 **The store note, one bare paragraph to paste.**
 The reading is now a page. Paragraphs are whole, so a hadith no longer breaks in the middle of a sentence. The text you read can sit at five sizes while the app's tools keep their own, and the book and chapter stand in the page itself: a small pill at the foot holds Contents, Search, and the text settings within reach, and it steps aside as you read. A tap on a hadith raises Copy, Share, and Save without covering it, Contents opens on the book you are in, and the app opens on the line you left.
 
