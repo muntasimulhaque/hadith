@@ -14,16 +14,15 @@ object Manifest {
             "meeAtif/hadith_datasets (MIT, sourced from Sunnah.com) for Sahih Muslim and the chapter " +
             "titles; never shipped, refused by checkdb for a release build"
 
+    /**
+     * One language, English: the manifest records the license once, in the
+     * language the app speaks, and carries no second one (owner decision, 0.5).
+     */
     private const val LICENSE =
         "The Arabic text and the chapter titles are the works of their authors. The English translation " +
             "of Sahih al-Bukhari is by Muhammad Muhsin Khan; of Sahih Muslim by Abdul Hamid Siddiqui. Text " +
             "and numbering are used as Sunnah.com publishes them, with credit, in this free app; API access " +
             "requested of Sunnah.com (github.com/sunnah-com/api/issues/4664)."
-
-    private const val LICENSE_BN =
-        "আরবি লেখা ও অধ্যায়ের শিরোনাম গ্রন্থকারদের নিজের। সহীহ বুখারীর ইংরেজি অনুবাদ মুহসিন খানের, " +
-            "সহীহ মুসলিমের আবদুল হামিদ সিদ্দিকীর। লেখা ও নম্বর Sunnah.com যেভাবে প্রকাশ করেছে সেভাবেই, " +
-            "কৃতিত্বসহ, এই বিনামূল্যের অ্যাপে ব্যবহৃত।"
 
     class Counts(var hadith: Int = 0, var baseNumbers: Int = 0, var books: Int = 0, var chapters: Int = 0)
 
@@ -36,7 +35,6 @@ object Manifest {
             put("source", if (fixture == "false") "Sunnah.com API v1 (https://api.sunnah.com/v1)" else DEV_SOURCE)
             put("readAt", readAt)
             put("license", LICENSE)
-            put("licenseBn", LICENSE_BN)
             put("fixture", fixture)
             put(
                 "database",
