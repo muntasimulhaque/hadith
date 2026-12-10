@@ -10,9 +10,11 @@ import org.junit.runner.RunWith
 
 /**
  * The critical journey the baseline profile is cut from: a cold start to the
- * reading, the search sheet, the browse sheet, the settings sheet, and a
- * scroll. Run by hand on the owner's emulator (`./gradlew :app:generateBaselineProfile`); it never
- * gates a build (owner decision, 0.3).
+ * reading, the search sheet, Contents, the reading settings, and a scroll.
+ * Run by hand on the owner's emulator
+ * (`./gradlew :app:generateBaselineProfile`); it never gates a build (owner
+ * decision, 0.3). The doors are the pill's own names, so a renamed door
+ * renames a step here in the same change (owner decision, 0.5).
  */
 @RunWith(AndroidJUnit4::class)
 class BaselineProfileGenerator {
@@ -31,12 +33,11 @@ class BaselineProfileGenerator {
             device.waitForIdle()
             device.findObject(By.desc("Close"))?.click()
             device.waitForIdle()
-            device.wait(Until.hasObject(By.textContains("Sahih")), 15_000)
-            device.findObject(By.textContains("Sahih"))?.click()
+            device.findObject(By.desc("Contents"))?.click()
             device.waitForIdle()
             device.findObject(By.desc("Close"))?.click()
             device.waitForIdle()
-            device.findObject(By.desc("Settings"))?.click()
+            device.findObject(By.desc("Text settings"))?.click()
             device.waitForIdle()
             device.findObject(By.desc("Close"))?.click()
             device.waitForIdle()
