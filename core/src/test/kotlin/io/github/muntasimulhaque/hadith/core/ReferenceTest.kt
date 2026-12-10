@@ -62,4 +62,8 @@ class ReferenceTest {
         assertEquals(8, reference.baseNumber)
         assertEquals("a", reference.suffix)
     }
+    @Test
+    fun `an absurd reference is refused instead of stored`() {
+        assertEquals(null, Reference.parse("bukhari:" + "1".repeat(65)))
+    }
 }

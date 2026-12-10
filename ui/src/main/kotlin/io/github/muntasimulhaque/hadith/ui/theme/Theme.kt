@@ -5,7 +5,6 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.graphics.Color
 
 /**
  * The theme: the palette, and a Material scheme built from it so no component
@@ -46,7 +45,7 @@ fun HadithTheme(dark: Boolean, content: @Composable () -> Unit) {
             surfaceContainerHighest = palette.surface,
             outline = palette.outline,
             outlineVariant = palette.outline,
-            scrim = Color.Black,
+            scrim = palette.scrim,
         )
     } else {
         lightColorScheme(
@@ -79,7 +78,7 @@ fun HadithTheme(dark: Boolean, content: @Composable () -> Unit) {
             surfaceContainerHighest = palette.surface,
             outline = palette.outline,
             outlineVariant = palette.outline,
-            scrim = Color.Black,
+            scrim = palette.scrim,
         )
     }
     CompositionLocalProvider(LocalPalette provides palette) {

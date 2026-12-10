@@ -29,7 +29,7 @@ notification, around an hour you choose; it is off until you turn it on.
 The numbering is Sunnah.com's, the lettered narrations included, and its
 chapter titles are kept as published. The Arabic text and the English
 translations are the works of their authors; the app credits them on its
-"Sources and fonts" page and here.
+About page and here.
 
 No permission to reach the network. Nothing collected. Corrections and
 questions: muntasim.haque@gmail.com.

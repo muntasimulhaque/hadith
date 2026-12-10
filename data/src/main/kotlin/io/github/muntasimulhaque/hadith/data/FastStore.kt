@@ -5,13 +5,14 @@ import androidx.core.content.edit
 import io.github.muntasimulhaque.hadith.core.Reference
 
 /**
- * The two small things the first frame cannot wait for: where the reader
- * stands, and what they kept.
+ * The small things the first frame cannot wait for: where the reader stands,
+ * what they kept, and the display choices that decide how the first page
+ * looks.
  *
  * They live in a plain SharedPreferences file, read synchronously, because the
  * reading opens on the last hadith before its first frame and a DataStore read
- * on this phone measured 2.4 seconds (owner decision, 0.1). Everything the
- * settings hold, which no frame waits on, stays in DataStore.
+ * on this phone measured 2.4 seconds (owner decision, 0.1; 0.4). The rest of
+ * the settings, which no frame waits on, stays in DataStore.
  */
 class FastStore(context: Context) {
 
@@ -21,6 +22,28 @@ class FastStore(context: Context) {
 
     fun setLastRead(reference: Reference) {
         store.edit { putString(KEY_LAST, reference.toString()) }
+    }
+
+    // The three settings that shape the first frame are mirrored here. A
+    // DataStore read can take seconds on this phone, and a reader who chose
+    // the night page must not see a white flash before it arrives (0.4).
+    fun theme(): String? = store.getString(KEY_THEME, null)
+
+    fun setTheme(value: String) {
+        if (theme() != value) store.edit { putString(KEY_THEME, value) }
+    }
+
+    fun textStep(): Int? = store.getInt(KEY_STEP, -1).takeIf { it in 1..5 }
+
+    fun setTextStep(value: Int) {
+        val step = value.coerceIn(1, 5)
+        if (textStep() != step) store.edit { putInt(KEY_STEP, step) }
+    }
+
+    fun english(): Boolean? = if (store.contains(KEY_ENGLISH)) store.getBoolean(KEY_ENGLISH, true) else null
+
+    fun setEnglish(value: Boolean) {
+        if (english() != value) store.edit { putBoolean(KEY_ENGLISH, value) }
     }
 
     /** The saved hadith, newest first. */
@@ -45,5 +68,8 @@ class FastStore(context: Context) {
     private companion object {
         const val KEY_LAST = "last_read"
         const val KEY_SAVED = "saved"
+        const val KEY_THEME = "theme"
+        const val KEY_STEP = "text_step"
+        const val KEY_ENGLISH = "translation_english"
     }
 }

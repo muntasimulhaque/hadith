@@ -10,6 +10,12 @@
     <string name="daily_notification_title" translatable="false">%1$s %2$s</string>
     <string name="permission_notifications_denied">Notifications are off, so the daily hadith cannot arrive.</string>
     <string name="feedback_unavailable">No app on this device can send feedback.</string>
+    <string name="feedback_subject">Feedback on the Hadith app (%1$s)</string>
+    <string name="reading_trouble">The text could not be read. Try again.</string>
+    <string name="action_close">Close</string>
+    <string name="action_undo">Undo</string>
+    <string name="daily_notification_public_title">Daily hadith</string>
+    <string name="daily_notification_public_body">Open Hadith to read today\'s hadith.</string>
     <string name="collection_bukhari">Sahih al-Bukhari</string>
     <string name="collection_muslim">Sahih Muslim</string>
 </resources>

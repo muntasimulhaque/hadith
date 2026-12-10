@@ -148,19 +148,19 @@ as a dead letter.
 
 | Path | What is there |
 | --- | --- |
-| `core/` | pure JVM Kotlin, no `android.*`: the reference, the collections, the search normalization, the search query, the match finder, the read models |
-| `data/` | read-only access to the content database (copied from the assets on first run, its search index built on the phone), the saved list, the reading position, the preferences |
-| `ui/` | the theme (paper, night, and the rubric), the type, the hand-drawn glyphs, the shared shapes (the sheet, the text button, the icon button, the choice row, the scale row) |
+| `core/` | pure JVM Kotlin, no `android.*`: the reference, the collections, the search normalization, the search query, the match finder, the reader place, the read models |
+| `data/` | read-only access to the content database (copied from the assets on first run, its search index built by `tools` and shipped inside the file), the saved list, the reading position, the preferences |
+| `ui/` | the theme (paper, night, and the rubric), the type, the hand-drawn glyphs, the shared shapes (the sheet, the text button, the icon button, the choice row, the switch row) |
 | `feature-reading/` | the reading and its bar, the first paint, the hadith rows and the chapter headings, the hadith card, the share text |
 | `feature-search/` | the search sheet, its field, its filter, and its result rows |
 | `feature-browse/` | Browse (the books, the chapters, the Saved door) and the Saved sheet |
-| `feature-settings/` | Settings, About, and Privacy |
+| `feature-settings/` | Settings (including the five-step scale), About, and Privacy |
 | `app/` | the shell: the activity, the view model that holds the one state and the open sheet, the screen that composes the features and hosts the sheets, the daily hadith's scheduler, worker, receiver, and notification, the frozen names |
 | `benchmark/` | the macrobenchmark module and the baseline profile generator, run on the owner's emulator |
 | `tools/` | the offline pipeline (`--args="help"` lists it): `fetch` reads Sunnah.com's API and `fetch --dev` the two public sets for the development database, `build` writes the database and the manifest, `checkdb` and `search` are the content gates, `icon` draws the mark, `graphic` draws the store's feature graphic |
 | `play-store/aab/` | the one bundle staged for the store, named for its version, with its `.sha256`; gitignored |
 | `content/` | the built `hadith.db` and its `manifest.json` and `audit-report.md` (all build outputs, gitignored); `verification.md`, the proof of the fetched content; `raw/` is local and gitignored and holds every API response the database was built from |
-| `licenses/` | the SIL Open Font License 1.1 the five faces ship under, and `content/permissions/` with every publisher's written permission and its request |
+| `licenses/` | the SIL Open Font License 1.1 the font families ship under, and `content/permissions/` with every publisher's written permission and its request |
 | `play-store/` | the listing, the icon, the feature graphic, the screenshots |
 | `docs/` | the Pages site and the privacy policy Play links to; Pages serves `main` at `/docs`, at https://muntasimulhaque.github.io/hadith/privacy.html, and that page must answer 200 before a store submission |
 | `.github/workflows/` | `build.yml` (gates, then the signed bundle), `screenshots.yml` (dispatch-only capture signal; the store set is local) |
@@ -206,10 +206,10 @@ as a dead letter.
   the reading, so the card shows its reference and its acts: Copy, Share, and
   Save.
 - **the text button**: `ui`'s one shape for a word that acts. A heading, a
-  name, or a label is bare type; anything that answers a touch is a rounded
-  shape.
-- **the first paint**: the paper page the reader sees on the first run while
-  the database is copied and its search index is built, once.
+  name, or a label is bare type; a word that answers a touch is a rounded
+  shape, and a row that answers a touch carries a chevron.
+- **the first paint**: the paper page the reader sees while the database is
+  copied, once per install and once per content update.
 - **the fixture**: the small database `tools` builds from the JSON under
   `tools/src/test/resources` so the app can be built and tested before the
   full content is fetched. The **development database** is its large sibling,
@@ -255,14 +255,22 @@ as a dead letter.
 - **The API's body is HTML.** Every `body` arrives in `<p>` elements; the
   pipeline turns each element into a paragraph and keeps the text, the ﷺ
   glyph included, exactly as it came.
-- **The search index is built on the phone, so its normalizer is the app's.**
+- **The search index is built by `tools`, in the app's own normalizer.**
   The normalizer lives in `core`, and `tools` and the app both call the same
   code; a second copy would drift and the index would stop matching.
+- **A page can be joined twice.** Two quick scrolls can ask for the same
+  window; `joinWindows` therefore drops any item whose key is already in the
+  older list, and the loaders are single-flight. A merge that merely appends
+  repeats `e:<sort>` keys and Compose throws `Key was already used` (0.4).
 - **A list key must name where a head falls.** A chapter id repeats across
   books (`2.00` is in 94 books of Bukhari) and six chapters resume after a
   neighbor, so a `LazyColumn` key built from the chapter alone throws `Key
   was already used`; `ReadingItem.key` uses the sort of the hadith the head
   stands over (owner decision, 0.3).
+- **A chapter line names the first item the eye can see, never the window.**
+  A window can begin hundreds of narrations above the page; the bar, the
+  progress line, Browse's chosen chapter, and the saved position all read
+  `readerPlace` from the viewport (0.4).
 - **The source writes numbers a parser must not reject.** 381 numbers hold a
   comma, a slash, or a hyphen (`1008, 1009`, `1697/1698a`, `5709-5712`);
   `Reference.parse` accepts any printable text after the colon, and `data`'s

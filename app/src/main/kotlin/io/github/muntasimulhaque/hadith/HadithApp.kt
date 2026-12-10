@@ -17,9 +17,10 @@ class HadithApp : Application() {
             val channel = NotificationChannel(
                 DailyHadithScheduler.CHANNEL,
                 getString(R.string.daily_channel_name),
-                NotificationManager.IMPORTANCE_DEFAULT,
+                NotificationManager.IMPORTANCE_LOW,
             ).apply {
                 description = getString(R.string.daily_channel_description)
+                setShowBadge(false)
             }
             getSystemService(NotificationManager::class.java)?.createNotificationChannel(channel)
         }

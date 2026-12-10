@@ -26,7 +26,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import io.github.muntasimulhaque.hadith.ui.glyph.Glyph
+import io.github.muntasimulhaque.hadith.ui.glyph.GlyphIcon
 import io.github.muntasimulhaque.hadith.ui.theme.LocalPalette
 import io.github.muntasimulhaque.hadith.ui.theme.Space
 import io.github.muntasimulhaque.hadith.ui.theme.uiLabel
@@ -46,7 +50,7 @@ fun SectionHead(text: String, modifier: Modifier = Modifier) {
         text,
         style = uiMuted(),
         color = LocalPalette.current.muted,
-        modifier = modifier.padding(top = 20.dp, bottom = 6.dp),
+        modifier = modifier.padding(top = 20.dp, bottom = 6.dp).semantics { heading() },
     )
 }
 
@@ -87,7 +91,7 @@ fun ChoiceRow(
             if (selected) {
                 Box(Modifier.size(8.dp).clip(CircleShape).background(palette.background))
             } else {
-                Box(Modifier.size(18.dp).clip(CircleShape).background(palette.outline))
+                Box(Modifier.size(18.dp).clip(CircleShape).background(palette.controlOutline))
                 Box(Modifier.size(16.dp).clip(CircleShape).background(palette.surface))
             }
         }
@@ -131,8 +135,8 @@ fun SwitchRow(
                 checkedThumbColor = palette.background,
                 checkedTrackColor = palette.ink,
                 uncheckedThumbColor = palette.muted,
-                uncheckedTrackColor = palette.outline,
-                uncheckedBorderColor = palette.outline,
+                uncheckedTrackColor = palette.controlOutline,
+                uncheckedBorderColor = palette.controlOutline,
             ),
         )
     }
@@ -159,6 +163,7 @@ fun ActionRow(
             Text(label, style = uiLabelMedium(), color = palette.ink)
             if (subtitle != null) Text(subtitle, style = uiMuted(), color = palette.muted)
         }
+        GlyphIcon(Glyph.ChevronRight, palette.muted, size = 18)
     }
 }
 

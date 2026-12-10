@@ -10,8 +10,8 @@ import org.junit.runner.RunWith
 
 /**
  * The critical journey the baseline profile is cut from: a cold start to the
- * reading, the search sheet, the browse sheet, and a scroll. Run by hand on
- * the owner's emulator (`./gradlew :app:generateBaselineProfile`); it never
+ * reading, the search sheet, the browse sheet, the settings sheet, and a
+ * scroll. Run by hand on the owner's emulator (`./gradlew :app:generateBaselineProfile`); it never
  * gates a build (owner decision, 0.3).
  */
 @RunWith(AndroidJUnit4::class)
@@ -26,18 +26,26 @@ class BaselineProfileGenerator {
         profileBlock = {
             pressHome()
             startActivityAndWait()
-            device.wait(Until.hasObject(By.desc("Search")), 10_000)
+            device.wait(Until.hasObject(By.desc("Search")), 15_000)
             device.findObject(By.desc("Search"))?.click()
             device.waitForIdle()
-            device.pressBack()
-            device.wait(Until.hasObject(By.desc("Browse the hadith")), 10_000)
-            device.findObject(By.desc("Browse the hadith"))?.click()
+            device.findObject(By.desc("Close"))?.click()
             device.waitForIdle()
-            device.pressBack()
+            device.wait(Until.hasObject(By.textContains("Sahih")), 15_000)
+            device.findObject(By.textContains("Sahih"))?.click()
+            device.waitForIdle()
+            device.findObject(By.desc("Close"))?.click()
+            device.waitForIdle()
+            device.findObject(By.desc("Settings"))?.click()
+            device.waitForIdle()
+            device.findObject(By.desc("Close"))?.click()
+            device.waitForIdle()
             val width = device.displayWidth
             val height = device.displayHeight
-            device.swipe(width / 2, height * 3 / 4, width / 2, height / 2, 20)
-            device.waitForIdle()
+            repeat(2) {
+                device.swipe(width / 2, height * 3 / 4, width / 2, height / 2, 20)
+                device.waitForIdle()
+            }
         },
     )
 }

@@ -33,4 +33,33 @@ class ContrastTest {
         assertTrue("rubric " + ratio(NightRubric, NightBackground), ratio(NightRubric, NightBackground) >= 4.5f)
         assertTrue("ink " + ratio(NightInk, NightBackground), ratio(NightInk, NightBackground) >= 7.0f)
     }
+    @Test
+    fun `the control boundaries clear three to one on both grounds`() {
+        assertTrue(
+            "light control on paper " + ratio(ControlOutline, PaperBackground),
+            ratio(ControlOutline, PaperBackground) >= 3.0f,
+        )
+        assertTrue(
+            "light control on the sheet " + ratio(ControlOutline, PaperSurface),
+            ratio(ControlOutline, PaperSurface) >= 3.0f,
+        )
+        assertTrue(
+            "night control on the page " + ratio(ControlOutline, NightBackground),
+            ratio(ControlOutline, NightBackground) >= 3.0f,
+        )
+        assertTrue(
+            "night control on the sheet " + ratio(ControlOutline, NightSurface),
+            ratio(ControlOutline, NightSurface) >= 3.0f,
+        )
+    }
+
+    @Test
+    fun `the words on the sheet surfaces clear their targets too`() {
+        assertTrue(ratio(PaperReadingInk, PaperSurface) >= 7.0f)
+        assertTrue(ratio(PaperMuted, PaperSurface) >= 4.5f)
+        assertTrue(ratio(PaperRubric, PaperSurface) >= 4.5f)
+        assertTrue(ratio(NightReadingInk, NightSurface) >= 7.0f)
+        assertTrue(ratio(NightMuted, NightSurface) >= 4.5f)
+        assertTrue(ratio(NightRubric, NightSurface) >= 4.5f)
+    }
 }

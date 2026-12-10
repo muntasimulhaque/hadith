@@ -20,7 +20,6 @@ val PaperInk = Color(0xFF292622)
 val PaperReadingInk = Color(0xFF363330)
 val PaperMuted = Color(0xFF5D5A55)
 val PaperRubric = Color(0xFFA63A22)
-val PaperRubricNight = Color(0xFFE28B73)
 
 val NightBackground = Color(0xFF1C1A18)
 val NightSurface = Color(0xFF242220)
@@ -30,6 +29,9 @@ val NightReadingInk = Color(0xFFDAD7D0)
 val NightMuted = Color(0xFFC1BCB2)
 val NightRubric = Color(0xFFE28B73)
 val NightError = Color(0xFFE6B8CB)
+
+/** The boundary of a control, strong enough to clear 3 to 1 on both grounds. */
+val ControlOutline = Color(0xFF8A857E)
 val PaperError = Color(0xFF5C2A45)
 
 /** The rubric laid over a ground at [alpha], opaque, so no text sits on a wash. */

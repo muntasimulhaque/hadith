@@ -11,6 +11,7 @@
         <item quantity="other">%1$d saved</item>
     </plurals>
     <string name="browse_filter_hint">Book or chapter</string>
+    <string name="browse_clear">Clear the filter</string>
     <string name="browse_book_head">Book %1$d. %2$s</string>
     <string name="browse_chapter_fallback">Chapter %1$d</string>
     <string name="browse_empty_filter">No chapter matches</string>

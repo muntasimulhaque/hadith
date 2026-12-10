@@ -57,4 +57,9 @@ class NormalizeTest {
         assertEquals("12", words[2].text)
     }
 
+    @Test
+    fun `the article is an Arabic rule, not an English one`() {
+        assertEquals(listOf("although"), Normalize.forms("although"))
+        assertEquals(false, Normalize.same("though", "although", false))
+    }
 }

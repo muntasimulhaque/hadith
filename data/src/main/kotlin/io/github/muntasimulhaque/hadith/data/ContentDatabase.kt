@@ -102,15 +102,16 @@ class ContentDatabase private constructor(
 
         /** Copies the asset when the copy on the phone is stale. True when it copied. */
         private fun copyIfStale(context: Context, target: File): Boolean {
-            val version = versionCode(context)
             val assetVersion = assetContentVersion(context)
             val copied = context.getSharedPreferences("content", Context.MODE_PRIVATE)
-            val stale = !target.isFile || copied.getLong("copied_version", -1) != version ||
-                copied.getString("content_version", null) != assetVersion
+            // The content version is the contract. An app version change that
+            // leaves the text alone must not copy fifty megabytes again; a
+            // schema change that needs a fresh file bumps the content version
+            // (owner decision, 0.4).
+            val stale = !target.isFile || copied.getString("content_version", null) != assetVersion
             if (!stale) return false
             copyAsset(context, target)
             copied.edit {
-                putLong("copied_version", version)
                 putString("content_version", assetVersion)
             }
             return true
@@ -145,10 +146,5 @@ class ContentDatabase private constructor(
                 if (cursor.moveToFirst()) cursor.getString(0) else null
             }
 
-        private fun versionCode(context: Context): Long {
-            val info = context.packageManager.getPackageInfo(context.packageName, 0)
-            return if (android.os.Build.VERSION.SDK_INT >= 28) info.longVersionCode
-            else @Suppress("DEPRECATION") info.versionCode.toLong()
-        }
     }
 }

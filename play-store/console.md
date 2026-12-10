@@ -35,7 +35,7 @@ until you turn it on.
 The numbering is Sunnah.com's, the lettered narrations included, and its
 chapter titles are kept as published. The Arabic text and the English
 translations are the works of their authors; the app credits them on its
-"Sources and fonts" page and here.
+About page and here.
 
 No permission to reach the network. Nothing collected. Corrections and
 questions: muntasim.haque@gmail.com.
@@ -101,8 +101,8 @@ questions: muntasim.haque@gmail.com.
 
 ## The bundle
 
-`play-store/aab/hadith-0.2.aab`, with `hadith-0.2.aab.sha256` beside it: run
-48262839645, tag `v0.2` at d8be083, **18,779,256 bytes**, SHA-256
-`079e3ca4eb808425c6c3858ea4d688654629bbad294c31693ca19478b500eabc`, signed and
+`play-store/aab/hadith-0.3.aab`, with `hadith-0.3.aab.sha256` beside it: run
+48357273011, tag `v0.3` at b2c0b75, **18,820,188 bytes**, SHA-256
+`38e31ba9960d912b12ab61f1030359e127f3447ba3eda68cbdaf508098ae9e4d`, signed and
 `jar verified`. This bundle carries the Arch at every launcher density, proved
 from its own manifest and resource table.

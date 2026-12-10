@@ -7,8 +7,9 @@ package io.github.muntasimulhaque.hadith.core
  * book and chapter, those heads are dropped (owner decision, 0.3).
  */
 fun joinWindows(older: List<ReadingItem>, newer: List<ReadingItem>): List<ReadingItem> {
+    if (older.isEmpty()) return newer
     val last = older.lastOrNull { it is ReadingItem.Entry } as? ReadingItem.Entry
-        ?: return older + newer
+        ?: return (older + newer).distinctBy { it.key }
     var cut = 0
     for (item in newer) {
         val same = when (item) {
@@ -20,5 +21,9 @@ fun joinWindows(older: List<ReadingItem>, newer: List<ReadingItem>): List<Readin
         if (!same) break
         cut++
     }
-    return older + newer.drop(cut)
+    // A page can be loaded twice by two quick scrolls. The head logic above
+    // removes the repeated heads; this removes the repeated entries, so the
+    // same window joined twice is still one list with unique keys (0.4).
+    val present = older.mapTo(HashSet()) { it.key }
+    return older + newer.drop(cut).filterNot { it.key in present }
 }

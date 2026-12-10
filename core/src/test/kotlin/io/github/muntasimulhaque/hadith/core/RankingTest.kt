@@ -20,4 +20,12 @@ class RankingTest {
         val once = Ranking.score(listOf(term), "", "prayer", "")
         assertTrue(twice > once)
     }
+    @Test
+    fun `a quoted phrase counts as a phrase, not as separate words`() {
+        val phrase = SearchQuery.Term("reward of deeds", prefix = false)
+        val hit = Ranking.score(listOf(phrase), "", "The reward of deeds depends upon the intentions", "")
+        val miss = Ranking.score(listOf(phrase), "", "The reward is in the deeds", "")
+        assertTrue(hit > miss)
+        assertTrue(hit > 0)
+    }
 }

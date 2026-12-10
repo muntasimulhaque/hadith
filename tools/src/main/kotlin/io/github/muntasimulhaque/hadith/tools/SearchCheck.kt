@@ -76,7 +76,10 @@ class SearchCheck(private val root: File) {
             Row("intentions", "bukhari:1", 10),
             Row("بالنيات", "bukhari:1", 3),
             Row("\"الأعمال بالنيات\"", "bukhari:1", 1),
-            Row("\"reward of deeds\"", "bukhari:1", 1),
+            // Bukhari 54's chapter title is the phrase itself, so it may stand
+            // first; the canonical first hadith must still be in the first
+            // three (owner decision, 0.4).
+            Row("\"reward of deeds\"", "bukhari:1", 3),
             // The same narration reaches the reader as 8a, 8b, 8c, and 8d; any
             // of them is the right page, so the gate names the book.
             Row("يحيى بن يعمر", null, 10, collectionOf = "muslim", book = 1),

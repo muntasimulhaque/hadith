@@ -35,4 +35,14 @@ class MatchFinderTest {
         assertEquals(2, ranges.size)
         assertEquals(true, ranges[0].last < ranges[1].first)
     }
+    @Test
+    fun `a quoted phrase spans its words`() {
+        val text = "The reward of deeds depends upon the intentions"
+        val ranges = MatchFinder.ranges(
+            text,
+            listOf(SearchQuery.Term("reward of deeds", prefix = false)),
+        )
+        assertEquals(1, ranges.size)
+        assertEquals("reward of deeds", text.substring(ranges[0].first, ranges[0].last + 1))
+    }
 }

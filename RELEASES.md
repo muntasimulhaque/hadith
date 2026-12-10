@@ -4,6 +4,80 @@ Every release of Hadith: The Prophet's Guidance, newest first, the current
 release included. The reason a decision was made lives in the KDoc beside the
 code it decided, tagged `owner decision`, and in `git log`.
 
+## 0.4
+
+**0.4 takes the whole audit list into the code: the stop-the-line defects
+first, then the reading, the doors, and the words.**
+
+**Paging can no longer hand the list the same key twice.** The previous and
+next loaders are single-flight, and joining a window drops every item whose
+key is already present, so two quick scrolls that ask for the same page are
+still one list. A test joins the same page twice and holds the keys unique.
+Repository and settings failures are caught at the view model's boundary and
+shown in the reader's words instead of ending the process; cancellation is
+never swallowed.
+
+**Saved is true on a fresh launch.** The saved hadiths load with the first
+window and again when Saved opens, so the count in Browse and the list in
+Saved agree after the process dies. Removing one leaves an Undo door, on the
+snackbar and in the Saved sheet itself.
+
+**The daily hadith asks at every door.** Turning it on in Settings now goes
+through the same permission check as the offer: the system prompt at the
+moment of enabling, an honest blocked line when the phone will not show the
+notification, and a door to the notification settings. The schedule is
+re-anchored on every start, on boot, and on a clock or zone change, with a
+fifteen-minute flex window, so the nudge lands around the chosen hour
+instead of anywhere in the day. New installs get a quiet channel; the
+notification is silent and private on the lock screen, with a public version
+that says only that a daily hadith is waiting.
+
+**A notification opens its own hadith.** An intent that arrives while the
+database is being prepared is held and opened first, and every open carries
+a generation under one lock, so a slow load cannot land over a newer one.
+Switching collections in Browse reloads that collection's books and
+chapters before naming them.
+
+**The bar tells the truth about where the reader stands.** One reader place,
+read from the first item the eye can see, now drives the bar's chapter line,
+the position cue, Browse's chosen chapter, and the saved position. The cue
+is short on the page and spoken in full. While the bar steps aside a thin
+rubric progress line stays at the foot; a reader using an accessibility
+service keeps the bar. The line measure follows the text size at about 34
+em, capped at 640 dp, so the small steps do not run ninety characters on a
+tablet.
+
+**The reading survives large text.** Sheets scroll or wrap instead of
+clipping, every word that acts has a 48 dp target, both fields carry their
+name for TalkBack, the five text sizes speak as a radio group, section
+heads are headings, and a narration stays readable text under one labelled
+door instead of becoming one enormous button. Arabic in search results and
+Saved is right to left and carries its language, as the English carries
+English, and the Prophet's mark in an English line is set a little larger
+in the Arabic face. Control boundaries clear 3 to 1 on both grounds,
+measured alongside the text targets. The system bars follow the in-app
+theme, and the night sheet dims with a black scrim instead of whitening the
+page.
+
+**Search understands a phrase.** A quoted span is ranked and washed as
+groups of words in order, not as a bag of separate words, and the Arabic
+article rule no longer applies to English words.
+
+**Startup spends its time on the text.** The splash stays until the first
+reading frame, the display choices that shape that frame are mirrored where
+the first frame can read them synchronously, the first window loads in one
+pass before the reading is ready, and the database is copied again only
+when the content version changes, not on every app update. Cold starts of
+the release build on the owner's emulator (API 35) measured by `am start`
+were about 1.7 seconds; the one-second gate is not met on that emulator and
+stands. The store screenshots are recaptured from the shipped interface:
+no language row, the book head in the reading, and closable sheets.
+
+**The database and `content/pin.json` are unchanged from 0.3.** No request
+was made to Sunnah.com for this release.
+
+The baseline profile is regenerated from the new journey.
+
 ## 0.3
 
 **0.3 is the reading made honest: the defects an audit of the shipped

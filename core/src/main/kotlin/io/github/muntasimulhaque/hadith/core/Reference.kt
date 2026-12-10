@@ -38,6 +38,7 @@ data class Reference(val collection: Collection, val number: String) {
             // A parser that rejected the comma lost 381 narrations their saved mark
             // and their reading position (owner decision, 0.3).
             if (number.contains(':')) return null
+            if (number.length > 64) return null
             if (number.any { it.code < 0x20 || it.code == 0x7F }) return null
             return Reference(collection, number)
         }

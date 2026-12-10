@@ -1,6 +1,7 @@
 package io.github.muntasimulhaque.hadith.feature.reading
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,6 +16,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -142,19 +145,15 @@ fun HadithRow(
     val englishParagraphs = remember(hadith.english) {
         hadith.english.split('\n').filter { it.isNotBlank() }
     }
-    val markedParagraphs = remember(englishParagraphs) {
-        englishParagraphs.map { withProphetsMark(it) }
+    val markedParagraphs = remember(englishParagraphs, step) {
+        englishParagraphs.map { withProphetsMark(it, step) }
     }
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clickable(
-                onClickLabel = cardLabel.replace("%1\$s", reference),
-                role = Role.Button,
-                onClick = onClick,
-            )
-            .padding(top = Space.rowTop, bottom = Space.rowBottom),
-    ) {
+    Box(Modifier.fillMaxWidth()) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(top = Space.rowTop, bottom = Space.rowBottom),
+        ) {
         arabicParagraphs.forEachIndexed { index, paragraph ->
             Text(
                 paragraph,
@@ -195,5 +194,19 @@ fun HadithRow(
                 textAlign = TextAlign.End,
             )
         }
+        }
+        // The narration stays a set of readable text nodes for TalkBack; the
+        // transparent door over it is the one button, so a long hadith is
+        // never announced as one enormous link (owner decision, 0.4).
+        Box(
+            Modifier
+                .matchParentSize()
+                .clickable(
+                    onClickLabel = cardLabel.replace("%1\$s", reference),
+                    role = Role.Button,
+                    onClick = onClick,
+                )
+                .semantics { contentDescription = cardLabel.replace("%1\$s", reference) },
+        )
     }
 }

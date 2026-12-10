@@ -8,6 +8,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 
 /**
@@ -24,10 +25,11 @@ fun Snippet(
     wash: Color,
     modifier: Modifier = Modifier,
     maxLines: Int = 3,
+    textDirection: TextDirection = TextDirection.Unspecified,
 ) {
     Text(
         annotated(text, ranges, wash),
-        style = style,
+        style = style.copy(textDirection = textDirection),
         color = color,
         maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,

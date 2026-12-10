@@ -34,7 +34,7 @@ only English: one language, no language setting (owner decision, 0.1).
 
 The hadith by hadith, chapter by chapter, in the book's own order: the
 chapter's Arabic title over its English one, the narration in the Arabic face,
-the translation under it, and the grade and the number at the foot. A tap
+the translation under it, and the number at the foot. A tap
 raises the card with Copy, Share, and Save. Five text sizes, a warm paper page
 and a night one, and the app opens where you stopped.
 
@@ -79,7 +79,7 @@ gitignored.
 | --- | --- |
 | `core/` | pure JVM Kotlin: the reference, the normalizer, the query, the ranking, the deck |
 | `data/` | the database on the phone, its repositories, the reader's settings and lists |
-| `ui/` | the theme, the five faces, the glyphs, the shared shapes |
+| `ui/` | the theme, the three families, the glyphs, the shared shapes |
 | `feature-reading/` | the reading, its bar, the chapter heads and rows, the card |
 | `feature-search/` | the search sheet |
 | `feature-browse/` | Browse and Saved |

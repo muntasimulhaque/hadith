@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.work.CoroutineWorker
@@ -44,7 +45,14 @@ object DailyHadithScheduler {
     fun schedule(context: Context, minuteOfDay: Int) {
         val now = System.currentTimeMillis()
         val delay = nextOccurrence(minuteOfDay, now)
-        val request = PeriodicWorkRequestBuilder<DailyHadithWorker>(1, TimeUnit.DAYS)
+        // A fifteen-minute flex window keeps the nudge around the chosen hour
+        // while staying inexact; the default flex window is the whole day (0.4).
+        val request = PeriodicWorkRequestBuilder<DailyHadithWorker>(
+            1,
+            TimeUnit.DAYS,
+            15,
+            TimeUnit.MINUTES,
+        )
             .setInitialDelay(delay, TimeUnit.MILLISECONDS)
             .build()
         WorkManager.getInstance(context)
@@ -53,6 +61,14 @@ object DailyHadithScheduler {
 
     fun cancel(context: Context) {
         WorkManager.getInstance(context).cancelUniqueWork(WORK)
+    }
+
+    /**
+     * Re-anchors the work on every app start. That repairs a dropped schedule
+     * and moves an older schedule onto the narrow flex window (0.4).
+     */
+    fun restoreScheduled(context: Context, minuteOfDay: Int) {
+        schedule(context, minuteOfDay)
     }
 
     /** Milliseconds from [now] to the next occurrence of the minute, local. */
@@ -114,6 +130,12 @@ class DailyHadithWorker(context: Context, parameters: WorkerParameters) :
             hadith.reference.number,
         )
         val text = hadith.english.ifBlank { hadith.arabic }
+        val public = NotificationCompat.Builder(app, DailyHadithScheduler.CHANNEL)
+            .setSmallIcon(R.drawable.ic_mark)
+            .setContentTitle(app.getString(R.string.daily_notification_public_title))
+            .setContentText(app.getString(R.string.daily_notification_public_body))
+            .setContentIntent(pending)
+            .build()
         val notification = NotificationCompat.Builder(app, DailyHadithScheduler.CHANNEL)
             .setSmallIcon(R.drawable.ic_mark)
             .setContentTitle(title)
@@ -122,6 +144,10 @@ class DailyHadithWorker(context: Context, parameters: WorkerParameters) :
             .setContentIntent(pending)
             .setAutoCancel(true)
             .setOnlyAlertOnce(true)
+            .setSilent(true)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(public)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .build()
         if (Build.VERSION.SDK_INT < 33 ||
             app.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) ==
@@ -154,9 +180,13 @@ class DailyHadithReceiver : BroadcastReceiver() {
         val pending = goAsync()
         scope.launch {
             try {
-                val enabled = runCatching { app.graph.preferences.daily.first() }.getOrDefault(false)
-                val minute = runCatching { app.graph.preferences.dailyMinute.first() }.getOrDefault(7 * 60)
-                if (enabled) DailyHadithScheduler.schedule(app, minute)
+                try {
+                    val enabled = runCatching { app.graph.preferences.daily.first() }.getOrDefault(false)
+                    val minute = runCatching { app.graph.preferences.dailyMinute.first() }.getOrDefault(7 * 60)
+                    if (enabled) DailyHadithScheduler.schedule(app, minute)
+                } catch (e: Throwable) {
+                    Log.e("HadithDaily", "the daily schedule could not be restored", e)
+                }
             } finally {
                 pending.finish()
             }

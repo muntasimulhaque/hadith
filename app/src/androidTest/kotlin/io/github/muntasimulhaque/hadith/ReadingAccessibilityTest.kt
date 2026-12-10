@@ -8,13 +8,14 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertWidthIsAtLeast
-import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEditable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
@@ -79,18 +80,11 @@ class ReadingAccessibilityTest {
     @Test
     fun copiedIsALiveRegion() {
         awaitReading()
-        // A hadith row is the clickable node whose merged words hold Arabic
-        // script; the bar's buttons and the browse door carry none. The
-        // list's first items may lag the bar by a frame (owner decision, 0.3).
-        val clickables = rule.onAllNodes(hasClickAction())
-        fun rowIndex() = clickables.fetchSemanticsNodes().indexOfFirst { node ->
-            node.config.getOrNull(SemanticsProperties.Text)
-                ?.any { text -> text.text.any { it.code in 0x0600..0x06FF } } == true
-        }
-        rule.waitUntil(30_000) { rowIndex() >= 0 }
-        val index = rowIndex()
-        assertTrue("no hadith row found", index >= 0)
-        clickables[index].performClick()
+        // The hadith's transparent door names the action; the narration's own
+        // text nodes stay separate for TalkBack (owner decision, 0.4).
+        val rows = rule.onAllNodes(hasContentDescription("Actions for hadith", substring = true))
+        rule.waitUntil(30_000) { rows.fetchSemanticsNodes().isNotEmpty() }
+        rows.onFirst().performClick()
 
         rule.onNodeWithText("Copy").performClick()
 
@@ -103,5 +97,15 @@ class ReadingAccessibilityTest {
             rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.OnClick))
                 .fetchSemanticsNodes().isNotEmpty(),
         )
+    }
+
+    @Test
+    fun theTextSizeRowSpeaksEachStep() {
+        awaitReading()
+        rule.onNodeWithContentDescription("Settings").performClick()
+        val steps = rule.onAllNodes(hasContentDescription("Text size ", substring = true))
+        rule.waitUntil(10_000) { steps.fetchSemanticsNodes().size == 5 }
+        assertEquals(5, steps.fetchSemanticsNodes().size)
+        rule.onNodeWithContentDescription("Close").assertHeightIsAtLeast(48.dp).performClick()
     }
 }

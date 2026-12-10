@@ -8,6 +8,8 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontSynthesis
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.intl.Locale
+import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.LineHeightStyle
@@ -34,6 +36,10 @@ private fun cut(
     style,
     variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)),
 )
+
+/** The language a run is read in, for shaping, line breaking, and TalkBack. */
+val ArabicLocale = LocaleList(Locale("ar"))
+val EnglishLocale = LocaleList(Locale("en"))
 
 val Kitab = FontFamily(cut(R.font.kitab_regular, FontWeight.Normal))
 val Inter = FontFamily(
@@ -69,6 +75,7 @@ fun readingArabic(step: Int): TextStyle = TextStyle(
     lineHeight = (Steps.arabicSize(step) * 1.85f).sp,
     lineHeightStyle = trim(),
     fontSynthesis = FontSynthesis.None,
+    localeList = ArabicLocale,
 )
 
 @Composable
@@ -78,6 +85,7 @@ fun readingEnglish(step: Int): TextStyle = TextStyle(
     lineHeight = (Steps.englishSize(step) * 1.5f).sp,
     lineHeightStyle = trim(),
     fontSynthesis = FontSynthesis.None,
+    localeList = EnglishLocale,
     // Hyphenation and the paragraph line breaker are on for the English, so
     // a narrow phone line does not end in a ragged wall. Compose ignores
     // them where the platform has no hyphenation (owner decision, 0.3).
@@ -101,6 +109,7 @@ fun bookEnglish(): TextStyle = TextStyle(
     fontWeight = FontWeight.SemiBold,
     lineHeight = 24.sp,
     fontSynthesis = FontSynthesis.None,
+    localeList = EnglishLocale,
 )
 
 /** A book's Arabic name, at the reading's own measure. */
@@ -111,6 +120,7 @@ fun bookArabic(step: Int): TextStyle = TextStyle(
     lineHeight = ((Steps.arabicSize(step) - 2f) * 1.7f).sp,
     lineHeightStyle = trim(),
     fontSynthesis = FontSynthesis.None,
+    localeList = ArabicLocale,
 )
 
 @Composable
@@ -120,6 +130,7 @@ fun chapterArabic(step: Int): TextStyle = TextStyle(
     lineHeight = ((Steps.arabicSize(step) - 4f) * 1.7f).sp,
     lineHeightStyle = trim(),
     fontSynthesis = FontSynthesis.None,
+    localeList = ArabicLocale,
 )
 
 @Composable
@@ -129,6 +140,7 @@ fun chapterEnglish(step: Int): TextStyle = TextStyle(
     fontWeight = FontWeight.Medium,
     lineHeight = ((Steps.englishSize(step) - 4f) * 1.4f).sp,
     fontSynthesis = FontSynthesis.None,
+    localeList = EnglishLocale,
 )
 
 @Composable
@@ -137,6 +149,7 @@ fun uiLabel(): TextStyle = TextStyle(
     fontSize = 14.sp,
     lineHeight = 20.sp,
     fontSynthesis = FontSynthesis.None,
+    localeList = EnglishLocale,
 )
 
 @Composable
@@ -152,6 +165,7 @@ fun uiTitle(): TextStyle = TextStyle(
     fontWeight = FontWeight.Medium,
     lineHeight = 22.sp,
     fontSynthesis = FontSynthesis.None,
+    localeList = EnglishLocale,
 )
 
 @Composable
@@ -161,4 +175,5 @@ fun uiNumber(): TextStyle = TextStyle(
     fontWeight = FontWeight.Medium,
     lineHeight = 16.sp,
     fontSynthesis = FontSynthesis.None,
+    localeList = EnglishLocale,
 )

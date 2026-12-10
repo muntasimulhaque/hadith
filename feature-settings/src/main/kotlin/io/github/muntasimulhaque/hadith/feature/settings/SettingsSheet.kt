@@ -3,15 +3,18 @@ package io.github.muntasimulhaque.hadith.feature.settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
@@ -19,17 +22,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.muntasimulhaque.hadith.ui.kit.ActionRow
 import io.github.muntasimulhaque.hadith.ui.kit.AppSheet
 import io.github.muntasimulhaque.hadith.ui.kit.ChoiceRow
-import io.github.muntasimulhaque.hadith.ui.kit.Hairline
 import io.github.muntasimulhaque.hadith.ui.kit.SectionHead
 import io.github.muntasimulhaque.hadith.ui.kit.SwitchRow
-import io.github.muntasimulhaque.hadith.ui.kit.TextButton
-import io.github.muntasimulhaque.hadith.ui.theme.Kitab
+import io.github.muntasimulhaque.hadith.ui.theme.Inter
 import io.github.muntasimulhaque.hadith.ui.theme.LocalPalette
 import io.github.muntasimulhaque.hadith.ui.theme.Space
 import io.github.muntasimulhaque.hadith.ui.theme.Steps
@@ -53,11 +57,11 @@ data class SettingsUi(
 data class SettingsStrings(
     val title: String,
     val system: String,
-    val english: String,
     val appearance: String,
     val light: String,
     val dark: String,
     val text: String,
+    val textSizeStep: String,
     val previewArabic: String,
     val previewEnglish: String,
     val translations: String,
@@ -67,15 +71,10 @@ data class SettingsStrings(
     val dailyOn: String,
     val dailyOff: String,
     val dailyBlocked: String,
+    val notificationSettings: String,
     val dailyTime: String,
-    val hourTitle: String,
-    val hourLabel: String,
-    val hourAround: String,
-    val cancel: String,
-    val set: String,
     val about: String,
     val versionLabel: String,
-    val credits: String,
     val privacy: String,
     val feedback: String,
     val aboutBody: String,
@@ -89,7 +88,8 @@ data class SettingsStrings(
 /**
  * Settings: theme, size, the translation, the daily hadith, and
  * the record of where the text came from. Every row says what it does and
- * nothing asks a question before the reading (owner decision, 0.1).
+ * nothing asks a question before the reading (owner decision, 0.1). The
+ * daily row names the blocked state and offers the system door (0.4).
  */
 @Composable
 fun SettingsSheet(
@@ -99,23 +99,35 @@ fun SettingsSheet(
     onStep: (Int) -> Unit,
     onEnglish: (Boolean) -> Unit,
     onDaily: (Boolean) -> Unit,
-    onMinute: (Int) -> Unit,
     onTime: () -> Unit,
+    onNotifications: () -> Unit,
     onAbout: () -> Unit,
     onPrivacy: () -> Unit,
     onFeedback: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val palette = LocalPalette.current
-    AppSheet(title = strings.title, onDismiss = onDismiss, full = true) {
-        Column(Modifier.fillMaxWidth().heightIn(min = 320.dp).verticalScroll(rememberScrollState())) {
+    AppSheet(
+        title = strings.title,
+        onDismiss = onDismiss,
+        closeDescription = strings.close,
+        full = true,
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+        ) {
             SectionHead(strings.appearance)
-            ChoiceRow(strings.system, ui.theme == "system") { onTheme("system") }
-            ChoiceRow(strings.light, ui.theme == "light") { onTheme("light") }
-            ChoiceRow(strings.dark, ui.theme == "dark") { onTheme("dark") }
+            Column(Modifier.selectableGroup()) {
+                ChoiceRow(strings.system, ui.theme == "system") { onTheme("system") }
+                ChoiceRow(strings.light, ui.theme == "light") { onTheme("light") }
+                ChoiceRow(strings.dark, ui.theme == "dark") { onTheme("dark") }
+            }
 
             SectionHead(strings.text)
-            ScaleRow(ui.step, onStep)
+            ScaleRow(ui.step, onStep, strings.textSizeStep)
             Column(
                 Modifier
                     .fillMaxWidth()
@@ -133,7 +145,7 @@ fun SettingsSheet(
                     strings.previewEnglish,
                     style = readingEnglish(ui.step),
                     color = palette.readingInk,
-                    modifier = Modifier.fillMaxWidth().padding(top = Spacer12),
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
                 )
             }
 
@@ -151,11 +163,14 @@ fun SettingsSheet(
                 checked = ui.dailyEnabled,
                 onCheckedChange = onDaily,
                 subtitle = when {
-                    ui.dailyBlocked -> strings.dailyBlocked
+                    ui.dailyEnabled && ui.dailyBlocked -> strings.dailyBlocked
                     ui.dailyEnabled -> String.format(strings.dailyOn, formatHour(ui.dailyMinute, strings))
                     else -> strings.dailyOff
                 },
             )
+            if (ui.dailyBlocked) {
+                ActionRow(label = strings.notificationSettings, onClick = onNotifications)
+            }
             ActionRow(
                 label = strings.dailyTime,
                 subtitle = if (ui.dailyEnabled) formatHour(ui.dailyMinute, strings) else strings.dailyOff,
@@ -164,15 +179,12 @@ fun SettingsSheet(
 
             SectionHead(strings.about)
             ActionRow(strings.about, subtitle = String.format(strings.versionLabel, ui.version), onClick = onAbout)
-            ActionRow(strings.credits, onClick = onAbout)
             ActionRow(strings.privacy, onClick = onPrivacy)
             ActionRow(strings.feedback, onClick = onFeedback)
-            Spacer(Modifier.height(32.dp))
+            Spacer(Modifier.heightIn(min = 32.dp))
         }
     }
 }
-
-private val Spacer12 = 12.dp
 
 private fun formatHour(minute: Int, strings: SettingsStrings): String {
     val hour = minute / 60
@@ -182,10 +194,10 @@ private fun formatHour(minute: Int, strings: SettingsStrings): String {
 
 /** The five steps, drawn as five marks with the chosen one filled. */
 @Composable
-fun ScaleRow(step: Int, onStep: (Int) -> Unit) {
+fun ScaleRow(step: Int, onStep: (Int) -> Unit, labelFormat: String) {
     val palette = LocalPalette.current
     Row(
-        Modifier.fillMaxWidth().height(48.dp),
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -195,22 +207,24 @@ fun ScaleRow(step: Int, onStep: (Int) -> Unit) {
                 Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .clickable(role = Role.Button) { onStep(index) },
+                    .defaultMinSize(minHeight = 48.dp)
+                    .selectable(selected = chosen, role = Role.RadioButton) { onStep(index) }
+                    .semantics { contentDescription = labelFormat.replace("%1\$d", index.toString()) },
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
                 Text(
                     "A",
-                    fontFamily = Kitab,
-                    fontSize = (10 + index * 2).dp.value.let { androidx.compose.ui.unit.TextUnit(it, androidx.compose.ui.unit.TextUnitType.Sp) },
+                    fontFamily = Inter,
+                    fontSize = (10 + index * 2).sp,
                     color = if (chosen) palette.ink else palette.muted,
                     textAlign = TextAlign.Center,
                 )
-                Spacer(Modifier.height(6.dp))
-                androidx.compose.foundation.layout.Box(
+                Spacer(Modifier.heightIn(min = 6.dp))
+                Box(
                     Modifier
                         .size(if (chosen) 8.dp else 6.dp)
-                        .background(if (chosen) palette.ink else palette.outline, RoundedCornerShape(50)),
+                        .background(if (chosen) palette.ink else palette.controlOutline, RoundedCornerShape(50)),
                 )
             }
         }
@@ -221,12 +235,17 @@ fun ScaleRow(step: Int, onStep: (Int) -> Unit) {
 @Composable
 fun AboutSheet(ui: SettingsUi, strings: SettingsStrings, onDismiss: () -> Unit) {
     val palette = LocalPalette.current
-    AppSheet(title = strings.about, onDismiss = onDismiss) {
+    AppSheet(
+        title = strings.about,
+        onDismiss = onDismiss,
+        closeDescription = strings.close,
+        scroll = true,
+    ) {
         Text(strings.aboutBody, style = uiLabel(), color = palette.ink)
         Text(strings.aboutSource, style = uiMuted(), color = palette.muted, modifier = Modifier.padding(top = 12.dp))
         Text(strings.aboutFonts, style = uiMuted(), color = palette.muted, modifier = Modifier.padding(top = 12.dp))
         Text(String.format(strings.aboutLicense, ui.version), style = uiMuted(), color = palette.muted, modifier = Modifier.padding(top = 12.dp))
-        TextButton(strings.close, onDismiss, Modifier.padding(top = 20.dp, bottom = 24.dp))
+        Spacer(Modifier.heightIn(min = 24.dp))
     }
 }
 
@@ -234,8 +253,13 @@ fun AboutSheet(ui: SettingsUi, strings: SettingsStrings, onDismiss: () -> Unit) 
 @Composable
 fun PrivacySheet(strings: SettingsStrings, onDismiss: () -> Unit) {
     val palette = LocalPalette.current
-    AppSheet(title = strings.privacy, onDismiss = onDismiss) {
+    AppSheet(
+        title = strings.privacy,
+        onDismiss = onDismiss,
+        closeDescription = strings.close,
+        scroll = true,
+    ) {
         Text(strings.privacyBody, style = uiLabel(), color = palette.ink)
-        TextButton(strings.close, onDismiss, Modifier.padding(top = 20.dp, bottom = 24.dp))
+        Spacer(Modifier.heightIn(min = 24.dp))
     }
 }

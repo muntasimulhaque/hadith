@@ -94,4 +94,20 @@ class JoinTest {
         )
         assertEquals(1, nextBook.filterIsInstance<ReadingItem.BookHead>().size)
     }
+    @Test
+    fun `joining the same page twice keeps one of every key`() {
+        val older = listOf(
+            ReadingItem.BookHead(book(2), at = 7),
+            ReadingItem.Heading(chapter(2, "2.00", 7), at = 7),
+            ReadingItem.Entry(hadith(7, 2, "2.00")),
+        )
+        val newer = listOf(
+            ReadingItem.Heading(chapter(2, "2.00", 7), at = 7),
+            ReadingItem.Entry(hadith(8, 2, "2.00")),
+        )
+        val once = joinWindows(older, newer)
+        val twice = joinWindows(once, newer)
+        assertEquals(once, twice)
+        assertEquals(once.size, twice.map { it.key }.distinct().size)
+    }
 }

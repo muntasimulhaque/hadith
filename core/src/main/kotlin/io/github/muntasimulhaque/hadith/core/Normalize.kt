@@ -52,6 +52,9 @@ object Normalize {
      * make it the word for "for Him" (owner decision, 0.3).
      */
     fun forms(word: String): List<String> {
+        // The article is an Arabic rule. Applying it to an English word made
+        // "although" answer "though" in ranking and highlighting (0.4).
+        if (!isArabic(word)) return listOf(word)
         if (word == "الله") return listOf(word)
         return if (word.startsWith("ال")) {
             val bare = word.substring(2)

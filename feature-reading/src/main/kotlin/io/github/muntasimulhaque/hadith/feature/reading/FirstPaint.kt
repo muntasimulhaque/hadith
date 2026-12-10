@@ -12,9 +12,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -25,10 +28,15 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.muntasimulhaque.hadith.ui.theme.ArabicLocale
+import io.github.muntasimulhaque.hadith.ui.theme.EnglishLocale
+import io.github.muntasimulhaque.hadith.ui.theme.Kitab
+import io.github.muntasimulhaque.hadith.ui.theme.Literata
 import io.github.muntasimulhaque.hadith.ui.theme.LocalPalette
 import io.github.muntasimulhaque.hadith.ui.theme.uiLabel
 
@@ -45,17 +53,40 @@ fun FirstPaint(
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalPalette.current
-    Box(modifier.fillMaxSize().background(palette.background), contentAlignment = Alignment.Center) {
+    val scroll = rememberScrollState()
+    Box(
+        modifier
+            .fillMaxSize()
+            .background(palette.background)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .verticalScroll(scroll),
+        contentAlignment = Alignment.Center,
+    ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
             modifier = Modifier.padding(32.dp),
         ) {
-            Text(title, fontSize = 56.sp, color = palette.ink, lineHeight = 64.sp)
+            Text(
+                title,
+                style = TextStyle(
+                    fontFamily = Kitab,
+                    fontSize = 56.sp,
+                    lineHeight = 64.sp,
+                    localeList = ArabicLocale,
+                ),
+                color = palette.ink,
+            )
             Text(
                 subtitle,
-                fontStyle = FontStyle.Italic,
-                fontSize = 20.sp,
+                style = TextStyle(
+                    fontFamily = Literata,
+                    fontStyle = FontStyle.Italic,
+                    fontSize = 20.sp,
+                    lineHeight = 28.sp,
+                    localeList = EnglishLocale,
+                ),
                 color = palette.ink.copy(alpha = 0.8f),
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 8.dp),
@@ -75,8 +106,8 @@ fun FirstPaint(
             )
             Canvas(
                 Modifier
-                    .size(width = 120.dp, height = 2.dp)
                     .padding(top = 12.dp)
+                    .size(width = 120.dp, height = 2.dp)
                     .semantics { progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate },
             ) {
                 val y = size.height / 2

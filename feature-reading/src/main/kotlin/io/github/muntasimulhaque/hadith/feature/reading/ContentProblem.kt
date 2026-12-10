@@ -5,7 +5,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -20,23 +24,31 @@ import io.github.muntasimulhaque.hadith.ui.theme.uiTitle
 @Composable
 fun ContentProblem(storage: Boolean, onRetry: () -> Unit) {
     val palette = LocalPalette.current
-    Box(Modifier.fillMaxSize().background(palette.background), contentAlignment = Alignment.Center) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(palette.background)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .verticalScroll(rememberScrollState()),
+        contentAlignment = Alignment.Center,
+    ) {
         Column(
             Modifier.padding(32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             androidx.compose.material3.Text(
-                stringResource(if (storage) io.github.muntasimulhaque.hadith.feature.reading.R.string.reading_problem_storage_title else io.github.muntasimulhaque.hadith.feature.reading.R.string.reading_problem_title),
+                stringResource(if (storage) R.string.reading_problem_storage_title else R.string.reading_problem_title),
                 style = uiTitle(),
                 color = palette.ink,
             )
             androidx.compose.material3.Text(
-                stringResource(if (storage) io.github.muntasimulhaque.hadith.feature.reading.R.string.reading_problem_storage_body else io.github.muntasimulhaque.hadith.feature.reading.R.string.reading_problem_body),
+                stringResource(if (storage) R.string.reading_problem_storage_body else R.string.reading_problem_body),
                 style = uiLabel(),
                 color = palette.muted,
             )
-            TextButton(stringResource(io.github.muntasimulhaque.hadith.feature.reading.R.string.reading_retry), onRetry)
+            TextButton(stringResource(R.string.reading_retry), onRetry)
         }
     }
 }

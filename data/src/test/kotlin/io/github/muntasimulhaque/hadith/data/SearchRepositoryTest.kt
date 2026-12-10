@@ -138,4 +138,17 @@ class SearchRepositoryTest {
             assertTrue(jumps.any { it.reference == Reference(Collection.Bukhari, "8") })
         }
     }
+    @Test
+    fun `a quoted phrase is ranked and washed`() {
+        val connection = openContent()
+        assumeTrue(connection != null)
+        connection!!.use {
+            val search = SearchRepository(JdbcQuery(it))
+            val parsed = SearchQuery.parse("\"reward of deeds\"") as SearchQuery.Text
+            val results = search.search(parsed, null, limit = 100)
+            val first = results.firstOrNull { it.reference == Reference(Collection.Bukhari, "1") }
+            assertTrue("the first hadith should carry the phrase", first != null)
+            assertTrue("the phrase should be washed", first?.englishRanges?.isNotEmpty() == true)
+        }
+    }
 }

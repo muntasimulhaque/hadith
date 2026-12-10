@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.dp
  * the page rather than to a stock set. Ink by default; a saved mark may be
  * filled in the rubric (owner decision, 0.1).
  */
-enum class Glyph { Search, Settings, Close, ChevronLeft, Copy, Share, Bookmark, Books }
+enum class Glyph { Search, Settings, Close, ChevronRight, Bookmark, Books }
 
 @Composable
 fun GlyphIcon(
@@ -47,32 +47,9 @@ fun GlyphIcon(
                 drawLine(tint, p(6f, 6f), p(18f, 18f), strokeWidth = 1.75f * unit, cap = StrokeCap.Round)
                 drawLine(tint, p(18f, 6f), p(6f, 18f), strokeWidth = 1.75f * unit, cap = StrokeCap.Round)
             }
-            Glyph.ChevronLeft -> {
-                drawLine(tint, p(14f, 5f), p(7f, 12f), strokeWidth = 1.75f * unit, cap = StrokeCap.Round)
-                drawLine(tint, p(7f, 12f), p(14f, 19f), strokeWidth = 1.75f * unit, cap = StrokeCap.Round)
-            }
-            Glyph.Copy -> {
-                drawRoundRect(
-                    tint,
-                    topLeft = p(9f, 9f),
-                    size = Size(11f * unit, 11f * unit),
-                    cornerRadius = CornerRadius(2.5f * unit),
-                    style = stroke,
-                )
-                val back = Path().apply {
-                    moveTo(6f * unit, 15f * unit)
-                    lineTo(6f * unit, 5.5f * unit)
-                    quadraticTo(6f * unit, 4f * unit, 7.5f * unit, 4f * unit)
-                    lineTo(15f * unit, 4f * unit)
-                }
-                drawPath(back, tint, style = stroke)
-            }
-            Glyph.Share -> {
-                drawLine(tint, p(8.5f, 12f), p(16f, 7.5f), strokeWidth = 1.75f * unit, cap = StrokeCap.Round)
-                drawLine(tint, p(8.5f, 12f), p(16f, 16.5f), strokeWidth = 1.75f * unit, cap = StrokeCap.Round)
-                drawCircle(tint, radius = 2.2f * unit, center = p(6.5f, 12f), style = Stroke(width = 1.75f * unit))
-                drawCircle(tint, radius = 2.2f * unit, center = p(17.5f, 6.5f), style = Stroke(width = 1.75f * unit))
-                drawCircle(tint, radius = 2.2f * unit, center = p(17.5f, 17.5f), style = Stroke(width = 1.75f * unit))
+            Glyph.ChevronRight -> {
+                drawLine(tint, p(10f, 5f), p(17f, 12f), strokeWidth = 1.75f * unit, cap = StrokeCap.Round)
+                drawLine(tint, p(17f, 12f), p(10f, 19f), strokeWidth = 1.75f * unit, cap = StrokeCap.Round)
             }
             Glyph.Bookmark -> {
                 val path = bookmarkPath(unit)

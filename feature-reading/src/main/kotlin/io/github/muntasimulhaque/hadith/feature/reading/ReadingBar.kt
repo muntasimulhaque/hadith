@@ -6,9 +6,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -17,9 +16,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.muntasimulhaque.hadith.ui.glyph.Glyph
+import io.github.muntasimulhaque.hadith.ui.glyph.GlyphIcon
 import io.github.muntasimulhaque.hadith.ui.kit.GlyphButton
 import io.github.muntasimulhaque.hadith.ui.theme.LocalPalette
 import io.github.muntasimulhaque.hadith.ui.theme.Space
@@ -31,55 +34,69 @@ import io.github.muntasimulhaque.hadith.ui.theme.uiTitle
  * The bar: the book and the chapter on the leading edge, the three doors on the
  * trailing edge. It wears the page, no elevation and no hairline, and the
  * chapter's line is the only quiet words on it (owner decision, 0.1). The cue
- * says how far into the book the reader stands (owner decision, 0.3).
+ * says how far into the book the reader stands (owner decision, 0.3). The book
+ * glyph makes the leading door visible, and the chapter column takes what the
+ * cue leaves instead of squeezing the cue to nothing (owner decision, 0.4).
  */
 @Composable
 fun ReadingBar(
     title: String,
     subtitle: String,
     cue: String?,
+    cueDescription: String?,
     onBrowse: () -> Unit,
     onSearch: () -> Unit,
     onSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    measure: Dp = Space.measure,
     searchDescription: String,
     settingsDescription: String,
     browseDescription: String,
 ) {
     val palette = LocalPalette.current
-    Row(
-        modifier
-            .background(palette.background)
-            .height(Space.bar)
-            .padding(start = Space.page / 2, end = Space.page / 4),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    Box(modifier.background(palette.background).heightIn(min = Space.bar)) {
         Row(
             Modifier
-                .weight(1f)
-                .clip(RoundedCornerShape(Space.buttonCorner))
-                .clickable(role = Role.Button, onClickLabel = browseDescription, onClick = onBrowse)
-                .padding(horizontal = Space.page / 2, vertical = 6.dp),
+                .widthIn(max = measure)
+                .fillMaxWidth()
+                .align(Alignment.Center)
+                .heightIn(min = Space.bar)
+                .padding(start = Space.page / 2, end = Space.page / 4),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Capped at 200 dp so the cue after it always has room: at 320 dp
-            // the chapter line took the whole door and the cue was measured
-            // to nothing (seen on the owner's emulator, owner decision, 0.3).
-            Column(Modifier.widthIn(max = 200.dp)) {
-                Text(title, style = uiTitle(), color = palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(subtitle, style = uiMuted(), color = palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(
+                Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(Space.buttonCorner))
+                    .clickable(role = Role.Button, onClickLabel = browseDescription, onClick = onBrowse)
+                    .padding(horizontal = Space.page / 2, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                GlyphIcon(Glyph.Books, palette.muted, size = 20)
+                Column(Modifier.weight(1f).padding(start = 8.dp)) {
+                    Text(title, style = uiTitle(), color = palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(subtitle, style = uiMuted(), color = palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                if (cue != null) {
+                    Text(
+                        cue,
+                        style = uiNumber(),
+                        color = palette.muted,
+                        maxLines = 1,
+                        modifier = Modifier
+                            .padding(start = 8.dp)
+                            .then(
+                                if (cueDescription != null) {
+                                    Modifier.semantics { contentDescription = cueDescription }
+                                } else {
+                                    Modifier
+                                }
+                            ),
+                    )
+                }
             }
-            if (cue != null) {
-                Text(
-                    cue,
-                    style = uiNumber(),
-                    color = palette.muted,
-                    maxLines = 1,
-                    modifier = Modifier.padding(start = 8.dp),
-                )
-            }
+            GlyphButton(Glyph.Search, searchDescription, onSearch)
+            GlyphButton(Glyph.Settings, settingsDescription, onSettings)
         }
-        GlyphButton(Glyph.Search, searchDescription, onSearch)
-        GlyphButton(Glyph.Settings, settingsDescription, onSettings)
     }
 }

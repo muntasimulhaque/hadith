@@ -1,6 +1,7 @@
 package io.github.muntasimulhaque.hadith.feature.browse
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,21 +13,20 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -44,13 +44,13 @@ import io.github.muntasimulhaque.hadith.ui.kit.ActionRow
 import io.github.muntasimulhaque.hadith.ui.kit.AppSheet
 import io.github.muntasimulhaque.hadith.ui.kit.ChoiceRow
 import io.github.muntasimulhaque.hadith.ui.kit.EmptyNote
+import io.github.muntasimulhaque.hadith.ui.kit.GlyphButton
 import io.github.muntasimulhaque.hadith.ui.kit.Hairline
 import io.github.muntasimulhaque.hadith.ui.kit.SectionHead
 import io.github.muntasimulhaque.hadith.ui.theme.LocalPalette
 import io.github.muntasimulhaque.hadith.ui.theme.Space
 import io.github.muntasimulhaque.hadith.ui.theme.chapterArabic
 import io.github.muntasimulhaque.hadith.ui.theme.uiLabel
-import io.github.muntasimulhaque.hadith.ui.theme.uiLabelMedium
 import io.github.muntasimulhaque.hadith.ui.theme.uiMuted
 
 /** What Browse draws, handed from the app. */
@@ -72,6 +72,8 @@ data class BrowseStrings(
     val muslim: String,
     val saved: String,
     val filterHint: String,
+    val clear: String,
+    val close: String,
     val bookHead: String,
     val emptyFilter: String,
     val emptyFilterBody: String,
@@ -86,8 +88,10 @@ data class BrowseStrings(
  * Browse: the book, the kept hadith, and the author's chapters.
  *
  * The chapter the reader stands in wears the chosen wash; a tap opens that
- * chapter's first hadith. There is no other front door, and no home screen
- * (owner decision, 0.1).
+ * chapter's first hadith. The whole sheet is one lazy list, so a large text
+ * size scrolls the choices and the chapters together instead of clipping the
+ * header (owner decision, 0.4). There is no other front door, and no home
+ * screen (owner decision, 0.1).
  */
 @Composable
 fun BrowseSheet(
@@ -100,63 +104,91 @@ fun BrowseSheet(
     onDismiss: () -> Unit,
 ) {
     val palette = LocalPalette.current
-    AppSheet(title = strings.title, onDismiss = onDismiss, full = true) {
-        ChoiceRow(
-            label = strings.bukhari,
-            selected = ui.collection == Collection.Bukhari,
-            onClick = { onCollection(Collection.Bukhari) },
-            trailing = pluralStringResource(R.plurals.browse_hadith_count, ui.counts[Collection.Bukhari] ?: 0, ui.counts[Collection.Bukhari] ?: 0),
-        )
-        ChoiceRow(
-            label = strings.muslim,
-            selected = ui.collection == Collection.Muslim,
-            onClick = { onCollection(Collection.Muslim) },
-            trailing = pluralStringResource(R.plurals.browse_hadith_count, ui.counts[Collection.Muslim] ?: 0, ui.counts[Collection.Muslim] ?: 0),
-        )
-        Hairline(Modifier.padding(vertical = 8.dp))
-        ActionRow(
-            label = strings.saved,
-            subtitle = pluralStringResource(R.plurals.browse_saved_count, ui.savedCount, ui.savedCount),
-            onClick = onOpenSaved,
-        )
-        Hairline()
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(top = 12.dp)
-                .heightIn(min = 44.dp)
-                .background(palette.background, RoundedCornerShape(22.dp))
-                .padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
+    val bookNames = remember(ui.books) { ui.books.associate { it.number to it.titleEn } }
+    val shown = remember(ui.chapters, ui.filter, bookNames) { filterChapters(ui.chapters, bookNames, ui.filter) }
+    AppSheet(
+        title = strings.title,
+        onDismiss = onDismiss,
+        closeDescription = strings.close,
+        full = true,
+    ) {
+        LazyColumn(
+            Modifier.fillMaxWidth().weight(1f),
+            contentPadding = PaddingValues(bottom = 48.dp),
         ) {
-            GlyphIcon(Glyph.Search, palette.muted, size = 18)
-            Spacer(Modifier.width(8.dp))
-            Box(Modifier.weight(1f)) {
-                BasicTextField(
-                    value = ui.filter,
-                    onValueChange = onFilter,
-                    singleLine = true,
-                    textStyle = uiLabel().copy(color = palette.ink),
-                    cursorBrush = SolidColor(palette.ink),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                if (ui.filter.isEmpty()) Text(strings.filterHint, style = uiLabel(), color = palette.muted)
+            item(key = "collections") {
+                Column(Modifier.selectableGroup()) {
+                    ChoiceRow(
+                        label = strings.bukhari,
+                        selected = ui.collection == Collection.Bukhari,
+                        onClick = { onCollection(Collection.Bukhari) },
+                        trailing = pluralStringResource(
+                            R.plurals.browse_hadith_count,
+                            ui.counts[Collection.Bukhari] ?: 0,
+                            ui.counts[Collection.Bukhari] ?: 0,
+                        ),
+                    )
+                    ChoiceRow(
+                        label = strings.muslim,
+                        selected = ui.collection == Collection.Muslim,
+                        onClick = { onCollection(Collection.Muslim) },
+                        trailing = pluralStringResource(
+                            R.plurals.browse_hadith_count,
+                            ui.counts[Collection.Muslim] ?: 0,
+                            ui.counts[Collection.Muslim] ?: 0,
+                        ),
+                    )
+                    Hairline(Modifier.padding(vertical = 8.dp))
+                    ActionRow(
+                        label = strings.saved,
+                        subtitle = pluralStringResource(R.plurals.browse_saved_count, ui.savedCount, ui.savedCount),
+                        onClick = onOpenSaved,
+                    )
+                    Hairline()
+                }
             }
-        }
-        val shown = remember(ui.chapters, ui.filter) { filterChapters(ui.chapters, ui.filter) }
-        if (shown.isEmpty()) {
-            EmptyNote(strings.emptyFilter, strings.emptyFilterBody)
-        } else {
-            LazyColumn(Modifier.fillMaxWidth().heightIn(min = 240.dp), contentPadding = PaddingValues(bottom = 48.dp)) {
+            item(key = "filter") {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(top = 12.dp)
+                        .heightIn(min = 48.dp)
+                        .background(palette.background, RoundedCornerShape(24.dp))
+                        .border(1.dp, palette.controlOutline, RoundedCornerShape(24.dp))
+                        .padding(start = 12.dp, end = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    GlyphIcon(Glyph.Search, palette.muted, size = 18)
+                    Spacer(Modifier.width(8.dp))
+                    Box(Modifier.weight(1f)) {
+                        BasicTextField(
+                            value = ui.filter,
+                            onValueChange = onFilter,
+                            singleLine = true,
+                            textStyle = uiLabel().copy(color = palette.ink),
+                            cursorBrush = SolidColor(palette.ink),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .semantics { contentDescription = strings.filterHint },
+                        )
+                        if (ui.filter.isEmpty()) Text(strings.filterHint, style = uiLabel(), color = palette.muted)
+                    }
+                    if (ui.filter.isNotEmpty()) {
+                        GlyphButton(Glyph.Close, strings.clear, { onFilter("") })
+                    }
+                }
+            }
+            if (shown.isEmpty()) {
+                item(key = "empty") {
+                    EmptyNote(strings.emptyFilter, strings.emptyFilterBody)
+                }
+            } else {
                 var lastBook = -1
                 for (chapter in shown) {
                     if (chapter.bookNumber != lastBook) {
                         lastBook = chapter.bookNumber
                         item(key = "b:" + chapter.bookNumber) {
-                            val book = ui.books.firstOrNull { it.number == chapter.bookNumber }
-                            SectionHead(
-                                String.format(strings.bookHead, chapter.bookNumber, book?.titleEn ?: ""),
-                            )
+                            SectionHead(String.format(strings.bookHead, chapter.bookNumber, bookNames[chapter.bookNumber] ?: ""))
                         }
                     }
                     item(key = "c:" + chapter.bookNumber + ":" + chapter.chapterId) {
@@ -212,12 +244,18 @@ private fun ChapterRow(chapter: Chapter, ui: BrowseUi, strings: BrowseStrings, o
     }
 }
 
-/** A chapter is shown when every word of the filter starts a word of either title. */
-fun filterChapters(chapters: List<Chapter>, filter: String): List<Chapter> {
+/**
+ * A chapter is shown when every word of the filter starts a word of the
+ * book's name or either chapter title. The book's name is part of the door
+ * the hint promises (owner decision, 0.4).
+ */
+fun filterChapters(chapters: List<Chapter>, bookNames: Map<Int, String>, filter: String): List<Chapter> {
     val words = Normalize.words(filter)
     if (words.isEmpty()) return chapters
     return chapters.filter { chapter ->
-        val title = Normalize.words(chapter.titleEn + " " + chapter.titleAr)
+        val title = Normalize.words(
+            (bookNames[chapter.bookNumber] ?: "") + " " + chapter.titleEn + " " + chapter.titleAr
+        )
         words.all { term -> title.any { it.text.startsWith(term.text) } }
     }
 }
