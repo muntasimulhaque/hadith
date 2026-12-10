@@ -91,8 +91,11 @@ The content database, the tools, and the offline rule are untouched.
 `53:7D:09:D2:03:00:12:9E:97:3B:79:45:31:6B:FE:24:CF:AD:CF:BC:77:EE:C5:22:9C:BF:30:17:0D:9D:E5:21`,
 the same upload key as 0.1 to 0.6. The bundle's gate ran against the pinned
 content downloaded by hash (`228e5114132b`), 50,774,016 bytes, never the API.
-The store set was recaptured on the owner's emulator and committed. The bundle
-is staged for Play; the upload and the store note are the hand-over.
+The store set was recaptured on the owner's emulator and committed.
+
+**Submitted.** 0.7 went to Google Play for review on 11 December 2026. The
+staged `.aab` and its `.sha256` have been removed; the record above stands, and
+the same bytes remain downloadable from run 48630011537 by their hash.
 
 ## 0.6
 

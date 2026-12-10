@@ -490,9 +490,13 @@ A release is three steps and no more.
    delivered, as bare paragraphs under 500 characters: no quotation marks, no
    markdown, no bullets, no code fence, and no label characters around it,
    because the store's field renders none of them and a pasted pair of quotes
-   is a defect in the listing (owner decision, 0.1). Signing is proved by `jarsigner`'s words and its certificate
-   SHA-256, never by exit code alone. This path holds while every database
-   the app carries is public, which it is.
+   is a defect in the listing (owner decision, 0.1). Signing is proved by
+   `jarsigner`'s words and its certificate SHA-256, never by exit code alone.
+   After the owner says the bundle is submitted for Play review, delete the
+   staged `.aab` and its `.sha256` from `play-store/aab/`; the record in
+   `RELEASES.md` keeps the run and the hash, and the same bytes remain
+   downloadable from that run by their hash (owner decision, 0.7). This path
+   holds while every database the app carries is public, which it is.
 
 When a visible surface changed, capture the store set on the owner's emulator
 by hand (`adb exec-out screencap -p > play-store/screenshots/<name>.png`
