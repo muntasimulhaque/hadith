@@ -105,6 +105,10 @@ was made to Sunnah.com for this release.
 the same upload key as 0.1 to 0.5. The bundle's gate ran against the pinned
 content downloaded by hash (`228e5114132b`), 50,774,016 bytes, never the API.
 
+**Submitted.** 0.6 went to Google Play for review on 10 December 2026. The
+bundle's record above stands as the one that was uploaded; the same bytes
+remain downloadable from run 48588683748 by their hash.
+
 **The store note, one bare paragraph to paste.**
 One hadith to a page, in the books' order. The next page is a swipe or an arrow; a long narration scrolls inside its page. Save keeps a hadith; Share makes it a card with the Arabic, the English, and its reference. The page's one color is verdigris on warm paper, the chapter opens in it, and the English sits under the Arabic at five text sizes. Contents walks from the two books to their chapters, and one search finds a word, a book, a chapter, or a reference. No ads, no account, no network.
 
