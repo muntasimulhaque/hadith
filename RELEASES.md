@@ -75,15 +75,21 @@ this release; the rebuild read the cached responses and the pin moved with it.
 The store copy now names the daily hadith and the text sizes as they are, and
 every store note is bare paragraphs.
 
-The baseline profile stands from 0.4 until a device run is made.
+The baseline profile is regenerated from the new journey on the owner's
+emulator.
 
-**The hand-off.** Run 48508071935, tag `v0.5` at 95a207b.
-`play-store/aab/hadith-0.5.aab`, **18,831,723 bytes**, SHA-256
-`250a9187e9862fa4cfbbf3032e7107510a17ba60ed5afde2959eac649833d44e`, and
+**The hand-off.** Run 48512337582, tag `v0.5` at d5cddba.
+`play-store/aab/hadith-0.5.aab`, **18,831,120 bytes**, SHA-256
+`33b1346bfdddd1f0d70f6620be66dfbd4765955602fc32bd455dc7a19bd17422`, and
 `jarsigner` says `jar verified`; the signer's certificate SHA-256 is
 `53:7D:09:D2:03:00:12:9E:97:3B:79:45:31:6B:FE:24:CF:AD:CF:BC:77:EE:C5:22:9C:BF:30:17:0D:9D:E5:21`,
 the same upload key as 0.1 to 0.4. The bundle's gate ran against the pinned
 content downloaded by hash (`98cbf6e03168`), never the API.
+
+The tag was moved once, from 95a207b to d5cddba, before anything was
+submitted: the first bundle was built before the baseline profile was cut from
+the new journey, and a profile for the old doors is not the profile 0.5 ships.
+The first run's bytes and hash are in `git log`; they were never uploaded.
 
 **The store note, one bare paragraph to paste.**
 The reading is now a page. Paragraphs are whole, so a hadith no longer breaks in the middle of a sentence. The text you read can sit at five sizes while the app's tools keep their own, and the book and chapter stand in the page itself: a small pill at the foot holds Contents, Search, and the text settings within reach, and it steps aside as you read. A tap on a hadith raises Copy, Share, and Save without covering it, Contents opens on the book you are in, and the app opens on the line you left.
