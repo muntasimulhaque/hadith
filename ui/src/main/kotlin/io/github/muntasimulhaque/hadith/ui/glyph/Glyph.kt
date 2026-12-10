@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.dp
  * the page rather than to a stock set. Ink by default; a saved mark may be
  * filled in the rubric (owner decision, 0.1).
  */
-enum class Glyph { Search, Settings, Close, ChevronRight, Bookmark, Books }
+enum class Glyph { Search, Settings, Close, ChevronLeft, ChevronRight, Bookmark, Books, Contents }
 
 @Composable
 fun GlyphIcon(
@@ -47,6 +47,10 @@ fun GlyphIcon(
                 drawLine(tint, p(6f, 6f), p(18f, 18f), strokeWidth = 1.75f * unit, cap = StrokeCap.Round)
                 drawLine(tint, p(18f, 6f), p(6f, 18f), strokeWidth = 1.75f * unit, cap = StrokeCap.Round)
             }
+            Glyph.ChevronLeft -> {
+                drawLine(tint, p(14f, 5f), p(7f, 12f), strokeWidth = 1.75f * unit, cap = StrokeCap.Round)
+                drawLine(tint, p(7f, 12f), p(14f, 19f), strokeWidth = 1.75f * unit, cap = StrokeCap.Round)
+            }
             Glyph.ChevronRight -> {
                 drawLine(tint, p(10f, 5f), p(17f, 12f), strokeWidth = 1.75f * unit, cap = StrokeCap.Round)
                 drawLine(tint, p(17f, 12f), p(10f, 19f), strokeWidth = 1.75f * unit, cap = StrokeCap.Round)
@@ -54,6 +58,12 @@ fun GlyphIcon(
             Glyph.Bookmark -> {
                 val path = bookmarkPath(unit)
                 if (filled) drawPath(path, tint) else drawPath(path, tint, style = stroke)
+            }
+            Glyph.Contents -> {
+                for (y in listOf(6f, 12f, 18f)) {
+                    drawCircle(tint, radius = 1.1f * unit, center = p(5f, y))
+                    drawLine(tint, p(9f, y), p(20f, y), strokeWidth = 1.75f * unit, cap = StrokeCap.Round)
+                }
             }
             Glyph.Books -> {
                 drawRoundRect(

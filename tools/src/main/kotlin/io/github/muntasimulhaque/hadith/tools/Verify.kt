@@ -52,6 +52,7 @@ class Verify(private val root: File) {
             }
             proveDatabaseAgainstCache(raw, db)
             proveNoSilentTruncation(raw)
+            proveNoPrintedWrap(raw, db)
         } finally {
             db.close()
         }
@@ -253,6 +254,69 @@ class Verify(private val root: File) {
         if (missing > 0) problems.add(missing.toString() + " narration(s) are in the cache and not in the database")
         if (different > 0) problems.add(different.toString() + " narration(s) differ between the cache and the database")
         for (example in examples) notes.add(example)
+    }
+
+    /**
+     * A source wrap is not a paragraph. Every single newline in the database
+     * is a br the source wrote; every paragraph gap is a p. The gate counts
+     * the source's own br elements against the single newlines the database
+     * stores, because a wrap printed as a break would add one without a br
+     * (owner decision, 0.5).
+     */
+    private fun proveNoPrintedWrap(raw: File, db: Sqlite) {
+        line("## A source wrap is not a paragraph")
+        line("")
+        var compared = 0
+        var breakMismatch = 0
+        val examples = ArrayList<String>()
+        for (collection in listOf("bukhari", "muslim")) {
+            val books = readObject(File(raw, "books-" + collection + ".json"))["data"]!!.jsonArray
+            for (bookRow in books) {
+                val id = bookRow.jsonObject["bookNumber"]!!.jsonPrimitive.content
+                val file = File(raw, "hadiths-" + collection + "-" + id + ".json")
+                if (!file.isFile) continue
+                val data = readObject(file)["data"]?.jsonArray ?: continue
+                for (row in data) {
+                    val hadith = row.jsonObject
+                    val number = sourceNumber(hadith["hadithNumber"]!!.jsonPrimitive.content)
+                    val languages = hadith["hadith"]?.jsonArray ?: continue
+                    for (language in listOf("ar", "en")) {
+                        val body = languages.firstOrNull { it.jsonObject["lang"]?.jsonPrimitive?.content == language }
+                            ?.jsonObject?.get("body")?.jsonPrimitive?.content.orEmpty()
+                        val source = ApiSources(raw).paragraphs(body)
+                        if (source.isEmpty()) continue
+                        compared++
+                        val stored = db.prepare(
+                            "SELECT " + (if (language == "ar") "arabic" else "english") +
+                                " FROM hadith WHERE collection_id = ? AND number = ?"
+                        ).use { statement ->
+                            statement.setString(1, collection)
+                            statement.setString(2, number)
+                            statement.executeQuery().use { rows -> if (rows.next()) rows.getString(1) else null }
+                        } ?: continue
+                        if (singleBreaks(stored) != singleBreaks(source)) {
+                            breakMismatch++
+                            if (examples.size < 5) examples.add(collection + ":" + number + " (" + language + ")")
+                        }
+                    }
+                }
+            }
+        }
+        line("- Texts compared, the source's breaks against the database's: " + compared + ".")
+        line("- Texts whose break count differs: " + breakMismatch + ".")
+        line("")
+        if (breakMismatch > 0) problems.add(breakMismatch.toString() + " text(s) carry a break the source did not write: " + examples.joinToString(", "))
+    }
+
+    /** The newlines that are not part of a paragraph gap. */
+    private fun singleBreaks(text: String): Int {
+        val lines = text.split('\n')
+        var breaks = 0
+        for (index in 0 until lines.size - 1) {
+            val after = lines[index + 1]
+            if (after.isNotEmpty()) breaks++
+        }
+        return breaks
     }
 
     /** No book's file can be short of the pages its size asks for. */

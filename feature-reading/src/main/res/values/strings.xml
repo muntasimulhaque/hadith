@@ -1,32 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="reading_contents">Contents</string>
     <string name="reading_search">Search</string>
-    <string name="reading_settings">Settings</string>
-    <string name="reading_browse">Browse the hadith</string>
-    <string name="reading_book_label">Book %1$d</string>
-    <string name="reading_position_cue">Hadith %1$d of %2$d</string>
-    <string name="reading_position_cue_short">%1$d/%2$d</string>
+    <string name="reading_text_settings">Text settings</string>
+    <string name="reading_text_size_mark" translatable="false">Aa</string>
     <string name="reading_problem_title">The hadith could not be opened</string>
     <string name="reading_problem_storage_title">Not enough space to open the hadith</string>
     <string name="reading_problem_body">Nothing has been lost: your saved hadith and settings are untouched. If it keeps happening, close the app and open it again.</string>
     <string name="reading_problem_storage_body">This phone needs space for the text. Free some space and try again. Nothing has been lost: your saved hadith and settings are untouched.</string>
     <string name="reading_retry">Retry</string>
-    <string name="card_title">Hadith %1$s</string>
-    <string name="card_in_book">Book %1$d, Hadith %2$d</string>
-    <string name="card_where">%1$s %2$s · %3$s</string>
     <string name="card_actions">Actions for hadith %1$s</string>
-    <string name="card_grade">Grade</string>
     <string name="grade_sahih">Sahih</string>
     <string name="action_copy">Copy</string>
     <string name="action_share">Share</string>
     <string name="action_save">Save</string>
     <string name="action_remove">Remove</string>
+    <string name="action_close">Close</string>
     <string name="copied">Copied</string>
     <string name="saved_added">Hadith saved</string>
     <string name="saved_removed">Removed from saved</string>
     <string name="share_unavailable">No app on this device can receive a share.</string>
     <string name="collection_bukhari">Sahih al-Bukhari</string>
     <string name="collection_muslim">Sahih Muslim</string>
+    <string name="collection_bukhari_short">Bukhari</string>
+    <string name="collection_muslim_short">Muslim</string>
     <string name="daily_offer_sheet_name">Daily hadith</string>
     <string name="daily_offer_title">A hadith each day?</string>
     <string name="daily_offer_body">One short hadith from the two Sahihs, around the hour you choose. Nothing else is sent.</string>

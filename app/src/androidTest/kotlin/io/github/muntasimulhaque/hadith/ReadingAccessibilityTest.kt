@@ -44,10 +44,11 @@ class ReadingAccessibilityTest {
         androidx.compose.ui.test.hasText("Sahih al-Bukhari") or androidx.compose.ui.test.hasText("Sahih Muslim")
 
     @Test
-    fun searchAndSettingsTargetsAreAtLeast48dp() {
+    fun theReadingDoorsAreAtLeast48dp() {
         awaitReading()
+        rule.onNodeWithContentDescription("Contents").assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
         rule.onNodeWithContentDescription("Search").assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
-        rule.onNodeWithContentDescription("Settings").assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
+        rule.onNodeWithContentDescription("Text settings").assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
 
         rule.onNodeWithContentDescription("Search").performClick()
         rule.onNode(isEditable()).performTextInput("a")
@@ -102,7 +103,7 @@ class ReadingAccessibilityTest {
     @Test
     fun theTextSizeRowSpeaksEachStep() {
         awaitReading()
-        rule.onNodeWithContentDescription("Settings").performClick()
+        rule.onNodeWithContentDescription("Text settings").performClick()
         val steps = rule.onAllNodes(hasContentDescription("Text size ", substring = true))
         rule.waitUntil(10_000) { steps.fetchSemanticsNodes().size == 5 }
         assertEquals(5, steps.fetchSemanticsNodes().size)

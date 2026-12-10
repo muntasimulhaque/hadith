@@ -10,11 +10,12 @@
   <a href="content/README.md"><img src="https://img.shields.io/badge/content-each%20dataset%20its%20own%20license-A63A22" alt="Content: each dataset keeps its own license"></a>
 </p>
 
-The app opens on the hadith you left. There is one reading and no home screen:
-the book and the chapter stand at the head of the bar, the bar steps aside as
-you read, and Browse, Search, and Settings are sheets raised from it. The two
-Sahihs are on the phone from the first tap, with no account and no network. No
-ads, no trackers, and nothing collected.
+The app opens on the hadith you left, at the line you left. There is one
+reading and no home screen: the book and the chapter stand in the page itself,
+a quiet running head and a small pill step aside as you read, and Contents,
+Search, and the text settings are raised from that pill. The two Sahihs are on
+the phone from the first tap, with no account and no network. No ads, no
+trackers, and nothing collected.
 
 - **Platform:** Android 7.0 and newer (API 24), phone and tablet, either
   orientation
@@ -33,10 +34,11 @@ only English: one language, no language setting (owner decision, 0.1).
 ## The reading
 
 The hadith by hadith, chapter by chapter, in the book's own order: the
-chapter's Arabic title over its English one, the narration in the Arabic face,
-the translation under it, and the number at the foot. A tap
-raises the card with Copy, Share, and Save. Five text sizes, a warm paper page
-and a night one, and the app opens where you stopped.
+chapter's Arabic title over its English one, the narration in the Arabic face
+at its own leading, the translation under it, and the number at the foot. A
+tap raises a strip with Copy, Share, and Save and never dims the page. Five
+text sizes for the text alone, a warm paper page and a night one, and the app
+opens on the line you stopped at.
 
 ## The search
 
@@ -82,8 +84,8 @@ gitignored.
 | `ui/` | the theme, the three families, the glyphs, the shared shapes |
 | `feature-reading/` | the reading, its bar, the chapter heads and rows, the card |
 | `feature-search/` | the search sheet |
-| `feature-browse/` | Browse and Saved |
-| `feature-settings/` | Settings, About, Privacy |
+| `feature-browse/` | Contents and Saved |
+| `feature-settings/` | the reading settings, Settings, About, Privacy |
 | `app/` | the shell, the daily hadith |
 | `tools/` | the content pipeline, the icon, the feature graphic |
 

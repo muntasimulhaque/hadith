@@ -24,8 +24,8 @@ import io.github.muntasimulhaque.hadith.ui.kit.GlyphButton
 import io.github.muntasimulhaque.hadith.ui.kit.Hairline
 import io.github.muntasimulhaque.hadith.ui.kit.TextButton
 import io.github.muntasimulhaque.hadith.ui.theme.LocalPalette
-import io.github.muntasimulhaque.hadith.ui.theme.readingArabic
-import io.github.muntasimulhaque.hadith.ui.theme.readingEnglish
+import io.github.muntasimulhaque.hadith.ui.theme.uiSnippetArabic
+import io.github.muntasimulhaque.hadith.ui.theme.uiSnippetEnglish
 import io.github.muntasimulhaque.hadith.ui.theme.uiMuted
 import io.github.muntasimulhaque.hadith.ui.theme.uiNumber
 
@@ -41,7 +41,6 @@ fun SavedSheet(
     strings: BrowseStrings,
     collectionTitles: Map<io.github.muntasimulhaque.hadith.core.Collection, String>,
     translation: Boolean,
-    step: Int,
     undoVisible: Boolean,
     undoLabel: String,
     onUndo: () -> Unit,
@@ -78,7 +77,7 @@ fun SavedSheet(
                             )
                             Text(
                                 hadith.arabic.take(160),
-                                style = readingArabic(step).copy(textDirection = TextDirection.Rtl),
+                                style = uiSnippetArabic().copy(textDirection = TextDirection.Rtl),
                                 color = palette.readingInk,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
@@ -87,7 +86,7 @@ fun SavedSheet(
                             if (translation && hadith.english.isNotBlank()) {
                                 Text(
                                     hadith.english.take(160),
-                                    style = readingEnglish(step),
+                                    style = uiSnippetEnglish(),
                                     color = palette.muted,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,

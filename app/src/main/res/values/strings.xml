@@ -18,4 +18,6 @@
     <string name="daily_notification_public_body">Open Hadith to read today\'s hadith.</string>
     <string name="collection_bukhari">Sahih al-Bukhari</string>
     <string name="collection_muslim">Sahih Muslim</string>
+    <string name="collection_bukhari_short">Bukhari</string>
+    <string name="collection_muslim_short">Muslim</string>
 </resources>

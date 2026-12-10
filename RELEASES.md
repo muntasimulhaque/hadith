@@ -4,6 +4,79 @@ Every release of Hadith: The Prophet's Guidance, newest first, the current
 release included. The reason a decision was made lives in the KDoc beside the
 code it decided, tagged `owner decision`, and in `git log`.
 
+## 0.5
+
+**0.5 makes the reading a page. The defects that made it read like a database
+are gone, and the app stops looking like an app.**
+
+**A source wrap is not a paragraph, and the reading no longer prints one.**
+The database used to keep every newline in the source HTML, and the reading
+drew each one as a paragraph with a 6 dp gap. The English column held 38,929
+newlines where the source had 22,029 paragraphs, so 6,578 narrations (45 per
+cent) had at least one mid-sentence break: Bukhari 13 printed "his" and
+"(Muslim) brother" as two paragraphs. `tools` now reads the HTML as a
+structure: a p is a paragraph, a br is a line break, and a source wrap is a
+space. Paragraphs are joined by a blank line, and the app splits on that alone.
+The content was rebuilt from the cached responses with no request to Sunnah.com,
+its version is 2026.12.10.2, and its database (50,823,168 bytes, SHA-256
+`98cbf6e03168219b26a0ab96df48a396f48a0548826684ddca38c4384b4e5d3e`) is
+published as `content-98cbf6e03168` and pinned. `tools verify` now counts the
+source's own breaks against the database's: 29,471 texts compared, none
+differs.
+
+**The page scales, the tools do not.** The five steps used to move everything:
+at the largest step a search snippet was 23 sp English and 32 sp Arabic, and
+the chapter heading (the body minus 4) outgrew the book heading (fixed at 18).
+The reading now has its own scale; an editorial heading keeps its size at every
+step; search, Saved, and Contents have their own small scale. A test holds a
+chapter below its book and a tool below the reading's largest step.
+
+**The chrome is a guest.** The 56 dp bar that repeated the book and the chapter
+is gone. A 24 dp running head names the collection and the book while the
+chrome shows, a floating paper pill within one hand's reach holds Contents,
+Search, and the text settings, and a 2 dp rubric line at the very foot is the
+only thing that never leaves. The running head and the pill step aside on a
+downward scroll and come back on an upward one; TalkBack keeps both.
+
+**The page is a page.** "Book 1" is gone from the reading and from the hadith's
+actions: the Arabic title says kitab, and the reference `Bukhari 1` already
+names the hadith. The book's English name is Literata; the chapter's English
+title is muted ink rather than a second red line, so a heading is one mark, not
+a block of color. Margins are 24 dp, paragraph gaps 10 dp, and the first
+narration now begins in the top half of the screen instead of two-thirds down.
+Literata's and Inter's optical size axis is set from the text size, so the
+letters are drawn for the size they are read at.
+
+**The hadith's actions are a strip, not a sheet.** A tap on a hadith raises a
+paper strip at the foot with its reference, its grade, and Copy, Share, and
+Save. No scrim, no dimming: the narration stays the page's subject, and Back
+puts the strip away. Share text names the reference and no longer prints the
+inner book, which the app never says to a reader.
+
+**Contents behaves like a book's contents.** It opens on the book the reader
+stands in, with its chapters and the current one marked, and "All books" is one
+step back. Changing the collection changes the list, not the reading. A row is
+no longer a database dump of 3,873 chapters; the filter applies at the level
+the reader is looking at.
+
+**The text settings sit over the page.** Theme (System, Paper, Night), the five
+sizes, and the translation live in a half sheet with a light scrim, and the
+page behind it changes as the reader chooses. The static preview card is gone.
+The daily hadith, About, Privacy, and Feedback moved to Settings, one row
+below "Reading".
+
+**The reading opens on the line the reader left**, not at the top of the
+hadith: the first item's scroll offset is stored beside its reference and
+restored, while a search, a chapter, or a notification still opens at the head
+of what it names.
+
+**The content is a new release asset.** No request was made to Sunnah.com for
+this release; the rebuild read the cached responses and the pin moved with it.
+The store copy now names the daily hadith and the text sizes as they are, and
+every store note is bare paragraphs.
+
+The baseline profile stands from 0.4 until a device run is made.
+
 ## 0.4
 
 **0.4 takes the whole audit list into the code: the stop-the-line defects

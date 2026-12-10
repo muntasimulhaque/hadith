@@ -121,13 +121,25 @@ class ApiSources(private val raw: File) {
     }
 
     /**
-     * The API's body is HTML made of p elements: every element becomes a
-     * paragraph on its own line, the tags go, the entities are decoded, and
-     * the words, the Prophet glyph included, are kept exactly.
+     * The API's body is HTML made of p elements. A p is a paragraph; a br is a
+     * line break inside it; a newline in the source HTML is a wrap, not a
+     * break. The words, the Prophet glyph included, are kept exactly; only
+     * whitespace changes. Paragraphs are joined with a blank line, because a
+     * single newline is not a paragraph (owner decision, 0.5).
      */
     fun paragraphs(html: String): String {
-        val marked = html.replace(Regex("(?i)</p>\\s*<p[^>]*>"), "\n")
-            .replace(Regex("(?i)<br\\s*/?>"), "\n")
+        if (html.isBlank()) return ""
+        val blocks = Regex("(?is)<p[^>]*>(.*?)</p>").findAll(html)
+            .map { it.groupValues[1] }
+            .toList()
+        val pieces = if (blocks.isEmpty()) listOf(html) else blocks
+        return pieces.map { piece -> paragraph(piece) }
+            .filter { it.isNotEmpty() }
+            .joinToString("\n\n")
+    }
+
+    private fun paragraph(html: String): String {
+        val marked = html.replace(Regex("(?i)<br\\s*/?>"), HARD_BREAK)
         val text = marked.replace(Regex("(?s)<[^>]*>"), "")
         val decoded = text
             .replace("&nbsp;", " ")
@@ -137,9 +149,14 @@ class ApiSources(private val raw: File) {
             .replace("&quot;", "\"")
             .replace("&#39;", "'")
             .replace("&apos;", "'")
-        return decoded.split('\n')
-            .map { it.trim() }
-            .filter { it.isNotEmpty() }
-            .joinToString("\n")
+        return decoded
+            .replace(Regex("[\\s\\u00A0]+"), " ")
+            .replace(HARD_BREAK, "\n")
+            .trim()
+    }
+
+    private companion object {
+        /** A br survives the whitespace collapse; the source's own wraps do not. */
+        const val HARD_BREAK = "\uE000"
     }
 }

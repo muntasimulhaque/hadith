@@ -10,28 +10,30 @@ import androidx.compose.ui.graphics.Color
  * reader stands in) and the word a search found. It never colors an action:
  * every act wears ink, in a rounded shape, because a red button in a book of
  * hadith reads as a warning (owner decision, 0.1). Contrast is measured by
- * ContrastTest (owner decision, 0.3).
+ * ContrastTest (owner decision, 0.3). The sheet is warm paper, not a white
+ * card, and the light scrim is light enough that the page stays a page
+ * (owner decision, 0.5).
  */
 
 val PaperBackground = Color(0xFFFBF9F4)
-val PaperSurface = Color(0xFFFFFFFF)
-val PaperOutline = Color(0xFFE7E4E0)
+val PaperSurface = Color(0xFFFFFDF8)
+val PaperOutline = Color(0xFFE8E1D6)
 val PaperInk = Color(0xFF292622)
-val PaperReadingInk = Color(0xFF363330)
+val PaperReadingInk = Color(0xFF322E29)
 val PaperMuted = Color(0xFF5D5A55)
 val PaperRubric = Color(0xFFA63A22)
 
 val NightBackground = Color(0xFF1C1A18)
 val NightSurface = Color(0xFF242220)
-val NightOutline = Color(0xFF37332E)
+val NightOutline = Color(0xFF3A352F)
 val NightInk = Color(0xFFE5E2DB)
-val NightReadingInk = Color(0xFFDAD7D0)
+val NightReadingInk = Color(0xFFD8D4CC)
 val NightMuted = Color(0xFFC1BCB2)
 val NightRubric = Color(0xFFE28B73)
 val NightError = Color(0xFFE6B8CB)
 
 /** The boundary of a control, strong enough to clear 3 to 1 on both grounds. */
-val ControlOutline = Color(0xFF8A857E)
+val ControlOutline = Color(0xFF8B8479)
 val PaperError = Color(0xFF5C2A45)
 
 /** The rubric laid over a ground at [alpha], opaque, so no text sits on a wash. */

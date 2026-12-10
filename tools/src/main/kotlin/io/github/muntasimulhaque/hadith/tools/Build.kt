@@ -10,7 +10,7 @@ object Build {
 
     enum class Mode { Api, Fixture, Dev }
 
-    fun run(root: File, mode: Mode): Int {
+    fun run(root: File, mode: Mode, version: String? = null): Int {
         val set = when (mode) {
             Mode.Fixture -> Fixture.read()
             Mode.Dev -> DevSources(File(root, "content/raw/dev")).read()
@@ -21,7 +21,8 @@ object Build {
             return 1
         }
         val now = Instant.now().atZone(ZoneOffset.UTC)
-        val contentVersion = DateTimeFormatter.ofPattern("yyyy.MM.dd").format(now) + ".1"
+        val contentVersion = version?.takeIf { it.isNotBlank() }
+            ?: (DateTimeFormatter.ofPattern("yyyy.MM.dd").format(now) + ".1")
         val builtAt = DateTimeFormatter.ISO_INSTANT.format(now.toInstant())
         val fixture = when (mode) {
             Mode.Fixture -> "true"

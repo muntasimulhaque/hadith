@@ -20,8 +20,17 @@ class FastStore(context: Context) {
 
     fun lastRead(): Reference? = store.getString(KEY_LAST, null)?.let { Reference.parse(it) }
 
-    fun setLastRead(reference: Reference) {
-        store.edit { putString(KEY_LAST, reference.toString()) }
+    /**
+     * The first visible item's own scroll offset, so a long hadith opens on
+     * the line the reader left, not at its first word (owner decision, 0.5).
+     */
+    fun lastOffset(): Int = store.getInt(KEY_LAST_OFFSET, 0).coerceAtLeast(0)
+
+    fun setLastRead(reference: Reference, offset: Int) {
+        store.edit {
+            putString(KEY_LAST, reference.toString())
+            putInt(KEY_LAST_OFFSET, offset.coerceAtLeast(0))
+        }
     }
 
     // The three settings that shape the first frame are mirrored here. A
@@ -67,6 +76,7 @@ class FastStore(context: Context) {
 
     private companion object {
         const val KEY_LAST = "last_read"
+        const val KEY_LAST_OFFSET = "last_read_offset"
         const val KEY_SAVED = "saved"
         const val KEY_THEME = "theme"
         const val KEY_STEP = "text_step"

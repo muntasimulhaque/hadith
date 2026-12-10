@@ -2,6 +2,7 @@ package io.github.muntasimulhaque.hadith.ui.kit
 
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
@@ -10,11 +11,15 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
+import io.github.muntasimulhaque.hadith.core.snippetWindow
 
 /**
  * A line of text with the words a search found washed in the rubric's found
  * tone: the letters keep their own ink, and the wash is the only mark, so the
  * found word stands in the text rather than beside it (owner decision, 0.1).
+ * The window begins near the first found word, so a long hadith's opening
+ * never uses the snippet's few lines out of the found word's sight (owner
+ * decision, 0.5).
  */
 @Composable
 fun Snippet(
@@ -27,8 +32,9 @@ fun Snippet(
     maxLines: Int = 3,
     textDirection: TextDirection = TextDirection.Unspecified,
 ) {
+    val window = remember(text, ranges) { snippetWindow(text, ranges) }
     Text(
-        annotated(text, ranges, wash),
+        annotated(window.text, window.ranges, wash),
         style = style.copy(textDirection = textDirection),
         color = color,
         maxLines = maxLines,

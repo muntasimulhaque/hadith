@@ -1,5 +1,6 @@
 package io.github.muntasimulhaque.hadith.feature.browse
 
+import io.github.muntasimulhaque.hadith.core.Book
 import io.github.muntasimulhaque.hadith.core.Chapter
 import io.github.muntasimulhaque.hadith.core.Collection
 import org.junit.Assert.assertEquals
@@ -12,6 +13,16 @@ class BrowseFilterTest {
         Chapter(Collection.Bukhari, 4, "4.00", 2, "Ablution", "الوضوء", 10),
     )
     private val books = mapOf(2 to "Belief", 4 to "Ablution")
+    private val shelf = listOf(
+        Book(Collection.Bukhari, 2, "Belief", "الإيمان", 0, 1234),
+        Book(Collection.Bukhari, 4, "Ablution", "الوضوء", 10, 120),
+    )
+
+    @Test
+    fun `a book's own words find it`() {
+        assertEquals(listOf(2), filterBooks(shelf, "belief").map { it.number })
+        assertEquals(listOf(4), filterBooks(shelf, "ablution").map { it.number })
+    }
 
     @Test
     fun `a book's name finds its chapters`() {

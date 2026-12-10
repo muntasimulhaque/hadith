@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="browse_sheet_name">Browse</string>
+    <string name="browse_sheet_name">Contents</string>
     <plurals name="browse_hadith_count">
         <item quantity="one">%1$d hadith</item>
         <item quantity="other">%1$d hadiths</item>
@@ -10,12 +10,12 @@
         <item quantity="one">%1$d saved</item>
         <item quantity="other">%1$d saved</item>
     </plurals>
-    <string name="browse_filter_hint">Book or chapter</string>
+    <string name="browse_filter_hint">Find a book or chapter</string>
     <string name="browse_clear">Clear the filter</string>
-    <string name="browse_book_head">Book %1$d. %2$s</string>
+    <string name="browse_all_books">All books</string>
     <string name="browse_chapter_fallback">Chapter %1$d</string>
-    <string name="browse_empty_filter">No chapter matches</string>
-    <string name="browse_empty_filter_body">Try a shorter word, or clear the filter to see every chapter.</string>
+    <string name="browse_empty_filter">Nothing matches</string>
+    <string name="browse_empty_filter_body">Try a shorter word, or clear the filter to see every book and chapter.</string>
     <string name="saved_sheet_name">Saved</string>
     <string name="saved_empty_title">Nothing saved yet</string>
     <string name="saved_empty_body">Open a hadith and tap Save. Your saved hadith are kept here, newest first.</string>

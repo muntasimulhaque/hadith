@@ -34,7 +34,7 @@ val LightPalette = Palette(
     rubricSelected = PaperRubric.over(PaperBackground, 0.12f),
     rubricFound = PaperRubric.over(PaperBackground, 0.22f),
     error = PaperError,
-    scrim = PaperInk.copy(alpha = 0.32f),
+    scrim = PaperInk.copy(alpha = 0.22f),
 )
 
 val DarkPalette = Palette(
@@ -49,7 +49,7 @@ val DarkPalette = Palette(
     rubricSelected = NightRubric.over(NightBackground, 0.18f),
     rubricFound = NightRubric.over(NightBackground, 0.28f),
     error = NightError,
-    scrim = Color.Black.copy(alpha = 0.55f),
+    scrim = Color.Black.copy(alpha = 0.45f),
 )
 
 val LocalPalette = staticCompositionLocalOf { LightPalette }

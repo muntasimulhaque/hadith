@@ -67,6 +67,7 @@ data class AppState(
     val dailyMinute: Int = 7 * 60,
     val dailyBlocked: Boolean = false,
     val scrollTo: Int? = null,
+    val scrollOffset: Int = 0,
     val version: String = "",
 )
 
@@ -78,6 +79,7 @@ sealed interface Sheet {
     data object Browse : Sheet
     data object Saved : Sheet
     data object Settings : Sheet
+    data object ReadingSettings : Sheet
     data object About : Sheet
     data object Privacy : Sheet
     data object DailyOffer : Sheet
@@ -105,6 +107,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private var savedJob: Job? = null
     private var browseJob: Job? = null
     private var lastSavedPosition: String? = null
+    private var lastSavedOffset: Int = 0
     private var offering = false
 
     private val openMutex = Mutex()
@@ -149,8 +152,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             dailyEnabled = snapshot.daily,
                             dailyMinute = snapshot.dailyMinute,
                         ),
-                        search = current.search.copy(step = snapshot.textStep, translation = snapshot.english),
-                        browse = current.browse.copy(step = snapshot.textStep),
+                        search = current.search.copy(translation = snapshot.english),
                     )
                 }
             }
@@ -190,11 +192,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     return@launch
                 }
                 val last = withContext(Dispatchers.IO) { graph.fast.lastRead() }
+                val lastOffset = withContext(Dispatchers.IO) { graph.fast.lastOffset() }
                 val savedNow = withContext(Dispatchers.IO) {
                     graph.fast.saved().map { reference -> reference.toString() }
                 }
-                val target = pendingOpen ?: last ?: Reference(Collection.Bukhari, "1")
+                val pending = pendingOpen
+                val target = pending ?: last ?: Reference(Collection.Bukhari, "1")
                 pendingOpen = null
+                val offset = if (pending == null && last != null) lastOffset else 0
                 val loaded = loadWindow(target)
                 if (loaded == null) {
                     _state.update { it.copy(content = ContentState.Failed(storage = false)) }
@@ -209,6 +214,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         ),
                         loaded,
                         scroll = true,
+                        offset = offset,
                     )
                 }
                 loadSaved()
@@ -232,6 +238,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private fun titles(): Map<Collection, String> = mapOf(
         Collection.Bukhari to app.getString(R.string.collection_bukhari),
         Collection.Muslim to app.getString(R.string.collection_muslim),
+    )
+
+    private fun shortTitles(): Map<Collection, String> = mapOf(
+        Collection.Bukhari to app.getString(R.string.collection_bukhari_short),
+        Collection.Muslim to app.getString(R.string.collection_muslim_short),
     )
 
     fun openFromIntent(intent: android.content.Intent?) {
@@ -265,7 +276,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
                 if (generation != openGeneration) return@withLock
                 _state.update { current -> applyWindow(current, loaded, scroll) }
-                if (_state.value.sheet == Sheet.Browse) loadBrowseData(loaded.hadith.reference.collection)
+                if (_state.value.sheet == Sheet.Browse) {
+                    browseBook(loaded.hadith.bookNumber)
+                    loadBrowseData(loaded.hadith.reference.collection)
+                }
             }
         }
     }
@@ -289,7 +303,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         WindowLoad(hadith, items, firstSort, target)
     }
 
-    private fun applyWindow(current: AppState, loaded: WindowLoad, scroll: Boolean): AppState {
+    private fun applyWindow(current: AppState, loaded: WindowLoad, scroll: Boolean, offset: Int = 0): AppState {
         val firstEntry = loaded.items.filterIsInstance<ReadingItem.Entry>().firstOrNull()
         val target = loaded.targetIndex.coerceAtLeast(0)
         val card = current.sheet is Sheet.Card
@@ -299,10 +313,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             atStart = loaded.firstSort != null && firstEntry?.hadith?.sort == loaded.firstSort,
             atEnd = false,
             scrollTo = if (scroll) loaded.targetIndex.takeIf { it >= 0 } else null,
+            scrollOffset = if (scroll) offset.coerceAtLeast(0) else 0,
             place = readerPlace(loaded.items, target),
             sheet = if (card) Sheet.Card(loaded.hadith.reference) else current.sheet,
             cardHadith = if (card) loaded.hadith else current.cardHadith,
-            search = current.search.copy(collectionTitles = titles()),
+            search = current.search.copy(collectionTitles = titles(), collectionShortTitles = shortTitles()),
         )
     }
 
@@ -338,24 +353,26 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      * progress line, Browse's chosen chapter, and the saved position all read
      * this one value (owner decision, 0.4).
      */
-    fun scrolled(index: Int) {
+    fun scrolled(index: Int, offset: Int) {
         val items = _state.value.items
         if (index !in items.indices) return
         val entryIndex = (index until items.size).firstOrNull { items[it] is ReadingItem.Entry } ?: return
         val entry = items[entryIndex] as? ReadingItem.Entry ?: return
         val reference = entry.hadith.reference
         val place = readerPlace(items, index)
-        if (lastSavedPosition != reference.toString()) {
+        val moved = reference.toString() != lastSavedPosition
+        if (moved || offset != lastSavedOffset) {
             lastSavedPosition = reference.toString()
+            lastSavedOffset = offset
             try {
-                graph.fast.setLastRead(reference)
+                graph.fast.setLastRead(reference, offset)
             } catch (e: Throwable) {
                 Log.e(ContentDatabase.TAG, "the reading position could not be saved", e)
             }
             if (place != null && place != _state.value.place) {
                 _state.update { it.copy(place = place) }
             }
-            if (entry.hadith.inBookNumber >= 50 && !_state.value.daily && _state.value.sheet == Sheet.None) {
+            if (moved && entry.hadith.inBookNumber >= 50 && !_state.value.daily && _state.value.sheet == Sheet.None) {
                 offer()
             }
         } else if (place != null && place != _state.value.place) {
@@ -409,6 +426,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         items = joined,
                         atStart = from <= collectionFirst,
                         scrollTo = at.takeIf { it >= 0 },
+                        scrollOffset = 0,
                     )
                 }
             } catch (e: CancellationException) {
@@ -452,7 +470,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun scrollHandled() {
-        _state.update { it.copy(scrollTo = null) }
+        _state.update { it.copy(scrollTo = null, scrollOffset = 0) }
     }
 
     fun sheet(sheet: Sheet) {
@@ -667,21 +685,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         closeAllSheets()
     }
 
+    /**
+     * Changes the list, not the reading. A reader who opens the other
+     * collection in Contents has not asked to leave the page (owner decision, 0.5).
+     */
     fun toggleCollection(collection: Collection) {
-        if (collection == _state.value.collection) return
-        _state.update { it.copy(browse = it.browse.copy(collection = collection)) }
-        loadBrowseData(collection)
-        viewModelScope.launch {
-            try {
-                val hadith = withContext(Dispatchers.IO) { graph.reading.firstOf(collection) }
-                if (hadith != null) open(hadith.reference, scroll = true)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Throwable) {
-                Log.e(ContentDatabase.TAG, "the collection could not be opened", e)
-                snackbar(app.getString(R.string.reading_trouble))
-            }
+        if (collection == _state.value.browse.collection) return
+        _state.update {
+            it.copy(browse = it.browse.copy(collection = collection, book = null, filter = ""))
         }
+        loadBrowseData(collection)
     }
 
     /** The chapter the reader stands in, by its book and its id. */
@@ -722,8 +735,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Opens Contents on the book the reader stands in. */
     fun loadBrowse() {
-        loadBrowseData(_state.value.collection)
+        val collection = _state.value.collection
+        val book = _state.value.place?.book?.number
+        _state.update {
+            it.copy(browse = it.browse.copy(collection = collection, book = book, filter = ""))
+        }
+        loadBrowseData(collection)
+    }
+
+    /** Moves Contents one level: all books, or one book's chapters. */
+    fun browseBook(book: Int?) {
+        _state.update { it.copy(browse = it.browse.copy(book = book, filter = "")) }
     }
 
     private fun loadBrowseData(collection: Collection) {
@@ -749,7 +773,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             counts = counts,
                             savedCount = latest.saved.size,
                             current = place,
-                            step = latest.step,
                         ),
                     )
                 }

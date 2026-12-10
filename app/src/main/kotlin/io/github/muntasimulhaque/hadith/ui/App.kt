@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings as AndroidSettings
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -59,12 +60,12 @@ import io.github.muntasimulhaque.hadith.feature.browse.BrowseStrings
 import io.github.muntasimulhaque.hadith.feature.browse.SavedSheet
 import io.github.muntasimulhaque.hadith.feature.reading.ContentProblem
 import io.github.muntasimulhaque.hadith.feature.reading.FirstPaint
-import io.github.muntasimulhaque.hadith.feature.reading.HadithCard
 import io.github.muntasimulhaque.hadith.feature.reading.ReadingScreen
 import io.github.muntasimulhaque.hadith.feature.search.SearchSheet
 import io.github.muntasimulhaque.hadith.feature.search.SearchStrings
 import io.github.muntasimulhaque.hadith.feature.settings.AboutSheet
 import io.github.muntasimulhaque.hadith.feature.settings.PrivacySheet
+import io.github.muntasimulhaque.hadith.feature.settings.ReadingSettingsSheet
 import io.github.muntasimulhaque.hadith.feature.settings.SettingsSheet
 import io.github.muntasimulhaque.hadith.feature.settings.SettingsStrings
 import io.github.muntasimulhaque.hadith.ui.kit.AppSheet
@@ -74,7 +75,6 @@ import io.github.muntasimulhaque.hadith.ui.theme.LocalPalette
 import io.github.muntasimulhaque.hadith.ui.theme.Space
 import io.github.muntasimulhaque.hadith.ui.theme.uiLabel
 import io.github.muntasimulhaque.hadith.ui.theme.uiLabelMedium
-import io.github.muntasimulhaque.hadith.ui.theme.uiMuted
 import io.github.muntasimulhaque.hadith.ui.theme.uiTitle
 import io.github.muntasimulhaque.hadith.feature.browse.R as BrowseR
 import io.github.muntasimulhaque.hadith.feature.reading.R as ReadingR
@@ -133,7 +133,7 @@ private fun Reading(model: MainViewModel) {
     val state by model.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val listState = rememberLazyListState()
-    val title = stringResource(
+    val collectionTitle = stringResource(
         if (state.collection == Collection.Bukhari) ReadingR.string.collection_bukhari
         else ReadingR.string.collection_muslim
     )
@@ -143,18 +143,9 @@ private fun Reading(model: MainViewModel) {
     val notificationsDenied = stringResource(R.string.permission_notifications_denied)
     val place = state.place
     val saved = remember(state.saved) { state.saved.toSet() }
-    val subtitle = place?.chapterTitle.orEmpty()
-    val cue = place?.let { reader ->
-        reader.book?.let { book ->
-            stringResource(ReadingR.string.reading_position_cue_short, reader.inBook, book.hadithCount)
-        }
-    }
-    val cueDescription = place?.let { reader ->
-        reader.book?.let { book ->
-            stringResource(ReadingR.string.reading_position_cue, reader.inBook, book.hadithCount)
-        }
-    }
+    val bookTitle = place?.book?.titleEn
     val progress = place?.fraction
+    val actions = if (state.sheet is Sheet.Card) state.cardHadith else null
 
     val dailyPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted && model.canNotify()) {
@@ -179,37 +170,58 @@ private fun Reading(model: MainViewModel) {
         }
     }
 
+    BackHandler(enabled = state.sheet is Sheet.Card) { model.closeSheet() }
+
     ReadingScreen(
         items = state.items,
-        title = title,
-        subtitle = subtitle,
-        cue = cue,
-        cueDescription = cueDescription,
+        collectionTitle = collectionTitle,
+        bookTitle = bookTitle,
         progress = progress,
         translation = state.english,
         step = state.step,
         saved = saved,
-        cardLabel = stringResource(ReadingR.string.card_actions),
-        searchDescription = stringResource(ReadingR.string.reading_search),
-        settingsDescription = stringResource(ReadingR.string.reading_settings),
-        browseDescription = stringResource(ReadingR.string.reading_browse),
+        actions = actions,
         listState = listState,
-        onBrowse = { model.loadBrowse(); model.sheet(Sheet.Browse) },
+        onContents = {
+            model.loadBrowse()
+            model.sheet(Sheet.Browse)
+        },
         onSearch = { model.sheet(Sheet.Search) },
-        onSettings = { model.sheet(Sheet.Settings) },
-        onOpenCard = { model.openCard(it.hadith.reference) },
-        onScrolled = { model.scrolled(it) },
+        onTextSettings = { model.sheet(Sheet.ReadingSettings) },
+        onOpenActions = { model.openCard(it.hadith.reference) },
+        onCopy = {
+            val hadith = actions
+            if (hadith != null && copyToClipboard(context, shareText(hadith, state.english, context))) {
+                model.snackbar(copied)
+            }
+            model.closeSheet()
+        },
+        onShare = {
+            val hadith = actions
+            if (hadith != null) {
+                share(context, shareText(hadith, state.english, context)) {
+                    model.snackbar(shareUnavailable)
+                }
+            }
+            model.closeSheet()
+        },
+        onSave = {
+            actions?.let { model.toggleSaved(it.reference) }
+            model.closeSheet()
+        },
+        onDismissActions = model::closeSheet,
+        onScrolled = model::scrolled,
     )
 
     val topInset = with(androidx.compose.ui.platform.LocalDensity.current) {
-        (Space.bar + Space.page).roundToPx()
+        (Space.runningHead + Space.page).roundToPx()
     }
-    LaunchedEffect(state.scrollTo) {
+    LaunchedEffect(state.scrollTo, state.scrollOffset) {
         val target = state.scrollTo
         if (target != null) {
             // Open on the head that stands over the hadith, book or chapter.
             // At the very top of the list there is no inset to give back: the
-            // head would open cropped behind the bar (owner decision, 0.3).
+            // head would open cropped behind the running head (owner decision, 0.3).
             val before = state.items.getOrNull(target - 1)
             val withHead = if (target > 0 && (before is io.github.muntasimulhaque.hadith.core.ReadingItem.Heading ||
                     before is io.github.muntasimulhaque.hadith.core.ReadingItem.BookHead)
@@ -218,56 +230,16 @@ private fun Reading(model: MainViewModel) {
             if (index <= 1) {
                 listState.scrollToItem(0, 0)
             } else {
-                listState.scrollToItem(index, -topInset)
+                listState.scrollToItem(index, -topInset + state.scrollOffset)
             }
             model.scrollHandled()
         }
     }
 
     when (val sheet = state.sheet) {
-        Sheet.None -> Unit
-        is Sheet.Card -> {
-            val hadith = state.cardHadith?.takeIf { it.reference == sheet.reference }
-            if (hadith != null) {
-                HadithCard(
-                    hadith = hadith,
-                    collectionTitle = stringResource(
-                        if (hadith.reference.collection == Collection.Bukhari) ReadingR.string.collection_bukhari
-                        else ReadingR.string.collection_muslim
-                    ),
-                    saved = sheet.reference.toString() in state.saved,
-                    onDismiss = model::closeSheet,
-                    onCopy = {
-                        if (copyToClipboard(context, shareText(hadith, state.english, context))) {
-                            model.snackbar(copied)
-                        }
-                        model.closeSheet()
-                    },
-                    onShare = {
-                        share(context, shareText(hadith, state.english, context)) {
-                            model.snackbar(shareUnavailable)
-                        }
-                        model.closeSheet()
-                    },
-                    onSave = {
-                        model.toggleSaved(sheet.reference)
-                        model.closeSheet()
-                    },
-                    titleFormat = stringResource(ReadingR.string.card_title),
-                    whereFormat = stringResource(ReadingR.string.card_where),
-                    inBookFormat = stringResource(ReadingR.string.card_in_book),
-                    copyLabel = stringResource(ReadingR.string.action_copy),
-                    shareLabel = stringResource(ReadingR.string.action_share),
-                    saveLabel = stringResource(ReadingR.string.action_save),
-                    removeLabel = stringResource(ReadingR.string.action_remove),
-                    gradeLabel = stringResource(ReadingR.string.card_grade),
-                    gradeSahih = stringResource(ReadingR.string.grade_sahih),
-                    closeLabel = stringResource(R.string.action_close),
-                )
-            }
-        }
+        Sheet.None, is Sheet.Card -> Unit
         Sheet.Search -> SearchSheet(
-            ui = state.search.copy(step = state.step, translation = state.english),
+            ui = state.search.copy(translation = state.english),
             strings = SearchStrings(
                 title = stringResource(SearchR.string.search_sheet_name),
                 hint = stringResource(SearchR.string.search_hint),
@@ -294,14 +266,13 @@ private fun Reading(model: MainViewModel) {
         )
         Sheet.Browse -> BrowseSheet(
             ui = state.browse.copy(
-                collection = state.browse.collection,
                 savedCount = state.saved.size,
-                step = state.step,
                 current = model.currentPlace(),
             ),
             strings = browseStrings(),
-            onCollection = { model.toggleCollection(it) },
+            onCollection = model::toggleCollection,
             onFilter = model::browseFilter,
+            onBook = model::browseBook,
             onOpenSaved = { model.loadSaved(); model.pushSheet(Sheet.Saved) },
             onOpenChapter = { chapter -> model.openChapter(chapter) },
             onDismiss = model::closeSheet,
@@ -314,7 +285,6 @@ private fun Reading(model: MainViewModel) {
                 Collection.Muslim to stringResource(ReadingR.string.collection_muslim),
             ),
             translation = state.english,
-            step = state.step,
             undoVisible = state.snackbarUndo != null,
             undoLabel = stringResource(R.string.action_undo),
             onUndo = model::undoRemove,
@@ -323,25 +293,28 @@ private fun Reading(model: MainViewModel) {
             onDismiss = model::closeSheet,
         )
         Sheet.Settings -> SettingsSheet(
-            ui = state.settings.copy(
-                theme = state.theme,
-                step = state.step,
-                english = state.english,
-                dailyEnabled = state.daily,
-                dailyMinute = state.dailyMinute,
-                dailyBlocked = state.dailyBlocked,
-                version = state.version,
-            ),
+            ui = state.settings.copy(version = state.version),
             strings = settingsStrings(),
-            onTheme = model::setTheme,
-            onStep = model::setStep,
-            onEnglish = model::setEnglish,
             onDaily = { enabled -> if (enabled) enableDaily() else model.setDaily(false) },
             onTime = { model.pushSheet(Sheet.DailyHour) },
             onNotifications = { openNotificationSettings(context) { model.snackbar(feedbackUnavailable) } },
             onAbout = { model.pushSheet(Sheet.About) },
             onPrivacy = { model.pushSheet(Sheet.Privacy) },
             onFeedback = { feedback(context, state.version) { model.snackbar(feedbackUnavailable) } },
+            onReading = { model.pushSheet(Sheet.ReadingSettings) },
+            onDismiss = model::closeSheet,
+        )
+        Sheet.ReadingSettings -> ReadingSettingsSheet(
+            ui = state.settings.copy(
+                theme = state.theme,
+                step = state.step,
+                english = state.english,
+            ),
+            strings = settingsStrings(),
+            onTheme = model::setTheme,
+            onStep = model::setStep,
+            onEnglish = model::setEnglish,
+            onMore = { model.pushSheet(Sheet.Settings) },
             onDismiss = model::closeSheet,
         )
         Sheet.About -> AboutSheet(
@@ -499,7 +472,7 @@ private fun browseStrings(): BrowseStrings = BrowseStrings(
     filterHint = stringResource(BrowseR.string.browse_filter_hint),
     clear = stringResource(BrowseR.string.browse_clear),
     close = stringResource(R.string.action_close),
-    bookHead = stringResource(BrowseR.string.browse_book_head),
+    allBooks = stringResource(BrowseR.string.browse_all_books),
     emptyFilter = stringResource(BrowseR.string.browse_empty_filter),
     emptyFilterBody = stringResource(BrowseR.string.browse_empty_filter_body),
     savedTitle = stringResource(BrowseR.string.saved_sheet_name),
@@ -518,11 +491,12 @@ private fun settingsStrings(): SettingsStrings = SettingsStrings(
     dark = stringResource(SettingsR.string.settings_theme_dark),
     text = stringResource(SettingsR.string.settings_title_text),
     textSizeStep = stringResource(SettingsR.string.settings_text_size_step),
-    previewArabic = stringResource(SettingsR.string.preview_arabic),
-    previewEnglish = stringResource(SettingsR.string.preview_english),
     translations = stringResource(SettingsR.string.settings_title_translations),
     translationShow = stringResource(SettingsR.string.settings_translation_show),
     translationEnglish = stringResource(SettingsR.string.settings_translation_english),
+    reading = stringResource(SettingsR.string.settings_title_reading),
+    readingSubtitle = stringResource(SettingsR.string.settings_reading_subtitle),
+    moreSettings = stringResource(SettingsR.string.settings_more),
     daily = stringResource(SettingsR.string.settings_title_daily),
     dailyOn = stringResource(SettingsR.string.settings_daily_subtitle_on),
     dailyOff = stringResource(SettingsR.string.settings_daily_off),
@@ -599,8 +573,5 @@ private fun shareText(hadith: io.github.muntasimulhaque.hadith.core.Hadith, engl
     )
     val head = hadith.arabic
     val body = if (english && hadith.english.isNotBlank()) "\n\n" + hadith.english else ""
-    return head + body + "\n\n" + collection + " " + hadith.reference.number +
-        " (" + context.getString(ReadingR.string.card_in_book)
-            .replace("%1\$d", hadith.bookNumber.toString())
-            .replace("%2\$d", hadith.inBookNumber.toString()) + ")"
+    return head + body + "\n\n" + collection + " " + hadith.reference.number
 }

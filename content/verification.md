@@ -45,6 +45,11 @@ content/hadith.db.
 - Books whose fetched rows were counted against the source's own count: 154.
 - A file shorter than its book's count would appear above; none did.
 
+## A source wrap is not a paragraph
+
+- Texts compared, the source's breaks against the database's: 29471.
+- Texts whose break count differs: 0.
+
 
 ## What these checks cannot prove
 

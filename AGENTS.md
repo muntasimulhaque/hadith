@@ -17,7 +17,7 @@ The code is the source of truth. Every settled decision lives in the KDoc
 beside the thing it decided, tagged `owner decision`, so
 `git grep "owner decision"` is the record of why the app is the way it is:
 the rubric that carries the chapters and never an action, the five text
-sizes, the hadith's number at its foot, the bar that steps aside as the
+sizes, the hadith's number at its foot, the chrome that steps aside as the
 reader reads. The code that draws a decision and the test that measures it
 keep it honest, and a decision that moves is edited where it lives.
 
@@ -100,8 +100,9 @@ as a dead letter.
    (`app_name`, `first_paint_title`, `first_paint_subtitle`, the store title)
    are never translated.
 9. **Reader first.** The app opens on the hadith the reader left. There is no
-   home screen, no dashboard, and no permanent tab bar; Browse, Search, and
-   Settings are sheets raised from a slim bar, and Saved lives inside Browse.
+   home screen, no dashboard, and no permanent tab bar; Contents, Search,
+   and the text settings are sheets raised from a pill at the foot of the
+   page, and Saved lives inside Contents.
 10. **Simple to the bone, fast to the point of invisible, quiet.** No wizard,
     no dialog before the text, no feature that asks a choice before the
     reading. Search answers as the reader types. Nothing blocks the main
@@ -158,10 +159,10 @@ as a dead letter.
 | `core/` | pure JVM Kotlin, no `android.*`: the reference, the collections, the search normalization, the search query, the match finder, the reader place, the read models |
 | `data/` | read-only access to the content database (copied from the assets on first run, its search index built by `tools` and shipped inside the file), the saved list, the reading position, the preferences |
 | `ui/` | the theme (paper, night, and the rubric), the type, the hand-drawn glyphs, the shared shapes (the sheet, the text button, the icon button, the choice row, the switch row) |
-| `feature-reading/` | the reading and its bar, the first paint, the hadith rows and the chapter headings, the hadith card, the share text |
+| `feature-reading/` | the reading and its running head, its pill and its progress line, the actions strip, the first paint, the hadith rows and the chapter headings, the share text |
 | `feature-search/` | the search sheet, its field, its filter, and its result rows |
-| `feature-browse/` | Browse (the books, the chapters, the Saved door) and the Saved sheet |
-| `feature-settings/` | Settings (including the five-step scale), About, and Privacy |
+| `feature-browse/` | Contents (the books, then a book's chapters, and the Saved door) and the Saved sheet |
+| `feature-settings/` | the reading settings (theme, the five-step scale, the translation), Settings, About, and Privacy |
 | `app/` | the shell: the activity, the view model that holds the one state and the open sheet, the screen that composes the features and hosts the sheets, the daily hadith's scheduler, worker, receiver, and notification, the frozen names |
 | `benchmark/` | the macrobenchmark module and the baseline profile generator, run on the owner's emulator |
 | `tools/` | the offline pipeline (`--args="help"` lists it): `fetch` reads Sunnah.com's API and `fetch --dev` the two public sets for the development database, `build` writes the database and the manifest, `checkdb` and `search` are the content gates, `icon` draws the mark, `graphic` draws the store's feature graphic |
@@ -194,12 +195,13 @@ as a dead letter.
   bāb), shown inline where they fall in the reading.
 - **the rubric**: the one color besides ink, the vermilion of the red ink the
   manuscripts wrote their headings in. It carries structure (a chapter's
-  titles, a hadith's number, the chapter the reader stands in) and the text a
-  search found. It never colors an action: every act wears ink (owner
-  decision, 0.1).
+  Arabic title, a hadith's number, the chapter the reader stands in) and the
+  text a search found. A translation of a heading is muted ink, and an act is
+  never rubric: every act wears ink (owner decision, 0.1; 0.5).
 - **the grade**: a hadith's authenticity as Sunnah.com records it. Every
   narration of the two Sahihs is graded Sahih, so the page prints no grade
-  and the card shows it (owner decision, 0.3; 0.1 printed it on every row).
+  and the actions strip shows it (owner decision, 0.3; 0.1 printed it on
+  every row).
 - **the deck**: the daily hadith's deck. Every hadith of the two books short
   enough to fit a notification, shuffled by a fixed seed and dealt by the day
   number, reshuffled every pass, so nothing about it is stored and every
@@ -209,9 +211,17 @@ as a dead letter.
 - **a translation**: one language's text under the Arabic. English ships
   from Sunnah.com, and it is English: the app carries one translation, and a
   reader may hide it.
-- **the hadith card**: the sheet one hadith opens. The hadith is already on
-  the reading, so the card shows its reference and its acts: Copy, Share, and
-  Save.
+- **the actions strip**: the paper strip one hadith raises at the foot of
+  the page. The hadith is already on the reading, so the strip shows its
+  reference, its grade, and its acts: Copy, Share, and Save. It is a strip,
+  not a sheet, and the page is never dimmed for it (owner decision, 0.5).
+- **the running head**: the quiet line at the top of the page, the collection
+  on one edge and the book on the other, shown only while the chrome is.
+- **the pill**: the floating paper bar at the foot of the page that holds
+  Contents, Search, and the text settings, within one hand's reach. It steps
+  aside as the reader reads; the progress line does not (owner decision, 0.5).
+- **Contents**: the sheet that holds the two collections, the books, a book's
+  chapters, and the Saved door. It opens on the book the reader stands in.
 - **the text button**: `ui`'s one shape for a word that acts. A heading, a
   name, or a label is bare type; a word that answers a touch is a rounded
   shape, and a row that answers a touch carries a chevron.
@@ -275,9 +285,21 @@ as a dead letter.
   was already used`; `ReadingItem.key` uses the sort of the hadith the head
   stands over (owner decision, 0.3).
 - **A chapter line names the first item the eye can see, never the window.**
-  A window can begin hundreds of narrations above the page; the bar, the
-  progress line, Browse's chosen chapter, and the saved position all read
-  `readerPlace` from the viewport (0.4).
+  A window can begin hundreds of narrations above the page; the running
+  head, the progress line, Contents' chosen chapter, and the saved position
+  all read `readerPlace` from the viewport (0.4).
+- **A source wrap is not a paragraph.** Sunnah.com's HTML wraps its lines
+  inside a p, and a br is a real break. The pipeline collapses whitespace
+  inside a p, turns a br into a single newline, and joins paragraphs with a
+  blank line; the app splits on the blank line alone. Before 0.5 the database
+  kept every wrap as a newline, and the reading drew 16,900 visual paragraph
+  gaps that were not paragraphs. `tools verify` counts the source's breaks
+  against the database's, and `ParagraphsTest` pins the reading (owner
+  decision, 0.5).
+- **A decision tag broken across two lines fails the gate.** `DecisionTagTest`
+  reads `owner decision, <version>` as one string, so a wrapped comment that
+  leaves the version on the next line is a red build. Keep the version on the
+  same line as the words (owner decision, 0.5).
 - **The source writes numbers a parser must not reject.** 381 numbers hold a
   comma, a slash, or a hyphen (`1008, 1009`, `1697/1698a`, `5709-5712`);
   `Reference.parse` accepts any printable text after the colon, and `data`'s
@@ -420,8 +442,9 @@ A release is three steps and no more.
    the app carries is public, which it is.
 
 When a visible surface changed, capture the store set on the owner's emulator
-by hand (`adb exec-out screencap -x > play-store/frames/<name>.png` for each
-frame), read the frames, and commit them to `play-store/frames/`. When no
+by hand (`adb exec-out screencap -p > play-store/screenshots/<name>.png`
+for each frame), read the frames, and commit them to
+`play-store/screenshots/`, where the listing finds them. When no
 visible surface changed, the committed set stands.
 
 ## This machine

@@ -59,9 +59,9 @@ import io.github.muntasimulhaque.hadith.ui.kit.Snippet
 import io.github.muntasimulhaque.hadith.ui.kit.TextButton
 import io.github.muntasimulhaque.hadith.ui.theme.LocalPalette
 import io.github.muntasimulhaque.hadith.ui.theme.Space
-import io.github.muntasimulhaque.hadith.ui.theme.readingArabic
-import io.github.muntasimulhaque.hadith.ui.theme.readingEnglish
-import io.github.muntasimulhaque.hadith.ui.theme.uiLabel
+import io.github.muntasimulhaque.hadith.ui.theme.uiSnippetArabic
+import io.github.muntasimulhaque.hadith.ui.theme.uiSnippetEnglish
+import io.github.muntasimulhaque.hadith.ui.theme.uiSearchField
 import io.github.muntasimulhaque.hadith.ui.theme.uiLabelMedium
 import io.github.muntasimulhaque.hadith.ui.theme.uiMuted
 import io.github.muntasimulhaque.hadith.ui.theme.uiNumber
@@ -77,8 +77,8 @@ data class SearchUi(
     val failed: Boolean = false,
     val ran: Boolean = false,
     val translation: Boolean = true,
-    val step: Int = 3,
     val collectionTitles: Map<Collection, String> = emptyMap(),
+    val collectionShortTitles: Map<Collection, String> = emptyMap(),
 ) {
     val empty: Boolean get() = query.isBlank()
     val noMatches: Boolean get() = ran && !searching && !failed && results.isEmpty() && jumps.isEmpty()
@@ -134,7 +134,7 @@ fun SearchSheet(
                     value = ui.query,
                     onValueChange = onQuery,
                     singleLine = true,
-                    textStyle = uiLabel().copy(color = palette.ink),
+                    textStyle = uiSearchField().copy(color = palette.ink),
                     cursorBrush = SolidColor(palette.ink),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
@@ -144,7 +144,7 @@ fun SearchSheet(
                         .semantics { contentDescription = strings.hint },
                 )
                 if (ui.query.isEmpty()) {
-                    Text(strings.hint, style = uiLabel(), color = palette.muted)
+                    Text(strings.hint, style = uiSearchField(), color = palette.muted)
                 }
             }
             if (ui.query.isNotEmpty()) {
@@ -182,7 +182,7 @@ fun SearchSheet(
                 contentPadding = PaddingValues(top = 8.dp, bottom = 48.dp),
             ) {
                 items(ui.jumps, key = { "j:" + it.reference }) { hadith ->
-                    JumpRow(hadith, ui.collectionTitles[hadith.reference.collection] ?: "", strings) { onOpen(hadith.reference) }
+                    JumpRow(hadith, ui.collectionShortTitles[hadith.reference.collection] ?: ui.collectionTitles[hadith.reference.collection] ?: "", strings) { onOpen(hadith.reference) }
                 }
                 items(ui.results, key = { "r:" + it.reference }) { hit ->
                     ResultRow(hit, ui, strings) { onOpen(hit.reference) }
@@ -249,7 +249,7 @@ private fun JumpRow(hadith: Hadith, collectionTitle: String, strings: SearchStri
 @Composable
 private fun ResultRow(hit: SearchHit, ui: SearchUi, strings: SearchStrings, onClick: () -> Unit) {
     val palette = LocalPalette.current
-    val title = (ui.collectionTitles[hit.reference.collection] ?: "") + " " + hit.reference.number
+    val title = (ui.collectionShortTitles[hit.reference.collection] ?: ui.collectionTitles[hit.reference.collection] ?: "") + " " + hit.reference.number
     Box(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -270,7 +270,7 @@ private fun ResultRow(hit: SearchHit, ui: SearchUi, strings: SearchStrings, onCl
                 Snippet(
                     hit.arabic,
                     hit.arabicRanges,
-                    readingArabic(ui.step),
+                    uiSnippetArabic(),
                     palette.readingInk,
                     palette.rubricFound,
                     Modifier.padding(top = 6.dp),
@@ -282,7 +282,7 @@ private fun ResultRow(hit: SearchHit, ui: SearchUi, strings: SearchStrings, onCl
                 Snippet(
                     hit.english,
                     hit.englishRanges,
-                    readingEnglish(ui.step),
+                    uiSnippetEnglish(),
                     palette.readingInk,
                     palette.rubricFound,
                     Modifier.padding(top = 4.dp),

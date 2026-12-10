@@ -3,15 +3,17 @@
     <string name="settings_title">Settings</string>
     <string name="settings_title_appearance">Theme</string>
     <string name="settings_theme_system">System</string>
-    <string name="settings_theme_light">Light</string>
-    <string name="settings_theme_dark">Dark</string>
-    <string name="settings_title_text">Font size</string>
+    <string name="settings_theme_light">Paper</string>
+    <string name="settings_theme_dark">Night</string>
+    <string name="settings_title_text">Text size</string>
     <string name="settings_text_size_step">Text size %1$d of 5</string>
-    <string name="preview_arabic" translatable="false">إِنَّمَا الْأَعْمَالُ بِالنِّيَّاتِ</string>
-    <string name="preview_english">The reward of deeds depends upon the intentions</string>
+    <string name="settings_text_size_mark" translatable="false">A</string>
     <string name="settings_title_translations">Translation</string>
-    <string name="settings_translation_show">Show translation</string>
-    <string name="settings_translation_english">English</string>
+    <string name="settings_translation_show">English translation</string>
+    <string name="settings_translation_english">Shown under the Arabic</string>
+    <string name="settings_title_reading">Reading</string>
+    <string name="settings_reading_subtitle">Theme, text size, and translation</string>
+    <string name="settings_more">More settings</string>
     <string name="settings_title_daily">Daily hadith</string>
     <string name="settings_daily_subtitle_on">One hadith a day, around %1$s</string>
     <string name="settings_daily_off">The daily hadith is off</string>

@@ -26,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -49,6 +50,7 @@ fun AppSheet(
     onDismiss: () -> Unit,
     closeDescription: String? = null,
     full: Boolean = false,
+    scrim: Color? = null,
     onExpanded: () -> Unit = {},
     scroll: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
@@ -64,7 +66,7 @@ fun AppSheet(
         sheetState = state,
         containerColor = palette.surface,
         contentColor = palette.ink,
-        scrimColor = palette.scrim,
+        scrimColor = scrim ?: palette.scrim,
         shape = RoundedCornerShape(topStart = Space.sheetCorner, topEnd = Space.sheetCorner),
         dragHandle = {
             Box(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp), contentAlignment = Alignment.Center) {
