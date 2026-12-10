@@ -77,6 +77,17 @@ every store note is bare paragraphs.
 
 The baseline profile stands from 0.4 until a device run is made.
 
+**The hand-off.** Run 48508071935, tag `v0.5` at 95a207b.
+`play-store/aab/hadith-0.5.aab`, **18,831,723 bytes**, SHA-256
+`250a9187e9862fa4cfbbf3032e7107510a17ba60ed5afde2959eac649833d44e`, and
+`jarsigner` says `jar verified`; the signer's certificate SHA-256 is
+`53:7D:09:D2:03:00:12:9E:97:3B:79:45:31:6B:FE:24:CF:AD:CF:BC:77:EE:C5:22:9C:BF:30:17:0D:9D:E5:21`,
+the same upload key as 0.1 to 0.4. The bundle's gate ran against the pinned
+content downloaded by hash (`98cbf6e03168`), never the API.
+
+**The store note, one bare paragraph to paste.**
+The reading is now a page. Paragraphs are whole, so a hadith no longer breaks in the middle of a sentence. The text you read can sit at five sizes while the app's tools keep their own, and the book and chapter stand in the page itself: a small pill at the foot holds Contents, Search, and the text settings within reach, and it steps aside as you read. A tap on a hadith raises Copy, Share, and Save without covering it, Contents opens on the book you are in, and the app opens on the line you left.
+
 ## 0.4
 
 **0.4 takes the whole audit list into the code: the stop-the-line defects
