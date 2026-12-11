@@ -33,6 +33,10 @@ The baseline profile was not regenerated: the emulator holds the debug-signed
 app and the profile target is signed with the upload key, so the collector
 could not install it. The 0.8 profile stands.
 
+**Submitted.** 0.9 went to Google Play for review on 11 December 2026. The
+staged `.aab` and its `.sha256` have been removed; the record above stands, and
+the same bytes remain downloadable from run 48759694065 by their hash.
+
 ## 0.8
 
 **0.8 makes the page one page: one bar above it, the running head on one line, and a chapter head that carries its own weight.**
