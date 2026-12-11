@@ -20,6 +20,15 @@ code it decided, tagged `owner decision`, and in `git log`.
 
 **Back is a history again.** A hadith opened from Contents, Search, or Last Read remembers the sheet it came from. Back returns there at the same level before it closes the app; Search returns to its results without taking the keyboard.
 
+**The hand-off.** Run 48732859731, tag `v0.8` at 9aab307.
+`play-store/aab/hadith-0.8.aab`, **18,931,456 bytes**, SHA-256
+`3bed95fa17cedaf35568f8f139f9a756d3ccf1a5c2a45aa0dca20273efb3e87a`, and
+`jarsigner` says `jar verified`; the signer's certificate SHA-256 is
+`53:7D:09:D2:03:00:12:9E:97:3B:79:45:31:6B:FE:24:CF:AD:CF:BC:77:EE:C5:22:9C:BF:30:17:0D:9D:E5:21`,
+the same upload key as 0.1 to 0.7. The bundle's gate ran against the pinned
+content downloaded by hash (`fff65f8e21ec`), 50,577,408 bytes, never the API.
+The store set was recaptured on the owner's emulator and committed.
+
 ## 0.7
 
 **0.7 makes the page a page: the acts at the top, the turn at the foot, the
