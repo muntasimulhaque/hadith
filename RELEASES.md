@@ -20,6 +20,19 @@ code it decided, tagged `owner decision`, and in `git log`.
 
 **The content is clean.** Three Sahih Muslim book names arrived from Sunnah.com with italics around a word, so the reading, Contents, and the share card printed `<i>Zuhd</i>`. The pipeline now strips markup from a book name with the same extraction a chapter title gets, and `checkdb` refuses a book or chapter title that still carries markup. The content is `2026.12.11.1`, read on 9 December 2026 and rebuilt from the cache on 11 December, published as `content-ea9e524fed1d`, 50,577,408 bytes. Counts are unchanged.
 
+**The hand-off.** Run 48759694065, tag `v0.9` at addeb81.
+`play-store/aab/hadith-0.9.aab`, **18,934,164 bytes**, SHA-256
+`acadf2e65153800f2fc816c6e03a4d66263bd815c76511463f9f72ce83979a98`, and
+`jarsigner` says `jar verified`; the signer's certificate SHA-256 is
+`53:7D:09:D2:03:00:12:9E:97:3B:79:45:31:6B:FE:24:CF:AD:CF:BC:77:EE:C5:22:9C:BF:30:17:0D:9D:E5:21`,
+the same upload key as 0.1 to 0.8. The bundle's gate ran against the pinned
+content downloaded by hash (`ea9e524fed1d`), 50,577,408 bytes, never the API.
+The store set was recaptured on the owner's emulator at 0.9.
+
+The baseline profile was not regenerated: the emulator holds the debug-signed
+app and the profile target is signed with the upload key, so the collector
+could not install it. The 0.8 profile stands.
+
 ## 0.8
 
 **0.8 makes the page one page: one bar above it, the running head on one line, and a chapter head that carries its own weight.**
