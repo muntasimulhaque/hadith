@@ -8,26 +8,32 @@ import androidx.compose.runtime.CompositionLocalProvider
 
 /**
  * The theme: the palette, and a Material scheme built from it so no component
- * draws a color of its own. Primary is the ink (every act), secondary and
- * tertiary the teal (structure), and the containers the page and the sheet.
+ * draws a color of its own.
+ *
+ * Primary is the accent, the teal, and the ink is the surface's own text:
+ * Material's roles say the accent is primary and the words are on surface,
+ * and the app had them the other way round, which is what made near black
+ * behave as a second accent (owner decision, 1.0; 0.6 mapped the ink to
+ * primary). A filled accent carries the page's ground for its words, which is
+ * the same pair TextButton uses.
  */
 @Composable
 fun HadithTheme(dark: Boolean, content: @Composable () -> Unit) {
     val palette = if (dark) DarkPalette else LightPalette
     val scheme = if (dark) {
         darkColorScheme(
-            primary = palette.ink,
+            primary = palette.teal,
             onPrimary = palette.background,
-            primaryContainer = palette.surface,
-            onPrimaryContainer = palette.ink,
+            primaryContainer = palette.tealSelected,
+            onPrimaryContainer = palette.teal,
             secondary = palette.teal,
             onSecondary = palette.background,
             secondaryContainer = palette.tealSelected,
-            onSecondaryContainer = palette.ink,
+            onSecondaryContainer = palette.teal,
             tertiary = palette.teal,
             onTertiary = palette.background,
             tertiaryContainer = palette.tealSelected,
-            onTertiaryContainer = palette.ink,
+            onTertiaryContainer = palette.teal,
             error = palette.error,
             onError = palette.background,
             errorContainer = palette.error,
@@ -49,22 +55,22 @@ fun HadithTheme(dark: Boolean, content: @Composable () -> Unit) {
         )
     } else {
         lightColorScheme(
-            primary = palette.ink,
-            onPrimary = palette.surface,
-            primaryContainer = palette.surface,
-            onPrimaryContainer = palette.ink,
+            primary = palette.teal,
+            onPrimary = palette.background,
+            primaryContainer = palette.tealSelected,
+            onPrimaryContainer = palette.teal,
             secondary = palette.teal,
-            onSecondary = palette.surface,
+            onSecondary = palette.background,
             secondaryContainer = palette.tealSelected,
-            onSecondaryContainer = palette.ink,
+            onSecondaryContainer = palette.teal,
             tertiary = palette.teal,
-            onTertiary = palette.surface,
+            onTertiary = palette.background,
             tertiaryContainer = palette.tealSelected,
-            onTertiaryContainer = palette.ink,
+            onTertiaryContainer = palette.teal,
             error = palette.error,
-            onError = palette.surface,
+            onError = palette.background,
             errorContainer = palette.error,
-            onErrorContainer = palette.surface,
+            onErrorContainer = palette.background,
             background = palette.background,
             onBackground = palette.ink,
             surface = palette.surface,

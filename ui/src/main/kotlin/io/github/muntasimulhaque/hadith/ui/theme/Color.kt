@@ -7,12 +7,20 @@ import androidx.compose.ui.graphics.Color
  *
  * The teal is verdigris, the oxidized copper the illuminators used for
  * headings and borders. It carries structure (a chapter's title, a hadith's
- * number, the chapter the reader stands in, the word a search found). It never
- * colors an action: every act wears ink, in a rounded shape, because a
- * colored button in a book of hadith reads as an instruction (owner decision, 0.6;
- * 0.1 used a red rubric). Contrast is measured by ContrastTest. The
- * sheet is paper, not a white card, and the light scrim is light enough that
- * the page stays a page (owner decision, 0.5; 0.6).
+ * number, the chapter the reader stands in, the word a search found) and the
+ * state of a control: the chosen word in Contents and Search, the chosen
+ * segment of the size row, the chosen hour, the theme's own ring, the switch
+ * that is on, the bookmark that is saved, and the one filled act of a sheet.
+ * The ink is type, and a solid ink field is gone from the app: two accents
+ * were one too many, and a block of near black is loud on a page of paper
+ * (owner decision, 1.0; 0.6, which gave every act the ink, is the road not
+ * taken). A teal field is read with the page's own ground, never with ink:
+ * paper on verdigris measures 7.02 to 1 and the night's ground on the night's
+ * teal 9.41 to 1, so the accent is never a low-contrast fill, and a chosen
+ * word on its own 8 percent wash still measures 6.2 to 1. Contrast is
+ * measured by ContrastTest. The sheet is paper, not a white card, and the
+ * light scrim is light enough that the page stays a page (owner decision, 0.5;
+ * 0.6).
  */
 
 val PaperBackground = Color(0xFFF6F1E6)

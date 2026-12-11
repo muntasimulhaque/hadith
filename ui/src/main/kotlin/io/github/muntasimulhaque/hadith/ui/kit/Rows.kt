@@ -45,7 +45,7 @@ fun SectionHead(text: String, modifier: Modifier = Modifier) {
         text,
         style = uiMuted(),
         color = LocalPalette.current.muted,
-        modifier = modifier.padding(top = 14.dp, bottom = 2.dp).semantics { heading() },
+        modifier = modifier.padding(top = 20.dp, bottom = 6.dp).semantics { heading() },
     )
 }
 
@@ -81,7 +81,7 @@ fun ChoiceRow(
                 Modifier
                     .size(18.dp)
                     .clip(CircleShape)
-                    .background(if (selected) palette.ink else Color.Transparent)
+                    .background(if (selected) palette.teal else Color.Transparent)
             )
             if (selected) {
                 Box(Modifier.size(8.dp).clip(CircleShape).background(palette.background))
@@ -101,7 +101,12 @@ fun ChoiceRow(
     }
 }
 
-/** A switch and its word. The whole row toggles, so the word is as much the switch as the thumb is. */
+/**
+ * A switch and its word. The whole row toggles, so the word is as much the
+ * switch as the thumb is. The track is the accent when it is on, and the row
+ * carries the corner every row that answers a touch wears, so the feedback is
+ * the row's shape and not its rectangle (owner decision, 1.0).
+ */
 @Composable
 fun SwitchRow(
     label: String,
@@ -115,8 +120,9 @@ fun SwitchRow(
         modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 52.dp)
+            .clip(RoundedCornerShape(Space.buttonCorner))
             .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
-            .padding(vertical = 4.dp),
+            .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -128,7 +134,7 @@ fun SwitchRow(
             onCheckedChange = null,
             colors = SwitchDefaults.colors(
                 checkedThumbColor = palette.background,
-                checkedTrackColor = palette.ink,
+                checkedTrackColor = palette.teal,
                 uncheckedThumbColor = palette.muted,
                 uncheckedTrackColor = palette.controlOutline,
                 uncheckedBorderColor = palette.controlOutline,
@@ -137,7 +143,12 @@ fun SwitchRow(
     }
 }
 
-/** A row that acts, in the text button's shape, full width. */
+/**
+ * A row that acts, in the text button's shape, full width. The clip is what
+ * keeps the touch feedback inside the row's corner; without it the ripple is
+ * the layout's rectangle and the shape is only paint (owner decision, 0.8;
+ * 1.0 gave this row the clip the others already had).
+ */
 @Composable
 fun ActionRow(
     label: String,
@@ -150,8 +161,9 @@ fun ActionRow(
         modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 48.dp)
+            .clip(RoundedCornerShape(Space.buttonCorner))
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = 6.dp),
+            .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {

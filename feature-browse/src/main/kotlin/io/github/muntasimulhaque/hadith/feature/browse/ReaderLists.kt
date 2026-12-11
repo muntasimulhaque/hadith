@@ -2,6 +2,7 @@ package io.github.muntasimulhaque.hadith.feature.browse
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -38,9 +39,11 @@ import io.github.muntasimulhaque.hadith.ui.theme.uiSnippetEnglish
 /**
  * The reader's last places, newest first. A row names the hadith in one line,
  * the collection, the book, and the number, then gives the first lines of the
- * Arabic and, when the translation is on, the English. The text is a preview;
- * the page is one tap away. The current place wears the teal edge and tint
- * (owner decision, 0.8; 0.7).
+ * Arabic and, when the translation is on, the first line of the English. The
+ * text is a preview; the page is one tap away. The list carries the app's own
+ * gap between rows, so twenty places read as twenty rows and not as one wall
+ * of text. The current place wears the teal edge and tint
+ * (owner decision, 1.0; 0.8; 0.7).
  */
 @Composable
 internal fun HistoryList(
@@ -59,6 +62,7 @@ internal fun HistoryList(
     LazyColumn(
         modifier = modifier.fillMaxWidth(),
         contentPadding = PaddingValues(bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(Space.listGap),
     ) {
         items(hadiths, key = { it.reference.toString() }) { hadith ->
             HadithRow(
@@ -96,6 +100,7 @@ internal fun SavedList(
     LazyColumn(
         modifier = modifier.fillMaxWidth(),
         contentPadding = PaddingValues(bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(Space.listGap),
     ) {
         items(hadiths, key = { it.reference.toString() }) { hadith ->
             HadithRow(
@@ -135,7 +140,7 @@ private fun HadithRow(
     ) {
         CurrentBar(current)
         Spacer(Modifier.width(8.dp))
-        Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
+        Column(Modifier.weight(1f).padding(vertical = 2.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     place,
@@ -165,7 +170,7 @@ private fun HadithRow(
                     preview(hadith.english),
                     style = uiSnippetEnglish(),
                     color = palette.muted,
-                    maxLines = 2,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = 2.dp),
                 )

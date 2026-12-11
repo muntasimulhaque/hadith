@@ -16,7 +16,7 @@ Store title: `Hadith: The Prophet's Guidance`. App title and launcher name:
 The code is the source of truth. Every settled decision lives in the KDoc
 beside the thing it decided, tagged `owner decision`, so
 `git grep "owner decision"` is the record of why the app is the way it is:
-the teal that carries the chapters and never an action, the five text
+the teal that carries the chapters and the state of a control, the five text
 sizes, the running head on one line, and the bar that never covers the
 text. The code that draws a decision and the test that measures it
 keep it honest, and a decision that moves is edited where it lives.
@@ -204,15 +204,19 @@ as a dead letter.
   the chapter's number (owner decision, 0.9).
 - **the teal**: the one color besides ink, the verdigris the illuminators
   used. It carries structure (a chapter's Arabic title, the book or chapter
-  the reader stands in) and the text a search found; the share card's
-  reference is the card's own rubric. A translation of a heading is muted ink,
-  and an act is never teal: every act wears ink (owner decision, 0.9; 0.6; 0.1
-  used a red rubric, and the Quran app owns the lapis).
+  the reader stands in) and the text a search found, and it carries the state
+  of a control: the chosen word in Contents and Search, the chosen hour, the
+  size segment, the theme's ring, the switch that is on, the bookmark that is
+  saved, the snackbar, and the one solid field in the app, the share sheet's
+  image act. The ink is type, and no surface is filled with it, because two
+  accents are one too many and a block of near black is loud on a page of
+  paper. A translation of a heading is muted ink (owner decision, 1.0; 0.9;
+  0.6; 0.1 used a red rubric, and the Quran app owns the lapis).
 - **the grade**: a hadith's authenticity as Sunnah.com records it. Every
   narration of the two Sahihs is graded Sahih, so the page prints no grade;
-  the share card prints it, for a reader who meets the hadith out of context,
-  and About says it once (owner decision, 0.6; 0.3; 0.1 printed it on every
-  row).
+  the share card prints it as the last word of its rubric, for a reader who
+  meets the hadith out of context, and About says it once (owner decision,
+  1.0; 0.6; 0.3; 0.1 printed it on every row).
 - **the deck**: the daily hadith's deck. Every hadith of the two books short
   enough to fit a notification, shuffled by a fixed seed and dealt by the day
   number, reshuffled every pass, so nothing about it is stored and every
@@ -229,9 +233,13 @@ as a dead letter.
 - **the bar**: the page's one bar at the foot: the previous page at the left,
   Contents, Search, the hadith's Save and Share, and Settings in the middle,
   and the next page at the right. It holds no title; the page's running head
-  says where the reader is. It hides as the reader moves forward and returns as
-  they move back; the page ends at the bar's top, so nothing floats over the
-  text (owner decision, 0.9; 0.8; 0.7 had a toolbar and a foot turn).
+  says where the reader is. A forward turn puts it away, a backward turn and
+  every arrival bring it back, and a backward drag brings it back by hand; a
+  turn the bar's own arrows make keeps it standing, since they are the
+  single-pointer reader's road forward, and a forward drag is the page's own
+  and is never spent on the bar. The page ends
+  at the bar's top, so nothing floats over the text (owner decision, 1.0; 0.9;
+  0.8; 0.7 had a toolbar and a foot turn).
 - **the turn**: the previous and next arrows at the ends of the page's one bar.
   The swipe is the reading's frequent move; the arrows are the single-pointer
   alternative, and the page's custom actions are the accessibility alternative
@@ -242,10 +250,14 @@ as a dead letter.
   never ellipsized; the title may be. It is the page's own number, not a folio
   at the foot (owner decision, 0.9; 0.8; 0.7 put the number on a second line).
 - **the share card**: the hadith as one picture, 1080 wide, the Arabic then the
-  English, the reference and the grade at its head, one image whose height
-  grows with the hadith and never cuts the text. The card is drawn in bands
-  when it is long, so the app never holds the whole page; the text share
-  carries the same hadith as text (owner decision, 0.7; 0.6 made a set).
+  English, and at its head one rubric read at the card's scale: the collection,
+  the book, the number, and the grade, separated by the app's middot, wrapping
+  when a long book name needs it and never cut. One image whose height grows
+  with the hadith and never cuts the text, and nothing at its foot. The card is
+  drawn in bands when it is long, so the app never holds the whole page; the
+  sheet's preview is the card's head, fitted to the glass and never scrolled.
+  The text share carries the same hadith, rubric first (owner decision, 1.0;
+  0.7; 0.6 made a set).
 - **Contents**: the sheet that holds the four doors (the two collections, Last
   Read, and Saved), then a book's chapters, one level at a time. It opens on
   the reader's own collection, with the four doors as the first thing; the four
@@ -264,9 +276,10 @@ as a dead letter.
   0.7).
 - **the text button**: `ui`'s one shape for a word that acts. A heading, a
   name, or a label is bare type; a word that answers a touch is a 40 dp pill
-  inside a 48 dp target, a chosen tab among words wears the ink solid, and the
-  share sheet's image act wears the same ink solid as a filled button; a row
-  that answers a touch carries a chevron (owner decision, 0.9; 0.8; 0.7; 0.1).
+  inside a 48 dp target, a chosen tab among words wears the accent's wash, its
+  ring, and its words, and the share sheet's image act is the app's one solid
+  field, in the accent; a row that answers a touch carries a chevron (owner
+  decision, 1.0; 0.9; 0.8; 0.7; 0.1).
 - **the first paint**: the paper page the reader sees while the database is
   copied, once per install and once per content update.
 - **the fixture**: the small database `tools` builds from the JSON under
@@ -278,6 +291,40 @@ as a dead letter.
 
 ## Traps
 
+- **A periodic request's first run is not its initial delay.** WorkManager runs
+  the first period at `initialDelay + interval - flex`, so a day-long request
+  with a fifteen minute flex arms its first morning 23 hours 45 minutes after
+  the hour asked for, and a launch that replaces the work restarts that clock:
+  a reader who opens the app once a day never receives one. The daily hadith
+  carries no flex for this reason, and its launch re-anchor stands back from a
+  run that is owed or running, because REPLACE cancels what it replaces (owner
+  decision, 1.0; 0.9 asked for the flex, and the notification never came).
+- **A launcher draws the inner 72 of an adaptive layer's 108 units.** A
+  foreground drawn on the store icon's own grid arrives at 1.5 times the
+  store's proportion, its shoulders against the mask. The foreground is drawn
+  at 72/108 about the canvas center, from the same arch and the same stadium
+  the store icon draws, and `LauncherIconTest` reads the generated vector and
+  measures it (owner decision, 1.0).
+- **A ripple is clipped by the clip before it, never by the shape painted after
+  it.** `.clickable().clip(shape)` is a rectangle flash on a rounded row, so
+  `.clip(shape)` belongs before `background` and the interaction; and a 48 dp
+  target under a 32 dp chip paints a 48 dp ripple. Rows wear
+  `Space.buttonCorner`, the sheet's handle target is the pill under the thumb,
+  and the search filter is the text button rather than a shape of its own
+  (owner decision, 0.8; 1.0).
+- **Material's sheet owns the bottom inset, and a body must not scroll under
+  it.** Material3 1.5 pads a modal sheet's content by
+  `BottomSheetDefaults.modalWindowInsets` and consumes it, so an app
+  `navigationBarsPadding()` inside a sheet measures zero; applied inside a
+  `verticalScroll` it is worse than useless, because the scroll's viewport then
+  runs to the glass's edge and the last line passes under the gesture bar. The
+  inset belongs to the sheet's edge, before the scroll, and the prose sheets
+  open expanded (owner decision, 1.0).
+- **A list's air is one number.** A place, a result, a book, and a chapter are
+  rows of one list: `Space.listGap` is the air between two of them, and each
+  row carries one padding, so no list invents its own rhythm. A list of rows
+  with only their own 6 dp between them reads as one wall of text, which is
+  what Last Read and Saved were (owner decision, 1.0).
 - **Sunnah.com's numbering has suffixes, and they are the number.** Sahih
   Muslim runs from 1 to 3033 with a, b, c, and more on a number that carries
   several narrations; Sahih al-Bukhari has a few (`402b`, `690b`). The number

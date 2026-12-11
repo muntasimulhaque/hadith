@@ -90,6 +90,7 @@ sealed interface Sheet {
     data object Share : Sheet
     data object About : Sheet
     data object Privacy : Sheet
+    data object Daily : Sheet
     data object DailyOffer : Sheet
     data object DailyHour : Sheet
 }

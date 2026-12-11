@@ -7,8 +7,9 @@ import org.junit.Test
 
 /**
  * The contrast targets the theme promises, measured: the reading ink clears
- * 7 to 1 on its ground, and the muted ink and the teal clear 4.5 to 1
- * (owner decision, 0.3; 0.6).
+ * 7 to 1 on its ground, the muted ink and the teal clear 4.5 to 1, and a field
+ * of the accent carries the page's ground at 7 to 1, so the accent is never a
+ * low-contrast fill (owner decision, 0.3; 0.6; 1.0).
  */
 class ContrastTest {
 
@@ -62,5 +63,25 @@ class ContrastTest {
         assertTrue(ratio(NightReadingInk, NightSurface) >= 7.0f)
         assertTrue(ratio(NightMuted, NightSurface) >= 4.5f)
         assertTrue(ratio(NightTeal, NightSurface) >= 4.5f)
+    }
+
+    @Test
+    fun `a field of the accent carries the ground`() {
+        assertTrue(
+            "paper on the teal " + ratio(PaperBackground, PaperTeal),
+            ratio(PaperBackground, PaperTeal) >= 7.0f,
+        )
+        assertTrue(
+            "the night's ground on the night's teal " + ratio(NightBackground, NightTeal),
+            ratio(NightBackground, NightTeal) >= 7.0f,
+        )
+        assertTrue(
+            "the accent on its own wash " + ratio(PaperTeal, LightPalette.tealSelected),
+            ratio(PaperTeal, LightPalette.tealSelected) >= 4.5f,
+        )
+        assertTrue(
+            "the night's accent on its wash " + ratio(NightTeal, DarkPalette.tealSelected),
+            ratio(NightTeal, DarkPalette.tealSelected) >= 4.5f,
+        )
     }
 }

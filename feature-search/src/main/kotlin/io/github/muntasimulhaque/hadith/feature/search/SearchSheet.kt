@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -34,13 +33,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextDirection
@@ -64,13 +61,19 @@ import io.github.muntasimulhaque.hadith.ui.kit.Snippet
 import io.github.muntasimulhaque.hadith.ui.kit.TextButton
 import io.github.muntasimulhaque.hadith.ui.theme.LocalPalette
 import io.github.muntasimulhaque.hadith.ui.theme.Space
-import io.github.muntasimulhaque.hadith.ui.theme.uiLabelMedium
 import io.github.muntasimulhaque.hadith.ui.theme.uiMuted
 import io.github.muntasimulhaque.hadith.ui.theme.uiNumber
 import io.github.muntasimulhaque.hadith.ui.theme.uiRowTitle
 import io.github.muntasimulhaque.hadith.ui.theme.uiSearchField
 import io.github.muntasimulhaque.hadith.ui.theme.uiSnippetArabic
 import io.github.muntasimulhaque.hadith.ui.theme.uiSnippetEnglish
+
+/**
+ * A sheet's row that answers a touch. The clip is what keeps the touch
+ * feedback inside the row; without it the ripple is the layout's rectangle
+ * (owner decision, 0.8; 1.0 gave the search rows the clip).
+ */
+private fun Modifier.rowShape(): Modifier = clip(RoundedCornerShape(Space.buttonCorner))
 
 /** What the search sheet draws, handed from the app. */
 data class SearchUi(
@@ -173,16 +176,21 @@ fun SearchSheet(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            FilterChip(strings.filterAll, ui.filter == null) { onFilter(null) }
-            FilterChip(strings.bukhari, ui.filter == Collection.Bukhari) { onFilter(Collection.Bukhari) }
-            FilterChip(strings.muslim, ui.filter == Collection.Muslim) { onFilter(Collection.Muslim) }
+            TextButton(strings.filterAll, onClick = { onFilter(null) }, selected = ui.filter == null)
+            TextButton(
+                strings.bukhari,
+                onClick = { onFilter(Collection.Bukhari) },
+                selected = ui.filter == Collection.Bukhari,
+            )
+            TextButton(
+                strings.muslim,
+                onClick = { onFilter(Collection.Muslim) },
+                selected = ui.filter == Collection.Muslim,
+            )
         }
         when {
             ui.empty -> EmptyState(Modifier.weight(1f)) {
                 EmptyNote(strings.emptyTitle, strings.emptyBody, Modifier.padding(top = 16.dp))
-                TextButton(strings.exampleReference, { onQuery(strings.exampleReference) }, Modifier.fillMaxWidth().padding(top = 12.dp))
-                TextButton(strings.exampleWord, { onQuery(strings.exampleWord) }, Modifier.fillMaxWidth().padding(top = 8.dp))
-                TextButton(strings.exampleBook, { onQuery(strings.exampleBook) }, Modifier.fillMaxWidth().padding(top = 8.dp))
             }
             ui.failed -> EmptyState(Modifier.weight(1f)) {
                 EmptyNote(strings.failed, strings.failedBody)
@@ -194,6 +202,7 @@ fun SearchSheet(
             else -> LazyColumn(
                 Modifier.fillMaxWidth().weight(1f),
                 contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(Space.listGap),
             ) {
                 if (ui.collections.isNotEmpty()) {
                     item(key = "h:collections") { SectionHead(strings.groupCollections) }
@@ -254,41 +263,15 @@ private fun EmptyState(modifier: Modifier = Modifier, content: @Composable () ->
 }
 
 @Composable
-private fun FilterChip(text: String, chosen: Boolean, onClick: () -> Unit) {
-    val palette = LocalPalette.current
-    Box(
-        Modifier
-            .defaultMinSize(minHeight = 48.dp)
-            .clip(RoundedCornerShape(Space.controlCorner))
-            .selectable(selected = chosen, role = Role.RadioButton, onClick = onClick)
-            .semantics { selected = chosen },
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            Modifier
-                .heightIn(min = 32.dp)
-                .background(
-                    if (chosen) palette.ink.copy(alpha = 0.08f) else Color.Transparent,
-                    RoundedCornerShape(Space.controlCorner),
-                )
-                .border(1.dp, if (chosen) palette.ink else palette.controlOutline, RoundedCornerShape(Space.controlCorner))
-                .padding(horizontal = 12.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(text, style = uiLabelMedium(), color = if (chosen) palette.ink else palette.muted)
-        }
-    }
-}
-
-@Composable
 private fun CollectionResultRow(collection: Collection, title: String, onClick: () -> Unit) {
     val palette = LocalPalette.current
     Row(
         Modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 52.dp)
+            .rowShape()
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = 8.dp),
+            .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(title, style = uiRowTitle(), color = palette.ink, modifier = Modifier.weight(1f))
@@ -303,8 +286,9 @@ private fun BookResultRow(book: Book, collection: String, onClick: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 52.dp)
+            .rowShape()
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = 8.dp),
+            .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -338,8 +322,9 @@ private fun ChapterResultRow(
         Modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 64.dp)
+            .rowShape()
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = 8.dp),
+            .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -378,8 +363,9 @@ private fun JumpRow(hadith: Hadith, ui: SearchUi, strings: SearchStrings, onClic
         Modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 52.dp)
+            .rowShape()
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = 8.dp),
+            .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -399,8 +385,9 @@ private fun ResultRow(hit: SearchHit, ui: SearchUi, strings: SearchStrings, onCl
     Column(
         Modifier
             .fillMaxWidth()
+            .rowShape()
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = 10.dp),
+            .padding(vertical = 6.dp),
     ) {
         Text(title, style = uiNumber(), color = palette.muted)
         if (hit.chapterTitleEn.isNotBlank()) {
@@ -467,7 +454,4 @@ data class SearchStrings(
     val groupBooks: String,
     val groupChapters: String,
     val groupHadith: String,
-    val exampleReference: String,
-    val exampleWord: String,
-    val exampleBook: String,
 )

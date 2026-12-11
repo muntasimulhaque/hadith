@@ -13,6 +13,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.BackHandler
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.selection.selectable
@@ -61,11 +62,13 @@ import io.github.muntasimulhaque.hadith.feature.browse.BrowseStrings
 import io.github.muntasimulhaque.hadith.feature.reading.ContentProblem
 import io.github.muntasimulhaque.hadith.feature.reading.FirstPaint
 import io.github.muntasimulhaque.hadith.feature.reading.ReadingScreen
+import io.github.muntasimulhaque.hadith.feature.reading.ShareCard
 import io.github.muntasimulhaque.hadith.feature.reading.ShareSheet
 import io.github.muntasimulhaque.hadith.feature.reading.ShareStrings
 import io.github.muntasimulhaque.hadith.feature.search.SearchSheet
 import io.github.muntasimulhaque.hadith.feature.search.SearchStrings
 import io.github.muntasimulhaque.hadith.feature.settings.AboutSheet
+import io.github.muntasimulhaque.hadith.feature.settings.DailySheet
 import io.github.muntasimulhaque.hadith.feature.settings.PrivacySheet
 import io.github.muntasimulhaque.hadith.feature.settings.SettingsSheet
 import io.github.muntasimulhaque.hadith.feature.settings.SettingsStrings
@@ -229,6 +232,9 @@ private fun Reading(model: MainViewModel) {
                 step = state.step,
                 english = state.english,
                 keepScreenOn = state.keepScreenOn,
+                dailyEnabled = state.daily,
+                dailyMinute = state.dailyMinute,
+                dailyBlocked = state.dailyBlocked,
                 version = state.version,
                 previewArabic = state.hadith?.arabic.orEmpty(),
                 previewEnglish = state.hadith?.english.orEmpty(),
@@ -238,12 +244,22 @@ private fun Reading(model: MainViewModel) {
             onStep = model::setStep,
             onEnglish = model::setEnglish,
             onKeepScreenOn = model::setKeepScreenOn,
-            onDaily = { enabled -> if (enabled) enableDaily() else model.setDaily(false) },
-            onTime = { model.pushSheet(Sheet.DailyHour) },
-            onNotifications = { openNotificationSettings(context) { model.snackbar(feedbackUnavailable) } },
+            onDailyPage = { model.pushSheet(Sheet.Daily) },
             onAbout = { model.pushSheet(Sheet.About) },
             onPrivacy = { model.pushSheet(Sheet.Privacy) },
             onFeedback = { feedback(context, state.version) { model.snackbar(feedbackUnavailable) } },
+            onDismiss = model::closeSheet,
+        )
+        Sheet.Daily -> DailySheet(
+            ui = state.settings.copy(
+                dailyEnabled = state.daily,
+                dailyMinute = state.dailyMinute,
+                dailyBlocked = state.dailyBlocked,
+            ),
+            strings = settingsStrings(),
+            onDaily = { enabled -> if (enabled) enableDaily() else model.setDaily(false) },
+            onTime = { model.pushSheet(Sheet.DailyHour) },
+            onNotifications = { openNotificationSettings(context) { model.snackbar(feedbackUnavailable) } },
             onDismiss = model::closeSheet,
         )
         Sheet.Share -> {
@@ -359,7 +375,14 @@ private fun HourPicker(minute: Int, onPick: (Int) -> Unit) {
                             .defaultMinSize(minHeight = 48.dp)
                             .padding(2.dp)
                             .clip(RoundedCornerShape(Space.controlCorner))
-                            .background(if (chosen) palette.ink else palette.background)
+                            .background(if (chosen) palette.tealSelected else palette.background)
+                            .then(
+                                if (chosen) {
+                                    Modifier.border(1.dp, palette.teal, RoundedCornerShape(Space.controlCorner))
+                                } else {
+                                    Modifier
+                                },
+                            )
                             .selectable(selected = chosen, role = Role.RadioButton) { onPick(h * 60) }
                             .semantics { contentDescription = label }
                             .padding(vertical = 8.dp),
@@ -368,7 +391,7 @@ private fun HourPicker(minute: Int, onPick: (Int) -> Unit) {
                         Text(
                             label,
                             style = uiLabel(),
-                            color = if (chosen) palette.background else palette.ink,
+                            color = if (chosen) palette.teal else palette.ink,
                         )
                     }
                 }
@@ -395,7 +418,7 @@ private fun Snackbar(
                 .navigationBarsPadding()
                 .padding(bottom = 60.dp, start = 20.dp, end = 20.dp)
                 .widthIn(max = 420.dp)
-                .background(palette.ink, RoundedCornerShape(Space.buttonCorner))
+                .background(palette.teal, RoundedCornerShape(Space.buttonCorner))
                 .padding(start = 16.dp, end = if (actionLabel != null) 8.dp else 16.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -498,9 +521,6 @@ private fun searchStrings(): SearchStrings = SearchStrings(
     groupBooks = stringResource(SearchR.string.search_group_books),
     groupChapters = stringResource(SearchR.string.search_group_chapters),
     groupHadith = stringResource(SearchR.string.search_group_hadith),
-    exampleReference = stringResource(SearchR.string.search_example_reference),
-    exampleWord = stringResource(SearchR.string.search_example_word),
-    exampleBook = stringResource(SearchR.string.search_example_book),
 )
 
 @Composable
@@ -513,21 +533,15 @@ private fun shareStrings(): ShareStrings = ShareStrings(
     close = stringResource(R.string.action_close),
 )
 
-private fun textCaption(context: Context, hadith: Hadith, book: Book?): String {
-    val name = context.getString(
-        if (hadith.reference.collection == Collection.Bukhari) ReadingR.string.collection_bukhari
-        else ReadingR.string.collection_muslim
-    )
-    val grade = hadith.gradeEn ?: context.getString(ReadingR.string.grade_sahih)
-    return buildString {
-        append(name).append(' ').append(hadith.reference.number).append(" · ").append(grade)
-        if (!book?.titleEn.isNullOrBlank()) {
-            append('\n').append(book.titleEn)
-        }
+private fun textCaption(context: Context, hadith: Hadith, book: Book?): String =
+    buildString {
+        // The text share reads exactly as the picture's head does: one rubric,
+        // the collection, the book, the number, and the grade (owner decision, 1.0;
+        // 0.9 built its own caption here).
+        append(ShareCard.rubric(context, hadith, book))
         append("\n\n").append(hadith.arabic)
         if (hadith.english.isNotBlank()) append("\n\n").append(hadith.english)
     }
-}
 
 private fun shareImage(
     context: Context,

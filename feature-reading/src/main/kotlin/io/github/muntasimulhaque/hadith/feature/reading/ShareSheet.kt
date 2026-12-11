@@ -4,15 +4,14 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -53,11 +52,21 @@ data class ShareStrings(
 )
 
 /**
+ * How many rows of the card the preview draws: more than any sheet can show at
+ * half scale, and small enough that the bitmap stays a few megabytes.
+ */
+private const val PREVIEW_ROWS = 3_072
+
+/**
  * The share sheet: the card as it will be sent, then two choices side by side,
- * Share text and Share image. The preview is the actual card at half scale,
- * framed in the card's own corner; the sheet draws no dimensions and no title.
- * Image sends one file; text sends the whole hadith. The sheet prepares the
- * card on IO and never blocks the frame (owner decision, 0.9; 0.7).
+ * Share text and Share image. The preview is the card's head at its own width,
+ * framed in the card's corner; it never scrolls, because it is a hint of how
+ * the picture opens and not the picture itself, and a card that runs past the
+ * glass is cut at the sheet's edge rather than dragged under the reader's
+ * thumb (owner decision, 1.0; 0.9 scrolled the whole card). The sheet draws no
+ * dimensions and no title. Image sends one file; text sends the whole hadith.
+ * The sheet prepares the card on IO and never blocks the frame
+ * (owner decision, 0.9; 0.7).
  */
 @Composable
 fun ShareSheet(
@@ -81,7 +90,7 @@ fun ShareSheet(
         failed = false
         try {
             val built = withContext(Dispatchers.IO) { ShareCard.prepare(context, hadith, book) }
-            val image = withContext(Dispatchers.IO) { built.preview() }
+            val image = withContext(Dispatchers.IO) { built.preview(PREVIEW_ROWS) }
             card = built
             preview = image
         } catch (e: CancellationException) {
@@ -104,20 +113,26 @@ fun ShareSheet(
         full = true,
     ) {
         Column(Modifier.fillMaxSize()) {
-            Box(
+            BoxWithConstraints(
                 Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    .verticalScroll(rememberScrollState()),
+                    .clip(RoundedCornerShape(Space.cardCorner)),
+                contentAlignment = Alignment.TopCenter,
             ) {
-                val bitmap = preview?.bitmap
+                // A card that fits its glass is drawn whole and centered; a card
+                // taller than the glass shows its head at its own width and is
+                // cut at the sheet's edge. Neither scrolls (owner decision, 1.0).
+                val fits = shown != null &&
+                    shown.height.toFloat() / shown.width * maxWidth.value <= maxHeight.value
+                val bitmap = shown?.bitmap
                 if (bitmap != null) {
                     Image(
                         bitmap = bitmap.asImageBitmap(),
                         contentDescription = strings.preview,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(Space.cardCorner)),
+                            .align(if (fits) Alignment.Center else Alignment.TopCenter),
                         contentScale = ContentScale.FillWidth,
                     )
                 } else {
@@ -125,7 +140,6 @@ fun ShareSheet(
                         Modifier
                             .fillMaxWidth()
                             .height(320.dp)
-                            .clip(RoundedCornerShape(Space.cardCorner))
                             .background(palette.background),
                         contentAlignment = Alignment.Center,
                     ) {

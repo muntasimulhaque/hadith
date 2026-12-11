@@ -6,10 +6,10 @@ import java.awt.RenderingHints
 import java.awt.geom.Arc2D
 import java.awt.geom.Area
 import java.awt.geom.Ellipse2D
-import java.awt.geom.Rectangle2D
 import java.awt.geom.RoundRectangle2D
 import java.awt.image.BufferedImage
 import java.io.File
+import java.util.Locale
 import javax.imageio.ImageIO
 
 /**
@@ -29,6 +29,19 @@ class Icon(private val root: File) {
     private val paper = Color(0xF6F1E6)
     private val teal = Color(0x1F5A56)
     private val ink = Color(0x211E19)
+
+    /**
+     * The adaptive canvas's window: the inner 72 of the layer's 108 units.
+     *
+     * A launcher masks away the outer 18 units on each side and draws only the
+     * middle 72, so a mark drawn on the store icon's own grid arrives at 1.5
+     * times the store's proportion: the arch filled 78 percent of the tile
+     * there against 52 percent in the store, and its shoulders touched the
+     * mask. Every adaptive layer is drawn at this scale about the canvas
+     * center, so the launcher and the store carry one mark at one proportion,
+     * and `LauncherIconTest` measures it (owner decision, 1.0).
+     */
+    private val window = 72.0 / 108.0
 
     fun run(checkOnly: Boolean): Int {
         val out = File(root, "play-store")
@@ -101,8 +114,7 @@ class Icon(private val root: File) {
         g.color = paper
         g.fill(arch(unit))
         g.color = teal
-        val bar = Rectangle2D.Double(42 * unit, 56 * unit, 24 * unit, 4 * unit)
-        g.fill(RoundRectangle2D.Double(bar.x, bar.y, bar.width, bar.height, 4 * unit, 4 * unit))
+        g.fill(bar(unit))
         g.dispose()
         return image
     }
@@ -120,22 +132,51 @@ class Icon(private val root: File) {
 
     /**
      * The arch: two shoulders that meet at a point, the way a manuscript's
-     * chapter gate does. One path, so the fill and the silhouette agree.
+     * chapter gate does. One path, so the fill and the silhouette agree, and
+     * [scale] shrinks it about the canvas center for the adaptive window
+     * (owner decision, 1.0).
      */
-    private fun arch(unit: Double): java.awt.geom.Path2D.Double {
+    private fun arch(unit: Double, scale: Double = 1.0): java.awt.geom.Path2D.Double {
+        fun x(value: Double) = (54 + (value - 54) * scale) * unit
+        fun y(value: Double) = (54 + (value - 54) * scale) * unit
         val path = java.awt.geom.Path2D.Double()
-        path.moveTo(34 * unit, 80 * unit)
-        path.lineTo(34 * unit, 48 * unit)
-        path.quadTo(34 * unit, 33 * unit, 54 * unit, 27 * unit)
-        path.quadTo(74 * unit, 33 * unit, 74 * unit, 48 * unit)
-        path.lineTo(74 * unit, 80 * unit)
+        path.moveTo(x(34.0), y(80.0))
+        path.lineTo(x(34.0), y(48.0))
+        path.quadTo(x(34.0), y(33.0), x(54.0), y(27.0))
+        path.quadTo(x(74.0), y(33.0), x(74.0), y(48.0))
+        path.lineTo(x(74.0), y(80.0))
         path.closePath()
         return path
     }
 
-    /** The adaptive foreground: the arch and its line, on a transparent field. */
+    /** The chapter's rule inside the arch: a stadium, four units tall. */
+    private fun bar(unit: Double, scale: Double = 1.0): RoundRectangle2D.Double {
+        fun x(value: Double) = (54 + (value - 54) * scale) * unit
+        fun y(value: Double) = (54 + (value - 54) * scale) * unit
+        val height = 4 * scale * unit
+        return RoundRectangle2D.Double(x(42.0), y(56.0), 24 * scale * unit, height, height, height)
+    }
+
+    /**
+     * The adaptive foreground: the same arch and the same stadium as the store
+     * icon, drawn inside the 72 unit window of the 108 unit layer. The path
+     * is generated from [arch]'s and [bar]'s own numbers, so the two surfaces
+     * cannot drift into two drawings (owner decision, 1.0).
+     */
     private fun vector(monochrome: Boolean): String {
         val paperColor = if (monochrome) "#FFFFFFFF" else "#FFF6F1E6"
+        fun point(value: Double): String = number(54 + (value - 54) * window)
+        fun length(value: Double): String = number(value * window)
+        val arch = "M" + point(34.0) + "," + point(80.0) +
+            " L" + point(34.0) + "," + point(48.0) +
+            " Q" + point(34.0) + "," + point(33.0) + " " + point(54.0) + "," + point(27.0) +
+            " Q" + point(74.0) + "," + point(33.0) + " " + point(74.0) + "," + point(48.0) +
+            " L" + point(74.0) + "," + point(80.0) + " Z"
+        val rule = "M" + point(44.0) + "," + point(56.0) +
+            " L" + point(64.0) + "," + point(56.0) +
+            " A" + length(2.0) + "," + length(2.0) + " 0 0 1 " + point(64.0) + "," + point(60.0) +
+            " L" + point(44.0) + "," + point(60.0) +
+            " A" + length(2.0) + "," + length(2.0) + " 0 0 1 " + point(44.0) + "," + point(56.0) + " Z"
         return """
             <?xml version="1.0" encoding="utf-8"?>
             <vector xmlns:android="http://schemas.android.com/apk/res/android"
@@ -145,12 +186,19 @@ class Icon(private val root: File) {
                 android:viewportHeight="108">
                 <path
                     android:fillColor="$paperColor"
-                    android:pathData="M34,80 L34,46 C34,30 44,24 54,24 C64,24 74,30 74,46 L74,80 Z" />
+                    android:pathData="$arch" />
                 <path
                     android:fillColor="#FF1F5A56"
-                    android:pathData="M42,56 L66,56 L66,60 L42,60 Z" />
+                    android:pathData="$rule" />
             </vector>
         """.trimIndent() + "\n"
+    }
+
+    /** A path coordinate, at most two decimals, with no trailing zeros. */
+    private fun number(value: Double): String {
+        val rounded = Math.round(value * 100.0) / 100.0
+        if (rounded == Math.floor(rounded)) return rounded.toInt().toString()
+        return String.format(Locale.US, "%.2f", rounded).trimEnd('0').trimEnd('.')
     }
 
     private fun notificationMark(): String = """

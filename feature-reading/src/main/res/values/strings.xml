@@ -26,7 +26,6 @@
     <string name="saved_added">Hadith saved</string>
     <string name="saved_removed">Removed from saved</string>
     <string name="share_unavailable">No app on this device can receive a share.</string>
-    <string name="share_card_mark" translatable="false">Hadith</string>
     <string name="collection_bukhari">Sahih al-Bukhari</string>
     <string name="collection_muslim">Sahih Muslim</string>
     <string name="collection_bukhari_short">Bukhari</string>

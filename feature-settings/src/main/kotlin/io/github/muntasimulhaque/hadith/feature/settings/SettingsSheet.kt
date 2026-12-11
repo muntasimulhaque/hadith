@@ -111,6 +111,12 @@ data class SettingsStrings(
  * door to prose, a picker, the system, or another app carries a chevron (owner
  * decision, 0.7; 0.5 kept the reading settings in their own sheet).
  *
+ * The daily hadith is a door and not two controls: its switch and its hour live
+ * on its own page, one level in, because a hub row that carries a switch and a
+ * time side by side asks the reader to read two things where they asked to find
+ * one, and the page that owns the feature should be able to turn it on
+ * (owner decision, 1.0; 0.9 set the switch and the time inline).
+ *
  * The theme, the five text sizes, the translation, and the screen-on choice are
  * all here, and the preview uses the reader's own current hadith, so typography
  * is felt, not described (owner decision, 0.7).
@@ -123,9 +129,7 @@ fun SettingsSheet(
     onStep: (Int) -> Unit,
     onEnglish: (Boolean) -> Unit,
     onKeepScreenOn: (Boolean) -> Unit,
-    onDaily: (Boolean) -> Unit,
-    onTime: () -> Unit,
-    onNotifications: () -> Unit,
+    onDailyPage: () -> Unit,
     onAbout: () -> Unit,
     onPrivacy: () -> Unit,
     onFeedback: () -> Unit,
@@ -176,23 +180,10 @@ fun SettingsSheet(
             )
 
             SectionHead(strings.daily)
-            SwitchRow(
-                label = strings.daily,
-                checked = ui.dailyEnabled,
-                onCheckedChange = onDaily,
-                subtitle = when {
-                    ui.dailyEnabled && ui.dailyBlocked -> strings.dailyBlocked
-                    ui.dailyEnabled -> String.format(strings.dailyOn, formatHour(ui.dailyMinute))
-                    else -> strings.dailyOff
-                },
-            )
-            if (ui.dailyBlocked) {
-                ActionRow(label = strings.notificationSettings, onClick = onNotifications)
-            }
             ActionRow(
-                label = strings.dailyTime,
-                subtitle = if (ui.dailyEnabled) formatHour(ui.dailyMinute) else strings.dailyOff,
-                onClick = onTime,
+                label = strings.daily,
+                subtitle = dailySummary(ui, strings),
+                onClick = onDailyPage,
             )
 
             SectionHead(strings.about)
@@ -260,10 +251,11 @@ private fun RowScope.ThemeSwatch(
     onClick: () -> Unit,
 ) {
     val palette = LocalPalette.current
-    val ring = if (selected) palette.ink else palette.controlOutline
+    val ring = if (selected) palette.teal else palette.controlOutline
     Column(
         Modifier
             .weight(1f)
+            .clip(RoundedCornerShape(Space.controlCorner))
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .semantics { contentDescription = label },
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -290,7 +282,7 @@ private fun RowScope.ThemeSwatch(
                         .align(Alignment.TopEnd)
                         .padding(6.dp)
                         .size(6.dp)
-                        .background(palette.ink, RoundedCornerShape(50)),
+                        .background(palette.teal, RoundedCornerShape(50)),
                 )
             }
         }
@@ -305,10 +297,10 @@ private fun RowScope.ThemeSwatch(
 }
 
 /**
- * The five steps, drawn as five sizes of one letter. The chosen segment is a
- * filled shape, not a dot; the reader sees the weight as well as reads it.
- * The shape is 40 dp inside a 48 dp target, the text button's own rule (owner
- * decision, 0.9; 0.7).
+ * The five steps, drawn as five sizes of one letter. The chosen segment wears
+ * the accent's wash, its ring, and its words: the reader sees the weight as
+ * well as reads it, and the row holds no solid field. The shape is 40 dp inside
+ * a 48 dp target, the text button's own rule (owner decision, 1.0; 0.9; 0.7).
  */
 @Composable
 fun ScaleRow(step: Int, onStep: (Int) -> Unit, labelFormat: String) {
@@ -335,10 +327,10 @@ fun ScaleRow(step: Int, onStep: (Int) -> Unit, labelFormat: String) {
                         .fillMaxWidth()
                         .height(40.dp)
                         .clip(RoundedCornerShape(Space.controlCorner))
-                        .background(if (chosen) palette.ink else palette.background)
+                        .background(if (chosen) palette.tealSelected else palette.background)
                         .border(
                             1.dp,
-                            if (chosen) palette.ink else palette.controlOutline,
+                            if (chosen) palette.teal else palette.controlOutline,
                             RoundedCornerShape(Space.controlCorner),
                         ),
                     contentAlignment = Alignment.Center,
@@ -351,7 +343,7 @@ fun ScaleRow(step: Int, onStep: (Int) -> Unit, labelFormat: String) {
                             fontWeight = FontWeight.Medium,
                             textAlign = TextAlign.Center,
                         ),
-                        color = if (chosen) palette.background else palette.ink,
+                        color = if (chosen) palette.teal else palette.ink,
                     )
                 }
             }
@@ -365,6 +357,70 @@ private fun formatHour(minute: Int): String {
     return ((hour + 11) % 12 + 1).toString() + ":" + (minute % 60).toString().padStart(2, '0') + " " + text
 }
 
+/** The one line a reader needs about the nudge: when it comes, or that it is off. */
+private fun dailySummary(ui: SettingsUi, strings: SettingsStrings): String = when {
+    ui.dailyEnabled && ui.dailyBlocked -> strings.dailyBlocked
+    ui.dailyEnabled -> String.format(strings.dailyOn, formatHour(ui.dailyMinute))
+    else -> strings.dailyOff
+}
+
+/**
+ * The daily hadith's own page: the switch that turns it on, the hour it comes,
+ * and the one dependency outside the app that can stop it. A page that owns the
+ * feature owns the switch that turns it on, so a reader who opened the page to
+ * move the hour is not sent back a level to do it (owner decision, 1.0).
+ *
+ * The permission to notify is asked for from the switch that needs it, never
+ * when the page is merely opened, because a reader who came to look is not the
+ * reader who came to set (owner decision, 0.1; 2.3 in the Quran app).
+ */
+@Composable
+fun DailySheet(
+    ui: SettingsUi,
+    strings: SettingsStrings,
+    onDaily: (Boolean) -> Unit,
+    onTime: () -> Unit,
+    onNotifications: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val palette = LocalPalette.current
+    AppSheet(
+        title = null,
+        paneTitle = strings.daily,
+        onDismiss = onDismiss,
+        closeDescription = strings.close,
+        backDescription = strings.back,
+        onBack = onDismiss,
+        full = true,
+    ) {
+        SwitchRow(
+            label = strings.daily,
+            checked = ui.dailyEnabled,
+            onCheckedChange = onDaily,
+            subtitle = if (ui.dailyEnabled) {
+                String.format(strings.dailyOn, formatHour(ui.dailyMinute))
+            } else {
+                strings.dailyOff
+            },
+        )
+        ActionRow(
+            label = strings.dailyTime,
+            subtitle = formatHour(ui.dailyMinute),
+            onClick = onTime,
+        )
+        if (ui.dailyBlocked) {
+            Text(
+                strings.dailyBlocked,
+                style = uiMuted(),
+                color = palette.muted,
+                modifier = Modifier.padding(top = 10.dp),
+            )
+            ActionRow(label = strings.notificationSettings, onClick = onNotifications)
+        }
+        Spacer(Modifier.heightIn(min = 24.dp))
+    }
+}
+
 /** The About page: the app's name, its sources, its fonts, and its license. */
 @Composable
 fun AboutSheet(ui: SettingsUi, strings: SettingsStrings, onDismiss: () -> Unit) {
@@ -376,6 +432,7 @@ fun AboutSheet(ui: SettingsUi, strings: SettingsStrings, onDismiss: () -> Unit) 
         closeDescription = strings.close,
         backDescription = strings.back,
         onBack = onDismiss,
+        full = true,
         scroll = true,
     ) {
         Text(strings.aboutBody, style = uiLabel(), color = palette.ink)
@@ -398,6 +455,7 @@ fun PrivacySheet(strings: SettingsStrings, onDismiss: () -> Unit) {
         closeDescription = strings.close,
         backDescription = strings.back,
         onBack = onDismiss,
+        full = true,
         scroll = true,
     ) {
         Text(strings.privacyBody, style = uiLabel(), color = palette.ink)

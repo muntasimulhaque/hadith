@@ -30,6 +30,13 @@ object Space {
     val icon = 48.dp
     val glyph = 24.dp
     val stroke = 1.75.dp
+    /**
+     * The air between two rows of one list. A place, a result, or a book is a
+     * row with its own air on both sides, so two of them never read as one
+     * paragraph: the lists carry this gap and the rows carry one padding, and
+     * no list invents its own number (owner decision, 1.0).
+     */
+    val listGap = 12.dp
     /** The page's bar: the turn's two arrows and the five acts, in one row. */
     val toolbar = 48.dp
     /**

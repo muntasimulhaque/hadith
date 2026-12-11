@@ -4,6 +4,26 @@ Every release of Hadith: The Prophet's Guidance, newest first, the current
 release included. The reason a decision was made lives in the KDoc beside the
 code it decided, tagged `owner decision`, and in `git log`.
 
+## 1.0
+
+**1.0 makes the app one color and one rhythm, and puts the daily hadith back on its hour.**
+
+**One accent.** The teal was the second color and the near black was doing the accent's work: `primary` was mapped to the ink, so every chosen state wore a black field. Primary is the accent now and the ink is type only. The chosen door in Contents and the chosen filter in Search wear the accent's wash, its ring, and its words; the size segment, the hour, the theme's ring, the switch, and the saved bookmark wear it too; the snackbar and the share sheet's image act are its two solid fields. No surface in the app is filled with the ink, `NoInkFillTest` fails the build over one, and `ContrastTest` measures the new fills: paper on verdigris 7.02 to 1, the night's ground on the night's teal 9.41 to 1.
+
+**The bar follows the turn.** A forward turn puts the foot bar away, a backward turn and every arrival bring it back, and a backward drag brings it back by hand. A forward drag is the page's own now: the bar no longer spends the first 48 dp of every scroll on a movement the eye could not see. A turn the bar's own arrows make keeps it standing, because they are the single-pointer reader's road forward.
+
+**The launcher's mark is the store's mark.** The arch was drawn on the adaptive layer's 108 unit grid, and a launcher shows only the inner 72, so the mark arrived at 1.5 times the store's proportion with its shoulders against the mask. It is drawn at 72/108 about the canvas center now, from the same arch and the same rounded rule the store icon draws, and `LauncherIconTest` measures the generated vector and the safe circle.
+
+**The lists breathe.** Last Read, Saved, Contents, and Search share one gap, `Space.listGap`; a place previews two lines of Arabic and one of English; a section head keeps 20 over and 6 under. The search sheet's filter is the same text button as Contents' doors, so its feedback is the pill and not the 48 dp box under it, and the rectangle ripple is gone from every row, the sheet's handle included.
+
+**Search says less.** The three example buttons are gone. The empty state's own sentence already gives an example, and a row of pills under it was clutter.
+
+**The share card is one rubric.** Its head reads `Sahih al-Bukhari · Revelation · Hadith 1 · Sahih`, in the page's own order, wrapping when a long book name needs it and never cut; the card carries nothing at its foot. The sheet's preview is that head, fitted to the glass, and it no longer scrolls; the text share reads the same rubric.
+
+**The sheets end where the phone does.** About and Privacy open expanded, and the bottom inset belongs to the sheet's edge rather than to its scroll. The daily hadith is a door in Settings with its own page behind it: the switch, the hour, and the one dependency outside the app that can stop it.
+
+**The daily hadith arrives.** A periodic request's first run is `initialDelay + interval - flex`, so a fifteen minute flex armed the first morning 23 hours 45 minutes after the hour chosen, and the launch re-anchor restarted that clock at every open: a reader who opened the app once a day never received one. The work carries no flex now, the re-anchor stands back from a run that is owed or running, and the nudge posts under one id.
+
 ## 0.9
 
 **0.9 puts the page's bar at the foot, quiets the page's head, and makes Contents a numbered list.**

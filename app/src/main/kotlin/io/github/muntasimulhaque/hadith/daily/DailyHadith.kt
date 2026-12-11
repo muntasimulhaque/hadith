@@ -1,5 +1,7 @@
 package io.github.muntasimulhaque.hadith.daily
 
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -11,6 +13,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import io.github.muntasimulhaque.hadith.HadithApp
@@ -36,23 +39,57 @@ import java.util.concurrent.TimeUnit
  * the next chosen hour at every start, after a boot, after an update, and when
  * the clock or the zone changes. Never an exact alarm: Play accepts those for
  * an alarm clock or a calendar, and this is a nudge (owner decision, 0.1).
+ *
+ * The work carries no flex window, and that is the whole of the fix that
+ * brought the nudge back. A periodic request's first run is not its initial
+ * delay: WorkManager runs the first period at `initialDelay + interval - flex`, so
+ * a day-long interval with a fifteen minute flex armed the first morning at
+ * 23 hours 45 minutes after the hour the reader chose, and the launch re-anchor
+ * below restarted that clock at every open, so a reader who opened the app
+ * once a day never received one (owner decision, 1.0; 0.9 asked for the flex).
+ * Without a flex the first run is the initial delay itself, and each later
+ * period counts from the last one; the re-anchor is what puts a morning back
+ * on the reader's hour after the phone deferred it.
  */
 object DailyHadithScheduler {
 
     const val CHANNEL = "daily_hadith"
+
+    /**
+     * The one id the nudge posts under, for the whole life of the app, so a run
+     * that lands twice in one day updates one line in the shade instead of
+     * leaving two (owner decision, 1.0; 0.9 used the hadith's sort).
+     */
+    const val NOTIFICATION_ID = 1
+
     private const val WORK = "daily-hadith"
+    private const val TAG = "HadithDaily"
+
+    /**
+     * The channel, created at every app start so a renamed or reworded channel
+     * reaches an install that has had it since before the words changed: the
+     * system keeps whatever the reader chose and takes only the name and the
+     * description from what the app passes (owner decision, 1.0).
+     */
+    fun createChannel(context: Context) {
+        if (Build.VERSION.SDK_INT < 26) return
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        val name = context.getString(R.string.daily_channel_name)
+        val words = context.getString(R.string.daily_channel_description)
+        val existing = manager.notificationChannels?.firstOrNull { it.id == CHANNEL }
+        if (existing != null && existing.name.toString() == name && existing.description == words) return
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL, name, NotificationManager.IMPORTANCE_LOW).apply {
+                description = words
+                setShowBadge(false)
+            },
+        )
+    }
 
     fun schedule(context: Context, minuteOfDay: Int) {
         val now = System.currentTimeMillis()
         val delay = nextOccurrence(minuteOfDay, now)
-        // A fifteen-minute flex window keeps the nudge around the chosen hour
-        // while staying inexact; the default flex window is the whole day (0.4).
-        val request = PeriodicWorkRequestBuilder<DailyHadithWorker>(
-            1,
-            TimeUnit.DAYS,
-            15,
-            TimeUnit.MINUTES,
-        )
+        val request = PeriodicWorkRequestBuilder<DailyHadithWorker>(1, TimeUnit.DAYS)
             .setInitialDelay(delay, TimeUnit.MILLISECONDS)
             .build()
         WorkManager.getInstance(context)
@@ -64,11 +101,21 @@ object DailyHadithScheduler {
     }
 
     /**
-     * Re-anchors the work on every app start. That repairs a dropped schedule
-     * and moves an older schedule onto the narrow flex window (0.4).
+     * Re-anchors the work on every app start, which repairs a dropped schedule
+     * and puts the hour back after a deferred morning. It stands back from a
+     * worker that is running right now and from a morning the system still
+     * owes, because REPLACE cancels what it replaces and either of those would
+     * be a morning lost to the app being opened (owner decision, 1.0).
      */
     fun restoreScheduled(context: Context, minuteOfDay: Int) {
-        schedule(context, minuteOfDay)
+        val manager = WorkManager.getInstance(context)
+        val owed = runCatching {
+            manager.getWorkInfosForUniqueWork(WORK).get().any { info ->
+                info.state == WorkInfo.State.RUNNING ||
+                    (info.state == WorkInfo.State.ENQUEUED && info.nextScheduleTimeMillis <= System.currentTimeMillis())
+            }
+        }.onFailure { error -> Log.w(TAG, "the held morning could not be read", error) }.getOrDefault(false)
+        if (!owed) schedule(context, minuteOfDay)
     }
 
     /** Milliseconds from [now] to the next occurrence of the minute, local. */
@@ -144,7 +191,7 @@ class DailyHadithWorker(context: Context, parameters: WorkerParameters) :
             .setContentIntent(pending)
             .setAutoCancel(true)
             .setOnlyAlertOnce(true)
-            .setSilent(true)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPublicVersion(public)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
@@ -153,7 +200,9 @@ class DailyHadithWorker(context: Context, parameters: WorkerParameters) :
             app.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) ==
             android.content.pm.PackageManager.PERMISSION_GRANTED
         ) {
-            NotificationManagerCompat.from(app).notify(hadith.sort, notification)
+            // One id for the whole life of the app, so two runs in a morning
+            // update one line instead of leaving two (owner decision, 1.0).
+            NotificationManagerCompat.from(app).notify(DailyHadithScheduler.NOTIFICATION_ID, notification)
         }
     }
 }

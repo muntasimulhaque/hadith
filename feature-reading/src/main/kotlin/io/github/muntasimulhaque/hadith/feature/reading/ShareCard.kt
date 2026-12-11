@@ -20,7 +20,6 @@ import io.github.muntasimulhaque.hadith.core.paragraphs
 import io.github.muntasimulhaque.hadith.ui.R as UiR
 import io.github.muntasimulhaque.hadith.ui.theme.PaperBackground
 import io.github.muntasimulhaque.hadith.ui.theme.PaperInk
-import io.github.muntasimulhaque.hadith.ui.theme.PaperMuted
 import io.github.muntasimulhaque.hadith.ui.theme.PaperTeal
 import java.io.File
 import java.io.FileOutputStream
@@ -28,7 +27,7 @@ import java.io.OutputStream
 import java.util.zip.CRC32
 import java.util.zip.Deflater
 
-/** The preview of a card: the final dimensions, and a half-scale bitmap of the same page. */
+/** The preview of a card: the card's own dimensions, and a half-scale bitmap of its head. */
 data class CardPreview(val bitmap: Bitmap, val width: Int, val height: Int)
 
 /**
@@ -42,10 +41,19 @@ data class CardPreview(val bitmap: Bitmap, val width: Int, val height: Int)
  * bands and written row by row: the app never holds the whole page in memory.
  * The text is never truncated (owner decision, 0.7; 0.6 split a set).
  *
+ * The head is one rubric, the reading page's own line read at the card's
+ * scale: the collection, the book, the number, and the grade, separated by the
+ * app's middot, `Sahih al-Bukhari · Revelation · Hadith 1 · Sahih`. It wraps
+ * when a long book name needs it and it is never cut, and it is measured, so
+ * the narration begins a fixed distance under it however many lines it took.
+ * The card prints no title of its own at the foot: the page is the hadith, and
+ * the app's name is not evidence (owner decision, 1.0; 0.9 drew the grade
+ * beside the short reference and the app's name at the foot).
+ *
  * The card is the one surface that prints the grade. The reading does not: a
  * constant "Sahih" on every page is noise. A recipient who meets the hadith out
- * of context needs it, and the short reference makes it meaningful (owner
- * decision, 0.6).
+ * of context needs it, and it is the last word of the rubric, after the number
+ * it attests (owner decision, 1.0; 0.6).
  */
 object ShareCard {
 
@@ -53,8 +61,8 @@ object ShareCard {
     private const val MIN_HEIGHT = 1350
     private const val MAX_HEIGHT = 16_384
     private const val MARGIN = 96
-    private const val HEADER = 140
-    private const val FOOTER = 80
+    private const val HEAD_SIZE = 34f
+    private const val HEAD_GAP = 64
     private const val BODY_WIDTH = CARD_WIDTH - MARGIN * 2
     private const val ARABIC_SIZE = 64f
     private const val ENGLISH_SIZE = 40f
@@ -71,26 +79,28 @@ object ShareCard {
     private data class Built(val placed: List<Placed>, val height: Int)
 
     /**
-     * The card as the reader's own page: the reference and grade at the head,
-     * the Arabic then the English, the app's mark at the foot. It is prepared on
-     * IO, then previewed and shared without rebuilding the text.
+     * The card as the reader's own page: the rubric at the head, the Arabic
+     * then the English, and air at the foot. It is prepared on IO, then
+     * previewed and shared without rebuilding the text.
      */
     class Card internal constructor(
         val width: Int,
         val height: Int,
         private val placed: List<Placed>,
-        private val reference: String,
-        private val bookTitle: String?,
-        private val mark: String,
-        private val referencePaint: TextPaint,
-        private val bookPaint: TextPaint,
-        private val markPaint: TextPaint,
+        private val head: StaticLayout,
         private val stem: String,
     ) {
-        /** A half-scale bitmap of the same page, for the share sheet. */
-        fun preview(): CardPreview {
+        /**
+         * A half-scale bitmap of the card's head, [maxHeight] rows or fewer.
+         *
+         * The sheet can show a few hundred rows, and the longest card is
+         * around 25,000: drawing the whole page at half scale to show its top
+         * would hold about 17MB for pixels nobody sees (owner decision, 1.0).
+         */
+        fun preview(maxHeight: Int = height): CardPreview {
+            val rows = maxHeight.coerceIn(1, height)
             val w = (width * PREVIEW_SCALE).toInt().coerceAtLeast(1)
-            val h = (height * PREVIEW_SCALE).toInt().coerceAtLeast(1)
+            val h = (rows * PREVIEW_SCALE).toInt().coerceAtLeast(1)
             val bitmap = createBitmap(w, h)
             val canvas = Canvas(bitmap)
             canvas.drawColor(PaperBackground.toArgb())
@@ -109,16 +119,12 @@ object ShareCard {
         }
 
         private fun draw(canvas: Canvas) {
-            canvas.drawText(reference, MARGIN.toFloat(), (MARGIN + 42).toFloat(), referencePaint)
-            if (!bookTitle.isNullOrBlank()) {
-                canvas.drawText(bookTitle, MARGIN.toFloat(), (MARGIN + 96).toFloat(), bookPaint)
-            }
+            canvas.withTranslation(MARGIN.toFloat(), MARGIN.toFloat()) { head.draw(this) }
             for (page in placed) {
                 canvas.withTranslation(MARGIN.toFloat(), page.top.toFloat()) {
                     page.layout.draw(this)
                 }
             }
-            canvas.drawText(mark, MARGIN.toFloat(), (height - MARGIN + 30).toFloat(), markPaint)
         }
     }
 
@@ -134,14 +140,16 @@ object ShareCard {
                 for (paragraph in paragraphs(hadith.english)) add(Block(paragraph, false))
             }
         }
-        var built = build(context, blocks, 1f)
+        val head = head(context, rubric(context, hadith, book))
+        val first = MARGIN + head.height + HEAD_GAP
+        var built = build(context, blocks, 1f, first)
         if (built.height > MAX_HEIGHT) {
             var low = FLOOR_SCALE
             var high = 1f
-            built = build(context, blocks, low)
+            built = build(context, blocks, low, first)
             repeat(8) {
                 val mid = (low + high) / 2f
-                val candidate = build(context, blocks, mid)
+                val candidate = build(context, blocks, mid, first)
                 if (candidate.height <= MAX_HEIGHT) {
                     low = mid
                     built = candidate
@@ -150,35 +158,55 @@ object ShareCard {
                 }
             }
         }
-        val short = context.getString(
-            if (hadith.reference.collection.id == "muslim") R.string.collection_muslim_short
-            else R.string.collection_bukhari_short
-        )
-        val grade = hadith.gradeEn ?: context.getString(R.string.grade_sahih)
-        val reference = short + " " + hadith.reference.number + " · " + grade
-        val bookTitle = book?.titleEn?.takeIf { it.isNotBlank() }
-        val mark = context.getString(R.string.share_card_mark)
         val stem = hadith.reference.collection.id + "-" +
             hadith.reference.number.replace(Regex("[^A-Za-z0-9]+"), "_")
         return Card(
             width = CARD_WIDTH,
             height = built.height,
             placed = built.placed,
-            reference = reference,
-            bookTitle = bookTitle,
-            mark = mark,
-            referencePaint = textPaint(context, UiR.font.inter_variable, 38f, PaperTeal.toArgb(), Typeface.DEFAULT),
-            bookPaint = textPaint(context, UiR.font.inter_variable, 34f, PaperMuted.toArgb(), Typeface.DEFAULT),
-            markPaint = textPaint(context, UiR.font.inter_variable, 28f, PaperMuted.toArgb(), Typeface.DEFAULT),
+            head = head,
             stem = stem,
         )
     }
 
-    private fun build(context: Context, blocks: List<Block>, scale: Float): Built {
+    /**
+     * The card's one line: the collection's own name, the book, the number, and
+     * the grade, in the reading page's order and with the app's middot
+     * (owner decision, 1.0).
+     */
+    fun rubric(context: Context, hadith: Hadith, book: Book?): String {
+        val name = context.getString(
+            if (hadith.reference.collection.id == "muslim") R.string.collection_muslim
+            else R.string.collection_bukhari
+        )
+        val number = context.getString(R.string.reading_hadith_number, hadith.reference.number)
+        val grade = hadith.gradeEn ?: context.getString(R.string.grade_sahih)
+        return buildString {
+            append(name)
+            book?.titleEn?.takeIf { it.isNotBlank() }?.let { append(" · ").append(it) }
+            append(" · ").append(number)
+            append(" · ").append(grade)
+        }
+    }
+
+    private fun head(context: Context, rubric: String): StaticLayout =
+        StaticLayout.Builder.obtain(
+            rubric,
+            0,
+            rubric.length,
+            textPaint(context, UiR.font.inter_variable, HEAD_SIZE, PaperTeal.toArgb(), Typeface.DEFAULT),
+            BODY_WIDTH,
+        )
+            .setAlignment(Layout.Alignment.ALIGN_NORMAL)
+            .setIncludePad(false)
+            .setTextDirection(TextDirectionHeuristics.LTR)
+            .build()
+
+    private fun build(context: Context, blocks: List<Block>, scale: Float, top: Int): Built {
         val arabicPaint = bodyPaint(context, true, scale)
         val englishPaint = bodyPaint(context, false, scale)
         val placed = ArrayList<Placed>(blocks.size)
-        var y = MARGIN + HEADER
+        var y = top
         var previous: Block? = null
         for (block in blocks) {
             if (previous != null) y += gap(previous, block, scale).toInt()
@@ -188,7 +216,7 @@ object ShareCard {
             y += layout.height
             previous = block
         }
-        val height = maxOf(MIN_HEIGHT, y + FOOTER + MARGIN)
+        val height = maxOf(MIN_HEIGHT, y + MARGIN)
         return Built(placed, height)
     }
 

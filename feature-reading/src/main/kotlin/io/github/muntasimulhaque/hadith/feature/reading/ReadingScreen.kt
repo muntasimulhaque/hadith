@@ -17,8 +17,11 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.keepScreenOn
@@ -33,13 +36,14 @@ import io.github.muntasimulhaque.hadith.ui.theme.LocalPalette
 /**
  * The reading: one hadith per page, left to right, with the book's own order.
  *
- * One bar is fixed below the page; the page ends at its top. The bar hides as
- * the reader moves forward and returns as they move back, the way a browser's
- * own bar does. The page's running head says where the reader is, so the bar
+ * The bar follows the turn: it hides as the reader moves forward and returns
+ * as they move back, the way a browser's own bar does, and a backward drag
+ * brings it back by hand. A forward drag is the page's own, so the reading
+ * never pays the bar's travel before it moves (owner decision, 1.0; 0.9; 0.8;
+ * 0.7; 0.6). The page's running head says where the reader is, so the bar
  * holds the turn and the acts, and no title. Nothing floats over the text, and
  * no rule separates the page from its furniture. The page is the unit, not the
- * viewport: a long narration scrolls instead of being cut (owner decision, 0.9;
- * 0.8; 0.7; 0.6).
+ * viewport: a long narration scrolls instead of being cut.
  *
  * A page can be missing while it is read from the database; it is drawn as
  * paper, never as a spinner. The reader's position is the settled page, not
@@ -78,15 +82,28 @@ fun ReadingScreen(
     val scope = rememberCoroutineScope()
     val bar = remember { ReadingBarState() }
     val reducedMotion by rememberReducedMotion()
+    var lastPage by remember { mutableIntStateOf(start) }
+    // The bar's own arrows are the single-pointer reader's road forward, so a
+    // turn they make keeps the bar standing; a swipe forward puts it away
+    // (owner decision, 1.0).
+    var viaBar by remember { mutableStateOf(false) }
 
     LaunchedEffect(jumpToken) {
         val target = initialPage.coerceIn(0, pageCount - 1)
         if (pagerState.currentPage != target) pagerState.scrollToPage(target)
+        lastPage = target
         bar.showNow()
     }
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.settledPage }.distinctUntilChanged().collect { page ->
-            bar.showNow()
+            // The turn decides: a forward turn puts the bar away, a backward
+            // turn and an arrival bring it back. A jump arrived by itself, and
+            // the arrows were the reader's own hand on the bar (owner
+            // decision, 1.0).
+            val forward = !ReadingBarRule.showsAfterTurn(lastPage, page)
+            if (forward && !viaBar) bar.hideNow() else bar.showNow()
+            viaBar = false
+            lastPage = page
             onSettled(page)
         }
     }
@@ -151,7 +168,7 @@ fun ReadingScreen(
                         onBarScroll = { delta ->
                             if (index == pagerState.currentPage) {
                                 bar.stop()
-                                bar.consume(delta)
+                                bar.reveal(delta)
                             } else {
                                 0f
                             }
@@ -169,10 +186,16 @@ fun ReadingScreen(
             canPrevious = currentPage > 0,
             canNext = currentPage < pageCount - 1,
             onPrevious = {
-                if (currentPage > 0) scope.launch { pagerState.animateScrollToPage(currentPage - 1) }
+                if (currentPage > 0) {
+                    viaBar = true
+                    scope.launch { pagerState.animateScrollToPage(currentPage - 1) }
+                }
             },
             onNext = {
-                if (currentPage < pageCount - 1) scope.launch { pagerState.animateScrollToPage(currentPage + 1) }
+                if (currentPage < pageCount - 1) {
+                    viaBar = true
+                    scope.launch { pagerState.animateScrollToPage(currentPage + 1) }
+                }
             },
             onContents = onContents,
             onSearch = onSearch,

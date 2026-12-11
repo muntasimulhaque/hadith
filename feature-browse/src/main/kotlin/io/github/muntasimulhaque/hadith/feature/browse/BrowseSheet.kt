@@ -3,6 +3,7 @@ package io.github.muntasimulhaque.hadith.feature.browse
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -190,6 +191,7 @@ fun BrowseSheet(
                             state = listState,
                             modifier = Modifier.fillMaxWidth().weight(1f),
                             contentPadding = PaddingValues(bottom = 24.dp),
+                            verticalArrangement = Arrangement.spacedBy(Space.listGap),
                         ) {
                             items(ui.books, key = { "b:" + it.number }) { book ->
                                 BookRow(
@@ -208,6 +210,7 @@ fun BrowseSheet(
                             state = listState,
                             modifier = Modifier.fillMaxWidth().weight(1f),
                             contentPadding = PaddingValues(bottom = 24.dp),
+                            verticalArrangement = Arrangement.spacedBy(Space.listGap),
                         ) {
                             items(chapters, key = { "c:" + it.bookNumber + ":" + it.chapterId }) { chapter ->
                                 ChapterRow(

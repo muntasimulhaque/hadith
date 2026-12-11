@@ -18,8 +18,5 @@
     <string name="search_group_books">Books</string>
     <string name="search_group_chapters">Chapters</string>
     <string name="search_group_hadith">Hadith</string>
-    <string name="search_example_reference">Bukhari 1</string>
-    <string name="search_example_word">mercy</string>
-    <string name="search_example_book">Revelation</string>
     <string name="search_chapter_fallback">Chapter %1$d</string>
 </resources>

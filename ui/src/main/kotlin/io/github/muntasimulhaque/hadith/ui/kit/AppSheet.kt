@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -30,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -50,13 +53,23 @@ import io.github.muntasimulhaque.hadith.ui.theme.uiMuted
  * 0.1 drew a close cross).
  *
  * The handle is a real 48 dp target, not a decorative pill, so a reader who
- * cannot swipe still has a single pointer out. The sheet's name is a pane
+ * cannot swipe still has a single pointer out. Its target is the pill under
+ * the thumb and not the whole strip, so the touch feedback is the mark's own
+ * shape instead of a band of the glass (owner decision, 1.0). The sheet's name
+ * is a pane
  * title for TalkBack and is never drawn; the one visible word in the header is
  * a small level label, a book's name above its chapters, and every other sheet
  * opens on its own content (owner decision, 0.9; 0.8; 0.1; 0.4; 0.6). The
  * sheet rises above the keyboard and tells its content
  * when it has arrived, so a field can take the focus then (owner decision, 0.3). A sheet whose body can grow scrolls itself; a sheet that owns a list
  * leaves the list to scroll (owner decision, 0.4).
+ *
+ * The navigation band belongs to the sheet's edge, not to its content: the
+ * inset is applied outside the scroll, so a body that scrolls cannot pass
+ * under the gesture bar and lose its last line there. Material already
+ * consumes the same inset in its own content, so this padding usually
+ * measures zero; it is here so the edge is the sheet's own rule and not a
+ * library's detail (owner decision, 1.0).
  *
  * The side gutter is 16 dp, closer to the edge than the reading's page, and
  * the content is capped to the reading's measure on a wide window. The list
@@ -96,19 +109,27 @@ fun AppSheet(
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .height(Space.icon)
-                    .clickable(role = Role.Button, onClick = onDismiss)
-                    .semantics {
-                        if (closeDescription != null) contentDescription = closeDescription
-                    },
+                    .height(Space.icon),
                 contentAlignment = Alignment.Center,
             ) {
                 Box(
                     Modifier
-                        .width(40.dp)
-                        .height(4.dp)
-                        .background(palette.controlOutline, RoundedCornerShape(2.dp))
-                )
+                        .width(96.dp)
+                        .fillMaxHeight()
+                        .clip(CircleShape)
+                        .clickable(role = Role.Button, onClick = onDismiss)
+                        .semantics {
+                            if (closeDescription != null) contentDescription = closeDescription
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        Modifier
+                            .width(40.dp)
+                            .height(4.dp)
+                            .background(palette.controlOutline, RoundedCornerShape(2.dp))
+                    )
+                }
             }
         },
         contentWindowInsets = { WindowInsets.safeDrawing.union(WindowInsets.ime) },
@@ -120,10 +141,12 @@ fun AppSheet(
                 Modifier
                     .widthIn(max = Space.measure)
                     .fillMaxWidth()
-                    .then(body)
                     // The sheet's last row must stay above the navigation bar, or
-                    // the bar swallows the tap that would have chosen it.
+                    // the bar swallows the tap that would have chosen it. The inset
+                    // is applied to the edge, before the scroll, so the body cannot
+                    // slide under the bar (owner decision, 1.0).
                     .navigationBarsPadding()
+                    .then(body)
                     .semantics {
                         if (name != null) this.paneTitle = name
                     }
