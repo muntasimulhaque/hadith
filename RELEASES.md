@@ -32,13 +32,22 @@ code it decided, tagged `owner decision`, and in `git log`.
 the same upload key as 0.1 to 0.9. The bundle's gate ran against the pinned
 content downloaded by hash (`ea9e524fed1d`), 50,577,408 bytes, never the API.
 
-The baseline profile was not regenerated: it is cut from an install signed with
-the upload key on the owner's emulator, and the collector's output and the
-profile's diff are read before the tag. The 0.8 profile stands.
+The baseline profile in this bundle is the one cut at 0.5, 21,762 rules. The
+cut was not made before this tag because the session took it as blocked by the
+debug-signed app on the emulator; it was not blocked. The upload key is on this
+machine, `./gradlew :app:signingReport` prints the release store's path, and the
+debug app only needed uninstalling. The cut was made after the tag, from the
+non-minified release signed with that key: 21,827 rules, 1,554 added and 1,490
+removed against the old one (6.7 and 6.4 percent), and the app's own rules grew
+from 1,017 to 1,105. It is committed for 1.1. **These bytes do not carry it.**
 
 The store set was recaptured on the owner's emulator at 1.0: the reading, the
 four doors, a book's chapters, a search answered as the reader types, and
 Settings, all at 1080 by 2280.
+
+**Submitted.** 1.0 went to Google Play for review on 11 December 2026. The
+staged `.aab` and its `.sha256` have been removed; the record above stands, and
+the same bytes remain downloadable from run 48777338213 by their hash.
 
 ## 0.9
 

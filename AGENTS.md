@@ -622,9 +622,14 @@ for each frame), read the frames, and commit them to
 visible surface changed, the committed set stands.
 
 The baseline profile is cut before the bundle, from an install signed with the
-upload key, and the task's output and the profile file's diff are read. A
-debug-signed install is refused; the task can finish green with no rules and
-remove the source profile (see the trap below).
+upload key, and the task's output and the profile file's diff are read. Every
+release that moves the recorded journey cuts it, because the rules are method
+names and they rot exactly where the code moves: the profile cut at 0.5 lost
+1,490 rules and missed 1,554 across 0.6 to 1.0, 6.4 and 6.7 percent of it, and
+a content or copy release may stand. The task prints its own comparison with
+the last profile, and that block is the thing to read. A debug-signed install
+is refused; the task can finish green with no rules and remove the source
+profile (see the trap below).
 
 ## This machine
 
@@ -633,4 +638,8 @@ remove the source profile (see the trap below).
   only JDK here. `local.properties` holds `sdk.dir` and is gitignored.
 - `gh` is authenticated. The upload keystore lives in the owner's vault
   outside the repository, and `app/build.gradle.kts` probes for it; CI signs
-  from the repository's four secrets and never from the vault.
+  from the repository's four secrets and never from the vault. The probe finds
+  it on this machine, so the release build is signed here and a baseline
+  profile can be cut here: `./gradlew :app:signingReport` prints the release
+  store's path, and no session may report either as impossible without running
+  it.
