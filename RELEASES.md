@@ -29,6 +29,10 @@ the same upload key as 0.1 to 0.7. The bundle's gate ran against the pinned
 content downloaded by hash (`fff65f8e21ec`), 50,577,408 bytes, never the API.
 The store set was recaptured on the owner's emulator and committed.
 
+**Submitted.** 0.8 went to Google Play for review on 11 December 2026. The
+staged `.aab` and its `.sha256` have been removed; the record above stands, and
+the same bytes remain downloadable from run 48732859731 by their hash.
+
 ## 0.7
 
 **0.7 makes the page a page: the acts at the top, the turn at the foot, the
