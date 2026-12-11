@@ -24,6 +24,22 @@ code it decided, tagged `owner decision`, and in `git log`.
 
 **The daily hadith arrives.** A periodic request's first run is `initialDelay + interval - flex`, so a fifteen minute flex armed the first morning 23 hours 45 minutes after the hour chosen, and the launch re-anchor restarted that clock at every open: a reader who opened the app once a day never received one. The work carries no flex now, the re-anchor stands back from a run that is owed or running, and the nudge posts under one id.
 
+**The hand-off.** Run 48777338213, tag `v1.0` at 467db66.
+`play-store/aab/hadith-1.0.aab`, **18,946,512 bytes**, SHA-256
+`98d78e9362fa678f2c08a2c652733b44d3d89931b5eaa92b1e99cb7b58a0c944`, and
+`jarsigner` says `jar verified`; the signer's certificate SHA-256 is
+`53:7D:09:D2:03:00:12:9E:97:3B:79:45:31:6B:FE:24:CF:AD:CF:BC:77:EE:C5:22:9C:BF:30:17:0D:9D:E5:21`,
+the same upload key as 0.1 to 0.9. The bundle's gate ran against the pinned
+content downloaded by hash (`ea9e524fed1d`), 50,577,408 bytes, never the API.
+
+The baseline profile was not regenerated: it is cut from an install signed with
+the upload key on the owner's emulator, and the collector's output and the
+profile's diff are read before the tag. The 0.8 profile stands.
+
+The store set was recaptured on the owner's emulator at 1.0: the reading, the
+four doors, a book's chapters, a search answered as the reader types, and
+Settings, all at 1080 by 2280.
+
 ## 0.9
 
 **0.9 puts the page's bar at the foot, quiets the page's head, and makes Contents a numbered list.**
