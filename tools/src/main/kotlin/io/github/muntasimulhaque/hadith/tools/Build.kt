@@ -24,13 +24,28 @@ object Build {
         val contentVersion = version?.takeIf { it.isNotBlank() }
             ?: (DateTimeFormatter.ofPattern("yyyy.MM.dd").format(now) + ".1")
         val builtAt = DateTimeFormatter.ISO_INSTANT.format(now.toInstant())
+        val sourceDir = when (mode) {
+            Mode.Api -> File(root, "content/raw/sunnah")
+            Mode.Dev -> File(root, "content/raw/dev")
+            Mode.Fixture -> null
+        }
+        // The read date is the source's, not the rebuild's. A build from a
+        // cached response keeps the date that response was read, so a content
+        // fix does not claim a newer reading than the one that happened
+        // (owner decision, 0.8).
+        val readAt = sourceDir?.let { File(it, "read-at.txt") }
+            ?.takeIf { it.isFile }
+            ?.readText()
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?: builtAt
         val fixture = when (mode) {
             Mode.Fixture -> "true"
             Mode.Dev -> "dev"
             Mode.Api -> "false"
         }
         val stats = Db.write(File(root, "content/hadith.db"), set, contentVersion, fixture, builtAt)
-        Manifest.write(root, contentVersion, fixture, builtAt)
+        Manifest.write(root, contentVersion, fixture, readAt)
         println(
             "built content/hadith.db (" + stats.bytes + " bytes): bukhari " + stats.bukhari +
                 ", muslim " + stats.muslim + ", source " + set.source + ", fixture " + fixture

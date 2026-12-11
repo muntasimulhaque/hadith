@@ -17,7 +17,8 @@ The code is the source of truth. Every settled decision lives in the KDoc
 beside the thing it decided, tagged `owner decision`, so
 `git grep "owner decision"` is the record of why the app is the way it is:
 the teal that carries the chapters and never an action, the five text
-sizes, the running head, the toolbar and the turn that never cover it. The code that draws a decision and the test that measures it
+sizes, the running head on one line, and the bar that never covers the
+text. The code that draws a decision and the test that measures it
 keep it honest, and a decision that moves is edited where it lives.
 
 Prose that restates the code is a second story that drifts. Once it
@@ -162,7 +163,7 @@ as a dead letter.
 | `core/` | pure JVM Kotlin, no `android.*`: the reference, the collections, the search normalization, the search query, the match finder, the title match, the read models |
 | `data/` | read-only access to the content database (copied from the assets on first run, its search index built by `tools` and shipped inside the file), the saved list, the last read history, the reading position, the preferences |
 | `ui/` | the theme (paper, night, and the verdigris), the type, the hand-drawn glyphs, the shared shapes (the sheet, the text button and its chosen tab, the icon button, the choice row, the switch row) |
-| `feature-reading/` | the page, its toolbar and its turn, the running head, the chapter head, the first paint, the share card and its preview |
+| `feature-reading/` | the page, its one bar (the turn's arrows and the five acts), the running head, the chapter head, the first paint, the share card and its preview |
 | `feature-search/` | the search sheet, its field, its filter, and its result rows |
 | `feature-browse/` | Contents (the four doors, the two books' books, a book's chapters, Last Read, and Saved, one level at a time) |
 | `feature-settings/` | the reading controls over a live preview, the daily hadith, Settings, About, and Privacy |
@@ -220,20 +221,21 @@ as a dead letter.
   the chapter opens, and a vertical scroll when the narration outruns the
   screen. The page is the unit; the viewport is not (owner decision, 0.7;
   0.6).
-- **the toolbar**: the fixed bar at the page's top: Contents, Search, the
-  hadith's Save and Share, and Settings. It holds no title; the page's running
-  head says where the reader is. The acts are occasional, so they sit at the
-  top; nothing floats over the text (owner decision, 0.7; 0.6 had a head and a
-  foot).
-- **the turn**: the fixed bar at the page's foot: the previous page at the
-  left corner and the next at the right, and nothing between them. The page
-  turn is the reading's frequent move, so it sits where the thumb is (owner
-  decision, 0.7; 0.6).
-- **the running head**: the page's quiet first block, the collection and the
-  book on one centered line and the hadith's number on the next, inside the
-  text and scrolling with it. The number is never ellipsized; the line above it
-  may be. It is the page's own number, not a folio at the foot (owner decision,
-  0.7; 0.6 had a head and a folio).
+- **the bar**: the page's one bar at the top: the previous page at the left,
+  Contents, Search, the hadith's Save and Share, and Settings in the middle,
+  and the next page at the right. It holds no title; the page's running head
+  says where the reader is. It hides as the reader moves forward and returns as
+  they move back; the page starts at the bar's bottom, so nothing floats over
+  the text (owner decision, 0.8; 0.7 had a toolbar and a foot turn).
+- **the turn**: the previous and next arrows at the ends of the page's one bar.
+  The swipe is the reading's frequent move; the arrows are the single-pointer
+  alternative, and the page's custom actions are the accessibility alternative
+  (owner decision, 0.8; 0.7 put the turn at the foot).
+- **the running head**: the page's quiet first line, the collection, the book,
+  and the hadith's number on one centered line, inside the text and scrolling
+  with it. The number is a fixed end of the line and is never ellipsized; the
+  title may be. It is the page's own number, not a folio at the foot (owner
+  decision, 0.8; 0.7 put the number on a second line).
 - **the share card**: the hadith as one picture, 1080 wide, the Arabic then the
   English, the reference and the grade at its head, one image whose height
   grows with the hadith and never cuts the text. The card is drawn in bands
@@ -241,16 +243,22 @@ as a dead letter.
   carries the same hadith as text (owner decision, 0.7; 0.6 made a set).
 - **Contents**: the sheet that holds the four doors (the two collections, Last
   Read, and Saved), then a book's chapters, one level at a time. It opens on
-  the reader's own collection, with the four doors at the top and the current
-  book and chapter marked (owner decision, 0.7; 0.6).
+  the reader's own collection, with the four doors as the first thing; it has
+  no visible title and no search glyph, and the current book and chapter are
+  marked (owner decision, 0.8; 0.7).
 - **Last Read**: the reader's last 20 places, newest first, kept on the phone
-  as references. A row names the collection, number, and book and previews the
-  first lines; the current place is marked. Tapping the current row leaves the
-  page where it is; the others open at their first line (owner decision, 0.7).
+  as references. A row names the collection, the book, and the number on one
+  line, then previews the first lines; the current place is marked. Tapping
+  the current row leaves the page where it is; the others open at their first
+  line (owner decision, 0.8; 0.7).
+- **Saved**: the hadith the reader kept, newest first, inside Contents. A row
+  is the same place row as Last Read's and carries no bookmark: the way to
+  unsave is on the hadith's own page, and Undo follows (owner decision, 0.8;
+  0.7).
 - **the text button**: `ui`'s one shape for a word that acts. A heading, a
-  name, or a label is bare type; a word that answers a touch is a rounded
-  shape, a chosen tab among words wears the ink solid, and a row that answers a
-  touch carries a chevron (owner decision, 0.7; 0.1).
+  name, or a label is bare type; a word that answers a touch is a 40 dp pill
+  inside a 48 dp target, a chosen tab among words wears the ink solid, and a
+  row that answers a touch carries a chevron (owner decision, 0.8; 0.7; 0.1).
 - **the first paint**: the paper page the reader sees while the database is
   copied, once per install and once per content update.
 - **the fixture**: the small database `tools` builds from the JSON under
@@ -290,11 +298,25 @@ as a dead letter.
   hadiths name (2,577 of them at 0.1), so `tools` builds the chapters from the
   `chapterNumber` and `chapterTitle` each hadith carries. A chapter whose page
   is only an introduction has no narration and is not in the reading.
+- **A chapter may have no title.** Sunnah.com's Revelation 2 to 6 carry an
+  empty English title and the Arabic "باب", in the chapters endpoint and in
+  the hadiths alike. The row shows the chapter's number and its first
+  narration, never a title borrowed from another dataset (owner decision,
+  0.8).
+- **Kitab's Semibold cut is a subset.** It lacks the Prophet glyph and some
+  Latin marks that the Regular and Bold cuts carry. The chapter head uses the
+  Bold cut; a future face change must be proved against every chapter title
+  before it ships (owner decision, 0.8).
 - **A chapter id is unique only inside its book.** Every book of Bukhari has a
   chapter `1.00`; a map keyed by the id alone silently loses chapters.
 - **The app replaces its database when the content's version changes,** not
   only when the app's version code does: `content/manifest.json` travels in
   the assets and the copy compares its `contentVersion`.
+- **The read date is the cache's, not the build's.** `content/raw/sunnah/read-at.txt`
+  is written when a fetch ends; `Build` records it as the manifest's `readAt`,
+  and the database's `built_at` stays the build time. A rebuild from the cache
+  must not claim a newer reading than the one that happened (owner decision,
+  0.8).
 - **The API's body is HTML, and so is a chapter title.** Every `body`
   arrives in `<p>` elements, and some chapter titles wrap a Quran verse in an
   anchor: the pipeline turns each element into a paragraph, strips the tags
@@ -304,6 +326,13 @@ as a dead letter.
   content was rebuilt from the cached responses on 10 December 2026 for this
   alone, at no request to Sunnah.com, and republished as
   `content-228e5114132b` (owner decision, 0.6).
+- **The API's Quran editor marker is not the text.** The Arabic body carries
+  square-bracket markers such as
+  `[quran sura="96" aya_start="1" aya_end="3"]`; the pipeline removes the
+  marker and keeps the verse and its quotation marks. `ParagraphsTest` pins
+  the removal, and `checkdb` and `verify` fail if one reaches the database.
+  The removal is narrow, because the English's `[the Prophet]` is the
+  translation's own text (owner decision, 0.8).
 - **The search index is built by `tools`, in the app's own normalizer.**
   The normalizer lives in `core`, and `tools` and the app both call the same
   code; a second copy would drift and the index would stop matching.
@@ -323,6 +352,16 @@ as a dead letter.
   that chooses not to dismiss: `shouldDismissOnBackPress = false` made Back
   do nothing at all. The header chevron is the way up; Back closes the sheet
   (owner decision, 0.6; measured on the owner's emulator).
+- **`open()` clears the sheet stack, so Back needs a return target.** A
+  hadith opened from Contents or Search closes the sheet and sets
+  `Sheet.None`; without `returnSheet`, the phone's Back finishes the Activity.
+  The target is one shot, and Search returns without taking the keyboard
+  (owner decision, 0.8).
+- **A shaped background does not clip the ripple.** `Modifier.background(shape)`
+  paints the shape, but the clickable's indication is the layout's rectangle
+  unless the node is clipped first. `.clip(shape)` belongs before `background`
+  and `clickable`; the text button and every rounded row depend on it (owner
+  decision, 0.8).
 - **The share card's leading is not a multiplier.** `StaticLayout`'s
   `setLineSpacing` adds to the face's own line box, and Kitab's is tall: a
   1.75 multiplier opened the card into a field of gaps the reading never
@@ -366,11 +405,13 @@ as a dead letter.
 ## The content a release carries, and the budget it costs
 
 Sunnah.com's API is a library with a daily allowance, not a build resource.
-Its plan allows five requests a second and five thousand a day; the whole
-corpus cost 1,733 requests when it was last measured, on 10 December 2026.
-The allowance is shared by every machine that carries the key, so it is gone
-the moment one of them spends it, and a fetch that starts without it dies
-halfway with 429s.
+Its plan allows five requests a second and five thousand a day; the last full
+fetch spent **3,405** requests on 9 December 2026, recorded in
+`content/raw/sunnah/usage.json`, so budget about 3,400 and leave about 1,600.
+The 1,733 once written here was the ideal page count, not the spend. The
+allowance is shared by every machine that carries the key, so it is gone the
+moment one of them spends it, and a fetch that starts without it dies halfway
+with 429s.
 
 **The rules, in the order they bind.**
 
@@ -406,8 +447,8 @@ Sunnah.com asks for the data to be refreshed at least monthly. The refresh is a
 **full** one, every month, of the whole corpus. A corrected typo changes no
 count, so a check of totals or per-book numbers cannot see it, and one wrong
 word in a hadith is not worth saving half of a day's allowance for. The
-whole corpus cost **1,733 requests** when it was last measured, on
-10 December 2026, against a plan of **5,000 a day**, so the full refresh is
+whole corpus cost **3,405 requests** when it was last measured, on
+9 December 2026, against a plan of **5,000 a day**, so the full refresh is
 affordable once a month and is the routine; there is no counts-only probe, no
 "nothing changed" early exit, and no partial refresh.
 
@@ -419,7 +460,7 @@ aside by hand.
 
 **The budget is checked before the first request.** Read
 `content/raw/sunnah/usage.json` for the day's spend and say what the refresh
-will cost (about 1,700) and what will be left (about 3,300 of the 5,000 plan;
+will cost (about 3,400) and what will be left (about 1,600 of the 5,000 plan;
 the tool stops itself at 4,500). If the day cannot cover it, stop and say so;
 never start a refresh that will die halfway. The allowance resets at the start
 of each calendar day, by the local date, and an interrupted refresh resumes the
@@ -454,7 +495,7 @@ request to Sunnah.com.
 ## Verify
 
 ```bash
-./gradlew :core:test :tools:test :data:testDebugUnitTest :ui:testDebugUnitTest :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+./gradlew :core:test :tools:test :data:testDebugUnitTest :ui:testDebugUnitTest :feature-reading:testDebugUnitTest :feature-search:testDebugUnitTest :feature-browse:testDebugUnitTest :feature-settings:testDebugUnitTest :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 ./gradlew :tools:run --args="checkdb"        # the content gate build.yml runs
 ./gradlew :tools:run --args="search"         # the searches build.yml runs
 ./gradlew :tools:run --args="help"           # the content pipeline, every step

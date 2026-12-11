@@ -22,6 +22,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -41,11 +42,8 @@ import io.github.muntasimulhaque.hadith.ui.glyph.Glyph
 import io.github.muntasimulhaque.hadith.ui.glyph.GlyphIcon
 import io.github.muntasimulhaque.hadith.ui.kit.AppSheet
 import io.github.muntasimulhaque.hadith.ui.kit.EmptyNote
-import io.github.muntasimulhaque.hadith.ui.kit.GlyphButton
-import io.github.muntasimulhaque.hadith.ui.kit.TextButton
 import io.github.muntasimulhaque.hadith.ui.theme.LocalPalette
 import io.github.muntasimulhaque.hadith.ui.theme.Space
-import io.github.muntasimulhaque.hadith.ui.theme.uiLabelMedium
 import io.github.muntasimulhaque.hadith.ui.theme.uiListArabic
 import io.github.muntasimulhaque.hadith.ui.theme.uiMuted
 import io.github.muntasimulhaque.hadith.ui.theme.uiNumber
@@ -76,15 +74,12 @@ data class BrowseStrings(
     val saved: String,
     val close: String,
     val back: String,
-    val search: String,
     val emptyTitle: String,
     val emptyBody: String,
     val lastReadEmptyTitle: String,
     val lastReadEmptyBody: String,
     val savedEmptyTitle: String,
     val savedEmptyBody: String,
-    val savedRemoved: String,
-    val remove: String,
 )
 
 /**
@@ -96,7 +91,10 @@ data class BrowseStrings(
  *
  * The doors are words, not cards: no counts, no Arabic names, no glyphs, no
  * descriptions. The list below carries the content. A row with a chevron is a
- * row inside a list; the doors are buttons (owner decision, 0.7).
+ * row inside a list; the doors are buttons (owner decision, 0.7). The top
+ * level has no visible sheet title and no search glyph: the four doors are the
+ * first thing, and Search stays on the reading's bar. The sheet keeps an
+ * accessible name for TalkBack (owner decision, 0.8).
  */
 @Composable
 fun BrowseSheet(
@@ -104,21 +102,16 @@ fun BrowseSheet(
     strings: BrowseStrings,
     saved: List<Hadith>,
     translation: Boolean,
-    undoVisible: Boolean,
-    undoLabel: String,
     onTab: (BrowseTab) -> Unit,
     onBook: (Int?) -> Unit,
     onBack: () -> Unit,
     onOpenChapter: (Chapter) -> Unit,
     onOpen: (Reference) -> Unit,
-    onRemoveSaved: (Reference) -> Unit,
-    onUndo: () -> Unit,
-    onSearch: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val palette = LocalPalette.current
     val selectedBook = remember(ui.books, ui.book) { ui.books.firstOrNull { it.number == ui.book } }
-    val title = if (ui.book != null) selectedBook?.titleEn ?: strings.title else strings.title
+    val title = if (ui.book != null) selectedBook?.titleEn ?: strings.title else null
+    val paneName = title ?: strings.title
     val chapters = remember(ui.chapters, ui.book) {
         ui.book?.let { number -> ui.chapters.filter { it.bookNumber == number } }.orEmpty()
     }
@@ -134,13 +127,11 @@ fun BrowseSheet(
 
     AppSheet(
         title = title,
+        paneTitle = paneName,
         onDismiss = onDismiss,
         closeDescription = strings.close,
         backDescription = strings.back,
         onBack = if (ui.book != null) onBack else null,
-        trailing = {
-            GlyphButton(Glyph.Search, strings.search, onSearch)
-        },
         full = true,
     ) {
         if (ui.book == null) {
@@ -148,7 +139,7 @@ fun BrowseSheet(
                 selected = ui.tab,
                 strings = strings,
                 onTab = onTab,
-                modifier = Modifier.padding(bottom = 8.dp),
+                modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
             )
         }
         when (ui.tab) {
@@ -174,18 +165,8 @@ fun BrowseSheet(
                     bookTitles = ui.bookTitles,
                     translation = translation,
                     onOpen = onOpen,
-                    onRemove = onRemoveSaved,
                     modifier = Modifier.weight(1f),
                 )
-                if (undoVisible) {
-                    Row(
-                        Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 24.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(strings.savedRemoved, style = uiMuted(), color = palette.muted, modifier = Modifier.weight(1f))
-                        TextButton(undoLabel, onUndo)
-                    }
-                }
             }
             BrowseTab.Bukhari, BrowseTab.Muslim -> {
                 if (ui.book == null) {
@@ -238,20 +219,15 @@ private fun BookRow(book: Book, current: Boolean, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 64.dp)
-            .background(if (current) palette.tealSelected else Color.Transparent, RoundedCornerShape(Space.buttonCorner))
+            .defaultMinSize(minHeight = 56.dp)
+            .clip(RoundedCornerShape(Space.buttonCorner))
+            .background(if (current) palette.tealSelected else Color.Transparent)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(start = 8.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
+            .padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CurrentBar(current)
-        Spacer(Modifier.width(10.dp))
-        Text(
-            book.number.toString(),
-            style = uiNumber(),
-            color = palette.teal,
-            modifier = Modifier.width(32.dp),
-        )
+        Spacer(Modifier.width(8.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 book.titleEn,
@@ -283,22 +259,23 @@ private fun ChapterRow(chapter: Chapter, chosen: Boolean, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 64.dp)
-            .background(if (chosen) palette.tealSelected else Color.Transparent, RoundedCornerShape(Space.buttonCorner))
+            .defaultMinSize(minHeight = 56.dp)
+            .clip(RoundedCornerShape(Space.buttonCorner))
+            .background(if (chosen) palette.tealSelected else Color.Transparent)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(start = 8.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
+            .padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CurrentBar(chosen)
-        Spacer(Modifier.width(10.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(
+            chapter.number.toString(),
+            style = uiNumber(),
+            color = palette.teal,
+            modifier = Modifier.width(24.dp),
+        )
+        Spacer(Modifier.width(8.dp))
         Column(Modifier.weight(1f)) {
-            if (!showArabic && !showEnglish) {
-                Text(
-                    stringResource(R.string.browse_chapter_fallback, chapter.number),
-                    style = uiRowTitle(),
-                    color = palette.ink,
-                )
-            }
             if (showEnglish) {
                 Text(
                     chapter.titleEn,

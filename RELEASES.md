@@ -4,6 +4,22 @@ Every release of Hadith: The Prophet's Guidance, newest first, the current
 release included. The reason a decision was made lives in the KDoc beside the
 code it decided, tagged `owner decision`, and in `git log`.
 
+## 0.8
+
+**0.8 makes the page one page: one bar above it, the running head on one line, and a chapter head that carries its own weight.**
+
+**The content is cleaner.** Sunnah.com's Arabic body carries its own editor marker around a Quran verse, `[quran sura="96" aya_start="1" aya_end="3"]`, and the pipeline had been reading it as text. It is removed now, in `tools`, from 1,358 places in 957 narrations; the verse and the source's curly quotation marks stay. Search, the share card, and the daily hadith all carry the clean text. The content is `2026.12.10.4`, published as `content-fff65f8e21ec`, 50,577,408 bytes. The manifest's read date is the cache's own (9 December 2026), not the rebuild's, and `checkdb` and `verify` now fail if an editor marker ever reaches the database.
+
+**One bar.** The foot turn is gone. Previous and Next sit at the ends of the top bar, with Contents, Search, Save, Share, and Settings between them. The bar is a band above the page, not a glass over it: a forward drag spends the bar first, a backward drag brings it back, and the bar finishes the nearer end when the finger lifts, the browser's own rule. The status band stays; the page never runs under it. The page turn's frequent move is the swipe; the arrows are the single-pointer alternative, and the page's custom actions are the accessibility one. The bar stands on arrival, on a page turn, on a jump, and when the app returns. Motion that the system has reduced is not animated.
+
+**The running head is one line.** `Sahih al-Bukhari · Revelation · Hadith 3`, with the number a fixed end of the line: the title ellipsizes first, the number never. The chapter head is set in Kitab's Bold cut at 1.12 of the body with tighter leading, the English title the body's size in SemiBold, and more air below the pair than above it. The weight, the size, the color, and the air separate the heading from the narration without a rule or a card.
+
+**Contents is the four doors, and nothing over them.** The visible Contents title and the search glyph are gone; the sheet opens on Sahih al-Bukhari, Sahih Muslim, Last Read, and Saved, and keeps an accessible name for TalkBack. The doors are 40 dp pills inside 48 dp targets, and the touch feedback is clipped to the pill. The sheet's gutter is 16 dp; its content shares the reading's measure on a wide window. The book numbers are gone from the book list, the chapter rows always carry their chapter number, and the English list title is 15 dp with Arabic at 17 dp, so more of a long title fits.
+
+**Last Read and Saved.** A Last Read row is now one line, `Sahih al-Bukhari · Revelation · Hadith 1`, then the Arabic and English previews; the current place keeps its teal edge and tint. Saved rows are the same place row and no longer carry a bookmark. The list is already the saved list; the bookmark was a state symbol doing a Remove button's job. Unsave on the hadith's own page, where Undo follows.
+
+**Back is a history again.** A hadith opened from Contents, Search, or Last Read remembers the sheet it came from. Back returns there at the same level before it closes the app; Search returns to its results without taking the keyboard.
+
 ## 0.7
 
 **0.7 makes the page a page: the acts at the top, the turn at the foot, the

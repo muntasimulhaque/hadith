@@ -40,6 +40,11 @@ content/hadith.db.
 - In the cache and not in the database: 0.
 - In both, with different words: 0.
 
+## The editor's markup is not the text
+
+- Narrations carrying an editor marker: 0.
+- Chapters carrying an editor marker: 0.
+
 ## No book was cut short by a page size
 
 - Books whose fetched rows were counted against the source's own count: 154.

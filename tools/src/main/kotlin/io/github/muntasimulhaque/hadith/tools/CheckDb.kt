@@ -107,6 +107,27 @@ class CheckDb(private val root: File, private val release: Boolean) {
                 statement.executeQuery("SELECT COUNT(*) FROM hadith WHERE trim(arabic) = ''").use { rows ->
                     if (rows.next() && rows.getInt(1) > 0) return fail(rows.getInt(1).toString() + " hadith have no Arabic text")
                 }
+                // The API's editor markers are markup, not the text. The
+                // pipeline removes them; this gate keeps a future extractor
+                // from shipping one to the reader (owner decision, 0.8).
+                statement.executeQuery(
+                    "SELECT COUNT(*) FROM hadith WHERE instr(arabic, '[quran') > 0 OR " +
+                        "instr(english, '[quran') > 0 OR instr(arabic, '[aya_') > 0 OR " +
+                        "instr(english, '[aya_') > 0"
+                ).use { rows ->
+                    if (rows.next() && rows.getInt(1) > 0) {
+                        return fail(rows.getInt(1).toString() + " narration(s) carry an editor marker")
+                    }
+                }
+                statement.executeQuery(
+                    "SELECT COUNT(*) FROM chapter WHERE instr(title_ar, '[quran') > 0 OR " +
+                        "instr(title_en, '[quran') > 0 OR instr(title_ar, '[aya_') > 0 OR " +
+                        "instr(title_en, '[aya_') > 0"
+                ).use { rows ->
+                    if (rows.next() && rows.getInt(1) > 0) {
+                        return fail(rows.getInt(1).toString() + " chapter(s) carry an editor marker")
+                    }
+                }
                 statement.executeQuery("SELECT COUNT(*) FROM hadith WHERE grade_en IS NULL AND grade_ar IS NULL").use { rows ->
                     if (rows.next() && rows.getInt(1) > 0) return fail(rows.getInt(1).toString() + " hadith carry no grade at all")
                 }

@@ -45,4 +45,15 @@ class ParagraphsTest {
         val html = "<p>1. A person</p><p>2. A slave &amp; a master</p>"
         assertEquals("1. A person\n\n2. A slave & a master", source.paragraphs(html))
     }
+
+    @Test
+    fun `a quran editor marker is markup and the verse stays`() {
+        val html = "<p>قَالَ [quran sura=\"96\" aya_start=\"1\" aya_end=\"3\"]‏{‏اقْرَأْ بِاسْمِ رَبِّكَ‏}‏</p>"
+        assertEquals("قَالَ ‏{‏اقْرَأْ بِاسْمِ رَبِّكَ‏}‏", source.paragraphs(html))
+    }
+
+    @Test
+    fun `an editorial bracket in the English is the text`() {
+        assertEquals("[the Prophet] said", source.paragraphs("<p>[the Prophet] said</p>"))
+    }
 }

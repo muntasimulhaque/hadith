@@ -24,7 +24,6 @@
     <string name="share_preparing_image">Preparing the image</string>
     <string name="share_dimensions">One image · %1$s by %2$s</string>
     <string name="share_preview">Share card preview</string>
-    <string name="action_remove">Remove</string>
     <string name="action_close">Close</string>
     <string name="saved_added">Hadith saved</string>
     <string name="saved_removed">Removed from saved</string>

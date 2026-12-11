@@ -4,15 +4,12 @@
     <string name="browse_tab_last_read">Last Read</string>
     <string name="browse_section_saved">Saved</string>
     <string name="browse_back">Back</string>
-    <string name="browse_search">Search all hadith</string>
+    <string name="browse_hadith_number">Hadith %1$s</string>
     <string name="browse_empty_title">Nothing here yet</string>
     <string name="browse_empty_body">Try the other collection, or search for a book.</string>
-    <string name="browse_chapter_fallback">Chapter %1$d</string>
     <string name="browse_chapter_begins">Begins at hadith %1$s</string>
     <string name="last_read_empty_title">Nothing read yet</string>
     <string name="last_read_empty_body">Open a hadith and it will appear here, newest first.</string>
     <string name="saved_empty_title">Nothing saved yet</string>
     <string name="saved_empty_body">Open a hadith and tap Save at the top of the page. Your saved hadith are kept here, newest first.</string>
-    <string name="saved_removed">Removed from saved</string>
-    <string name="action_remove">Remove</string>
 </resources>

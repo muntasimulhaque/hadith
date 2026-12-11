@@ -99,14 +99,17 @@ data class SearchUi(
  * The search sheet: one field, one scope, and answers grouped by what they
  * are. A word, a book, a chapter, and a reference all land here; a result
  * shows the script the reader typed, so the list stays scannable (owner
- * decision, 0.6). The field takes the focus once the sheet has arrived above
- * the keyboard, and the search answers as the reader types (owner decision, 0.3).
+ * decision, 0.6). A fresh search takes the focus once the sheet has arrived
+ * above the keyboard, and the search answers as the reader types (owner
+ * decision, 0.3). A return from a result does not take the keyboard: the
+ * reader came back to the list, not to the field (owner decision, 0.8).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SearchSheet(
     ui: SearchUi,
     strings: SearchStrings,
+    focusOnOpen: Boolean = true,
     onQuery: (String) -> Unit,
     onFilter: (Collection?) -> Unit,
     onOpen: (Reference) -> Unit,
@@ -125,8 +128,10 @@ fun SearchSheet(
         closeDescription = strings.close,
         full = true,
         onExpanded = {
-            focus.requestFocus()
-            keyboard?.show()
+            if (focusOnOpen) {
+                focus.requestFocus()
+                keyboard?.show()
+            }
         },
     ) {
         Row(

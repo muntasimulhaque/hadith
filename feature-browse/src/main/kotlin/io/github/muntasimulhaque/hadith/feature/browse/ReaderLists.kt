@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -16,7 +17,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
@@ -25,22 +28,19 @@ import io.github.muntasimulhaque.hadith.core.Collection
 import io.github.muntasimulhaque.hadith.core.Hadith
 import io.github.muntasimulhaque.hadith.core.Reference
 import io.github.muntasimulhaque.hadith.core.paragraphs
-import io.github.muntasimulhaque.hadith.ui.glyph.Glyph
 import io.github.muntasimulhaque.hadith.ui.kit.EmptyNote
-import io.github.muntasimulhaque.hadith.ui.kit.GlyphButton
 import io.github.muntasimulhaque.hadith.ui.theme.LocalPalette
 import io.github.muntasimulhaque.hadith.ui.theme.Space
-import io.github.muntasimulhaque.hadith.ui.theme.uiMuted
-import io.github.muntasimulhaque.hadith.ui.theme.uiNumber
+import io.github.muntasimulhaque.hadith.ui.theme.runningHead
 import io.github.muntasimulhaque.hadith.ui.theme.uiSnippetArabic
 import io.github.muntasimulhaque.hadith.ui.theme.uiSnippetEnglish
 
 /**
- * The reader's last places, newest first. A row names the hadith by its
- * collection, its number, and its book, then gives the first lines of the
+ * The reader's last places, newest first. A row names the hadith in one line,
+ * the collection, the book, and the number, then gives the first lines of the
  * Arabic and, when the translation is on, the English. The text is a preview;
  * the page is one tap away. The current place wears the teal edge and tint
- * (owner decision, 0.7).
+ * (owner decision, 0.8; 0.7).
  */
 @Composable
 internal fun HistoryList(
@@ -75,9 +75,10 @@ internal fun HistoryList(
 
 /**
  * The hadith the reader kept, newest first. The row is the same place row as
- * Last Read's, with the bookmark that removes it; nothing hides in a long
- * press, and an Undo door is drawn below the list by the sheet (owner
- * decision, 0.3; 0.7).
+ * Last Read's. It carries no bookmark: the list is already the saved list,
+ * and a filled bookmark there was a state symbol pretending to be a Remove
+ * button. The way to unsave is on the hadith's own page, and Undo follows it
+ * (owner decision, 0.8; 0.7; 0.3).
  */
 @Composable
 internal fun SavedList(
@@ -86,7 +87,6 @@ internal fun SavedList(
     bookTitles: Map<String, String>,
     translation: Boolean,
     onOpen: (Reference) -> Unit,
-    onRemove: (Reference) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     if (hadiths.isEmpty()) {
@@ -105,7 +105,6 @@ internal fun SavedList(
                 translation = translation,
                 current = false,
                 onOpen = onOpen,
-                onRemove = onRemove,
             )
         }
     }
@@ -119,39 +118,38 @@ private fun HadithRow(
     translation: Boolean,
     current: Boolean,
     onOpen: (Reference) -> Unit,
-    onRemove: ((Reference) -> Unit)? = null,
 ) {
     val palette = LocalPalette.current
     val collection = if (hadith.reference.collection == Collection.Bukhari) strings.bukhari else strings.muslim
     val book = bookTitles[hadith.reference.collection.id + ":" + hadith.bookNumber]
+    val place = if (book.isNullOrBlank()) collection else collection + " · " + book
     Row(
         Modifier
             .fillMaxWidth()
-            .background(if (current) palette.tealSelected else Color.Transparent, RoundedCornerShape(Space.buttonCorner))
-            .padding(start = 8.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
+            .defaultMinSize(minHeight = 56.dp)
+            .clip(RoundedCornerShape(Space.buttonCorner))
+            .background(if (current) palette.tealSelected else Color.Transparent)
+            .clickable(role = Role.Button) { onOpen(hadith.reference) }
+            .padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CurrentBar(current)
-        Spacer(Modifier.width(10.dp))
-        Column(
-            Modifier
-                .weight(1f)
-                .clickable(role = Role.Button) { onOpen(hadith.reference) }
-                .padding(vertical = 8.dp),
-        ) {
-            Text(
-                collection + " " + hadith.reference.number,
-                style = uiNumber(),
-                color = palette.teal,
-            )
-            if (!book.isNullOrBlank()) {
+        Spacer(Modifier.width(8.dp))
+        Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    book,
-                    style = uiMuted(),
+                    place,
+                    style = runningHead(),
                     color = palette.muted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 1.dp),
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                Text(
+                    " · " + stringResource(R.string.browse_hadith_number, hadith.reference.number),
+                    style = runningHead(),
+                    color = palette.teal,
+                    maxLines = 1,
                 )
             }
             Text(
@@ -172,14 +170,6 @@ private fun HadithRow(
                     modifier = Modifier.padding(top = 2.dp),
                 )
             }
-        }
-        if (onRemove != null) {
-            GlyphButton(
-                Glyph.Bookmark,
-                strings.remove,
-                { onRemove(hadith.reference) },
-                filled = true,
-            )
         }
     }
 }

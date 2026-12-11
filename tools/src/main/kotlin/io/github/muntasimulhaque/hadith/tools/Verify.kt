@@ -51,6 +51,7 @@ class Verify(private val root: File) {
                 proveCollection(raw, db, collection)
             }
             proveDatabaseAgainstCache(raw, db)
+            proveNoEditorMarkup(db)
             proveNoSilentTruncation(raw)
             proveNoPrintedWrap(raw, db)
         } finally {
@@ -254,6 +255,35 @@ class Verify(private val root: File) {
         if (missing > 0) problems.add(missing.toString() + " narration(s) are in the cache and not in the database")
         if (different > 0) problems.add(different.toString() + " narration(s) differ between the cache and the database")
         for (example in examples) notes.add(example)
+    }
+
+    /**
+     * The API's editor marker is markup, and the database holds none of it.
+     * The check is deliberately narrow: the English's editorial brackets are
+     * the translation's own words, and they stay (owner decision, 0.8).
+     */
+    private fun proveNoEditorMarkup(db: Sqlite) {
+        line("## The editor's markup is not the text")
+        line("")
+        val narrations = db.prepare(
+            "SELECT COUNT(*) FROM hadith WHERE instr(arabic, '[quran') > 0 OR " +
+                "instr(english, '[quran') > 0 OR instr(arabic, '[aya_') > 0 OR " +
+                "instr(english, '[aya_') > 0"
+        ).use { statement ->
+            statement.executeQuery().use { rows -> if (rows.next()) rows.getInt(1) else 0 }
+        }
+        val chapters = db.prepare(
+            "SELECT COUNT(*) FROM chapter WHERE instr(title_ar, '[quran') > 0 OR " +
+                "instr(title_en, '[quran') > 0 OR instr(title_ar, '[aya_') > 0 OR " +
+                "instr(title_en, '[aya_') > 0"
+        ).use { statement ->
+            statement.executeQuery().use { rows -> if (rows.next()) rows.getInt(1) else 0 }
+        }
+        line("- Narrations carrying an editor marker: " + narrations + ".")
+        line("- Chapters carrying an editor marker: " + chapters + ".")
+        line("")
+        if (narrations > 0) problems.add(narrations.toString() + " narration(s) carry an editor marker")
+        if (chapters > 0) problems.add(chapters.toString() + " chapter(s) carry an editor marker")
     }
 
     /**

@@ -10,6 +10,7 @@ import android.os.Build
 import android.provider.Settings as AndroidSettings
 import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.BackHandler
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -130,6 +131,12 @@ private fun SystemBars(dark: Boolean) {
 @Composable
 private fun Reading(model: MainViewModel) {
     val state by model.state.collectAsStateWithLifecycle()
+    // The phone's Back is a history, not an exit. A hadith opened from
+    // Contents, Search, or Last Read remembers the sheet it came from, and
+    // Back returns there before it closes the app (owner decision, 0.8).
+    BackHandler(enabled = state.sheet == Sheet.None && state.returnSheet != null) {
+        model.returnToSheet()
+    }
     val context = LocalContext.current
     val collectionTitle = stringResource(
         if (state.collection == Collection.Bukhari) ReadingR.string.collection_bukhari
@@ -194,6 +201,7 @@ private fun Reading(model: MainViewModel) {
         Sheet.Search -> SearchSheet(
             ui = state.search,
             strings = searchStrings(),
+            focusOnOpen = state.searchFocus,
             onQuery = model::search,
             onFilter = model::searchFilter,
             onOpen = { model.open(it) },
@@ -208,16 +216,11 @@ private fun Reading(model: MainViewModel) {
             strings = browseStrings(),
             saved = state.savedHadiths,
             translation = state.english,
-            undoVisible = state.snackbarUndo != null,
-            undoLabel = stringResource(R.string.action_undo),
             onTab = model::browseTab,
             onBook = model::browseBook,
             onBack = model::browseBack,
             onOpenChapter = { chapter -> model.openChapter(chapter) },
             onOpen = { model.open(it) },
-            onRemoveSaved = { model.toggleSaved(it) },
-            onUndo = model::undoRemove,
-            onSearch = { model.pushSheet(Sheet.Search) },
             onDismiss = model::closeSheet,
         )
         Sheet.Settings -> SettingsSheet(
@@ -425,15 +428,12 @@ private fun browseStrings(): BrowseStrings = BrowseStrings(
     saved = stringResource(BrowseR.string.browse_section_saved),
     close = stringResource(R.string.action_close),
     back = stringResource(BrowseR.string.browse_back),
-    search = stringResource(BrowseR.string.browse_search),
     emptyTitle = stringResource(BrowseR.string.browse_empty_title),
     emptyBody = stringResource(BrowseR.string.browse_empty_body),
     lastReadEmptyTitle = stringResource(BrowseR.string.last_read_empty_title),
     lastReadEmptyBody = stringResource(BrowseR.string.last_read_empty_body),
     savedEmptyTitle = stringResource(BrowseR.string.saved_empty_title),
     savedEmptyBody = stringResource(BrowseR.string.saved_empty_body),
-    savedRemoved = stringResource(BrowseR.string.saved_removed),
-    remove = stringResource(BrowseR.string.action_remove),
 )
 
 @Composable

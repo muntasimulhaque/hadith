@@ -19,10 +19,11 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * The reading under an accessibility audit: the page's toolbar and turn are
- * reachable and at least 48 dp, the chapter head speaks as a heading, and the
- * text size row names each of its five steps. Runs on the owner's emulator
- * only; it never gates a build (owner decision, 0.3; 0.7).
+ * The reading under an accessibility audit: the page's one bar is reachable
+ * and at least 48 dp, the chapter head speaks as a heading, the text size row
+ * names each of its five steps, and Back returns to the sheet that opened the
+ * hadith. Runs on the owner's emulator only; it never gates a build (owner
+ * decision, 0.3; 0.7; 0.8).
  */
 class ReadingAccessibilityTest {
 
@@ -36,7 +37,7 @@ class ReadingAccessibilityTest {
     }
 
     @Test
-    fun thePageToolbarAndTurnAreAtLeast48dp() {
+    fun thePageBarAndItsControlsAreAtLeast48dp() {
         awaitReading()
         for (label in listOf("Previous hadith", "Next hadith", "Contents", "Search", "Save", "Share", "Settings")) {
             rule.onNodeWithContentDescription(label)
@@ -83,5 +84,24 @@ class ReadingAccessibilityTest {
             rule.onAllNodes(hasContentDescription("Close")).fetchSemanticsNodes().isEmpty()
         }
         assertTrue(rule.onAllNodes(hasText("Sahih al-Bukhari", substring = true)).fetchSemanticsNodes().isNotEmpty())
+    }
+
+    @Test
+    fun backFromAHadithReturnsToTheSheetThatOpenedIt() {
+        awaitReading()
+        rule.onNodeWithContentDescription("Search").performClick()
+        rule.onNode(isEditable()).performTextInput("Bukhari 1")
+        rule.waitUntil(15_000) {
+            rule.onAllNodes(hasText("Go to Bukhari 1")).fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNodeWithText("Go to Bukhari 1").performClick()
+        rule.waitUntil(30_000) {
+            rule.onAllNodes(hasContentDescription("Next hadith")).fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        rule.waitUntil(15_000) {
+            rule.onAllNodes(hasText("Go to Bukhari 1")).fetchSemanticsNodes().isNotEmpty()
+        }
+        assertTrue(rule.onAllNodes(hasText("Go to Bukhari 1")).fetchSemanticsNodes().isNotEmpty())
     }
 }

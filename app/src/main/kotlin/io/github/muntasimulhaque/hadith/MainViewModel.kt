@@ -66,6 +66,10 @@ data class AppState(
     val saved: List<String> = emptyList(),
     val savedHadiths: List<Hadith> = emptyList(),
     val sheet: Sheet = Sheet.None,
+    /** The sheet a hadith was opened from, for the phone's Back (owner decision, 0.8). */
+    val returnSheet: Sheet? = null,
+    /** Whether a fresh Search should take the field; a return to results does not (owner decision, 0.8). */
+    val searchFocus: Boolean = true,
     val search: SearchUi = SearchUi(),
     val browse: BrowseUi = BrowseUi(),
     val settings: SettingsUi = SettingsUi(),
@@ -250,6 +254,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         ),
                         opened,
                         offset,
+                        Sheet.None,
                     )
                 }
                 // The library and the saved list are not on the first frame's
@@ -308,6 +313,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Moves the reading to [reference] and closes every sheet. */
     fun open(reference: Reference) {
+        val from = _state.value.sheet
         if (reference == _state.value.hadith?.reference) {
             closeAllSheets()
             return
@@ -330,7 +336,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
                 if (generation != openGeneration) return@withLock
                 sheetStack.clear()
-                _state.update { current -> applyOpen(current, opened, 0) }
+                _state.update { current -> applyOpen(current, opened, 0, from) }
                 savePosition(opened.hadith.reference, 0)
                 loadPage(opened.index - 1)
                 loadPage(opened.index + 1)
@@ -366,7 +372,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         return ReadingPage(hadith, book, chapter, chapterStart)
     }
 
-    private fun applyOpen(current: AppState, opened: Opened, offset: Int): AppState {
+    private fun applyOpen(current: AppState, opened: Opened, offset: Int, from: Sheet): AppState {
         val pages = LinkedHashMap<Int, ReadingPage>()
         pages[opened.index] = opened.page
         return current.copy(
@@ -382,6 +388,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             book = opened.page.book,
             chapter = opened.page.chapter,
             sheet = Sheet.None,
+            returnSheet = from.takeIf { it != Sheet.None },
             search = searchTitles(current.search),
             browse = current.browse.copy(
                 current = opened.page.chapter?.place,
@@ -495,13 +502,24 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun sheet(sheet: Sheet) {
         sheetStack.clear()
-        _state.update { it.copy(sheet = sheet) }
+        _state.update {
+            it.copy(
+                sheet = sheet,
+                returnSheet = null,
+                searchFocus = if (sheet == Sheet.Search) true else it.searchFocus,
+            )
+        }
     }
 
     fun pushSheet(sheet: Sheet) {
         val current = _state.value.sheet
         if (current != Sheet.None && current != sheet) sheetStack.addLast(current)
-        _state.update { it.copy(sheet = sheet) }
+        _state.update {
+            it.copy(
+                sheet = sheet,
+                searchFocus = if (sheet == Sheet.Search) true else it.searchFocus,
+            )
+        }
     }
 
     fun replaceSheet(sheet: Sheet) {
@@ -516,7 +534,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     /** Leaves every sheet at once, for a jump from a sheet to the reading. */
     fun closeAllSheets() {
         sheetStack.clear()
-        _state.update { it.copy(sheet = Sheet.None) }
+        _state.update { it.copy(sheet = Sheet.None, returnSheet = null) }
+    }
+
+    /**
+     * The phone's Back, from the reading to the sheet that opened it. Search
+     * returns to its results but does not take the keyboard, because the
+     * reader left the field and came back to the page (owner decision, 0.8).
+     */
+    fun returnToSheet() {
+        val target = _state.value.returnSheet ?: return
+        _state.update {
+            it.copy(
+                sheet = target,
+                returnSheet = null,
+                searchFocus = if (target == Sheet.Search) false else it.searchFocus,
+            )
+        }
     }
 
     fun snackbar(text: String?) {

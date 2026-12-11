@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -48,17 +49,23 @@ import io.github.muntasimulhaque.hadith.ui.theme.uiTitle
  * 0.1 drew a close cross).
  *
  * The handle is a real 48 dp target, not a decorative pill, so a reader who
- * cannot swipe still has a single pointer out. Its title is the pane's title
- * for TalkBack (owner decision, 0.1; 0.4; 0.6). The sheet rises above the
- * keyboard and tells its content when it has arrived, so a field can take the
- * focus then (owner decision, 0.3). A sheet whose body can grow scrolls
- * itself; a sheet that owns a list leaves the list to scroll (owner decision, 0.4).
+ * cannot swipe still has a single pointer out. The sheet's name is a pane
+ * title for TalkBack even when no title is drawn; the top level of Contents
+ * has no visible title, only the name its reader hears (owner decision, 0.8;
+ * 0.1; 0.4; 0.6). The sheet rises above the keyboard and tells its content
+ * when it has arrived, so a field can take the focus then (owner decision, 0.3). A sheet whose body can grow scrolls itself; a sheet that owns a list
+ * leaves the list to scroll (owner decision, 0.4).
+ *
+ * The side gutter is 16 dp, closer to the edge than the reading's page, and
+ * the content is capped to the reading's measure on a wide window. The list
+ * gets the width; the text does not become a wall (owner decision, 0.8).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppSheet(
     title: String?,
     onDismiss: () -> Unit,
+    paneTitle: String? = null,
     closeDescription: String? = null,
     backDescription: String? = null,
     onBack: (() -> Unit)? = null,
@@ -105,49 +112,55 @@ fun AppSheet(
         contentWindowInsets = { WindowInsets.safeDrawing.union(WindowInsets.ime) },
     ) {
         val body = if (scroll) Modifier.verticalScroll(scrollState) else Modifier
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .then(body)
-                // The sheet's last row must stay above the navigation bar, or
-                // the bar swallows the tap that would have chosen it.
-                .navigationBarsPadding()
-                .padding(horizontal = Space.page),
-            verticalArrangement = Arrangement.Top,
-        ) {
-            if (title != null || onBack != null || trailing != null) {
-                Row(
-                    Modifier.fillMaxWidth().padding(top = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (onBack != null) {
-                        GlyphButton(
-                            Glyph.ChevronLeft,
-                            backDescription ?: "",
-                            onBack,
-                        )
-                    } else {
-                        Box(Modifier.width(4.dp))
+        val name = paneTitle ?: title
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+            Column(
+                Modifier
+                    .widthIn(max = Space.measure)
+                    .fillMaxWidth()
+                    .then(body)
+                    // The sheet's last row must stay above the navigation bar, or
+                    // the bar swallows the tap that would have chosen it.
+                    .navigationBarsPadding()
+                    .semantics {
+                        if (name != null) this.paneTitle = name
                     }
-                    if (title != null) {
-                        Text(
-                            title,
-                            style = uiTitle(),
-                            color = palette.ink,
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(start = if (onBack == null) 0.dp else 4.dp, bottom = 8.dp)
-                                .semantics { paneTitle = title },
-                        )
-                    } else {
-                        Box(Modifier.weight(1f))
-                    }
-                    if (trailing != null) {
-                        trailing()
+                    .padding(horizontal = Space.sheet),
+                verticalArrangement = Arrangement.Top,
+            ) {
+                if (title != null || onBack != null || trailing != null) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(top = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (onBack != null) {
+                            GlyphButton(
+                                Glyph.ChevronLeft,
+                                backDescription ?: "",
+                                onBack,
+                            )
+                        } else {
+                            Box(Modifier.width(4.dp))
+                        }
+                        if (title != null) {
+                            Text(
+                                title,
+                                style = uiTitle(),
+                                color = palette.ink,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(start = if (onBack == null) 0.dp else 4.dp, bottom = 8.dp)
+                            )
+                        } else {
+                            Box(Modifier.weight(1f))
+                        }
+                        if (trailing != null) {
+                            trailing()
+                        }
                     }
                 }
+                content()
             }
-            content()
         }
     }
 }

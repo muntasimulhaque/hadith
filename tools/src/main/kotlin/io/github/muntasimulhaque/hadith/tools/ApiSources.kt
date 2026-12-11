@@ -126,6 +126,14 @@ class ApiSources(private val raw: File) {
      * break. The words, the Prophet glyph included, are kept exactly; only
      * whitespace changes. Paragraphs are joined with a blank line, because a
      * single newline is not a paragraph (owner decision, 0.5).
+     *
+     * The API also writes its own editor marker around a Quran verse, in
+     * square brackets with the sura and the aya range. The marker is markup,
+     * not the text: the verse and its source quotation marks stay, and the
+     * marker is removed before the HTML tags are stripped. The removal is
+     * narrow, because the English uses square brackets for editorial words
+     * such as [the Prophet], and those are the translation's own text
+     * (owner decision, 0.8).
      */
     fun paragraphs(html: String): String {
         if (html.isBlank()) return ""
@@ -148,7 +156,8 @@ class ApiSources(private val raw: File) {
 
     private fun paragraph(html: String): String {
         val marked = html.replace(Regex("(?i)<br\\s*/?>"), HARD_BREAK)
-        val text = marked.replace(Regex("(?s)<[^>]*>"), "")
+        val unmarked = marked.replace(Regex("(?is)\\[quran\\b[^\\]]*]"), "")
+        val text = unmarked.replace(Regex("(?s)<[^>]*>"), "")
         val decoded = text
             .replace("&nbsp;", " ")
             .replace("&amp;", "&")
