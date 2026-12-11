@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -134,7 +133,8 @@ fun SettingsSheet(
 ) {
     val palette = LocalPalette.current
     AppSheet(
-        title = strings.title,
+        title = null,
+        paneTitle = strings.title,
         onDismiss = onDismiss,
         closeDescription = strings.close,
         full = true,
@@ -199,7 +199,7 @@ fun SettingsSheet(
             ActionRow(strings.about, subtitle = String.format(strings.versionLabel, ui.version), onClick = onAbout)
             ActionRow(strings.privacy, onClick = onPrivacy)
             ActionRow(strings.feedback, onClick = onFeedback)
-            Spacer(Modifier.heightIn(min = 32.dp))
+            Spacer(Modifier.heightIn(min = 24.dp))
         }
     }
 }
@@ -220,10 +220,10 @@ private fun ReadingPreview(ui: SettingsUi, strings: SettingsStrings) {
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(Space.cardCorner))
             .background(palette.background)
-            .padding(16.dp)
-            .padding(bottom = 8.dp),
+            .padding(14.dp)
+            .padding(bottom = 6.dp),
     ) {
         Text(
             arabic,
@@ -271,9 +271,9 @@ private fun RowScope.ThemeSwatch(
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(44.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .border(if (selected) 2.dp else 1.dp, ring, RoundedCornerShape(12.dp)),
+                .height(40.dp)
+                .clip(RoundedCornerShape(Space.controlCorner))
+                .border(if (selected) 2.dp else 1.dp, ring, RoundedCornerShape(Space.controlCorner)),
         ) {
             when {
                 selectedSystem -> Row(Modifier.fillMaxWidth().fillMaxHeight()) {
@@ -299,7 +299,7 @@ private fun RowScope.ThemeSwatch(
             style = uiMuted(),
             color = if (selected) palette.ink else palette.muted,
             maxLines = 1,
-            modifier = Modifier.padding(top = 6.dp),
+            modifier = Modifier.padding(top = 4.dp),
         )
     }
 }
@@ -307,13 +307,15 @@ private fun RowScope.ThemeSwatch(
 /**
  * The five steps, drawn as five sizes of one letter. The chosen segment is a
  * filled shape, not a dot; the reader sees the weight as well as reads it.
+ * The shape is 40 dp inside a 48 dp target, the text button's own rule (owner
+ * decision, 0.9; 0.7).
  */
 @Composable
 fun ScaleRow(step: Int, onStep: (Int) -> Unit, labelFormat: String) {
     val palette = LocalPalette.current
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp).selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         for (index in 1..5) {
@@ -322,28 +324,36 @@ fun ScaleRow(step: Int, onStep: (Int) -> Unit, labelFormat: String) {
             Box(
                 Modifier
                     .weight(1f)
-                    .defaultMinSize(minHeight = 48.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(if (chosen) palette.ink else palette.background)
-                    .border(
-                        1.dp,
-                        if (chosen) palette.ink else palette.controlOutline,
-                        RoundedCornerShape(14.dp),
-                    )
+                    .heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(Space.controlCorner))
                     .selectable(selected = chosen, role = Role.RadioButton) { onStep(index) }
                     .semantics { contentDescription = description },
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    stringResource(R.string.settings_text_size_mark),
-                    style = androidx.compose.ui.text.TextStyle(
-                        fontFamily = Literata,
-                        fontSize = (12 + index * 2).sp,
-                        fontWeight = FontWeight.Medium,
-                        textAlign = TextAlign.Center,
-                    ),
-                    color = if (chosen) palette.background else palette.ink,
-                )
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(40.dp)
+                        .clip(RoundedCornerShape(Space.controlCorner))
+                        .background(if (chosen) palette.ink else palette.background)
+                        .border(
+                            1.dp,
+                            if (chosen) palette.ink else palette.controlOutline,
+                            RoundedCornerShape(Space.controlCorner),
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        stringResource(R.string.settings_text_size_mark),
+                        style = androidx.compose.ui.text.TextStyle(
+                            fontFamily = Literata,
+                            fontSize = (12 + index * 2).sp,
+                            fontWeight = FontWeight.Medium,
+                            textAlign = TextAlign.Center,
+                        ),
+                        color = if (chosen) palette.background else palette.ink,
+                    )
+                }
             }
         }
     }
@@ -360,7 +370,8 @@ private fun formatHour(minute: Int): String {
 fun AboutSheet(ui: SettingsUi, strings: SettingsStrings, onDismiss: () -> Unit) {
     val palette = LocalPalette.current
     AppSheet(
-        title = strings.about,
+        title = null,
+        paneTitle = strings.about,
         onDismiss = onDismiss,
         closeDescription = strings.close,
         backDescription = strings.back,
@@ -368,11 +379,11 @@ fun AboutSheet(ui: SettingsUi, strings: SettingsStrings, onDismiss: () -> Unit) 
         scroll = true,
     ) {
         Text(strings.aboutBody, style = uiLabel(), color = palette.ink)
-        Text(strings.aboutSource, style = uiMuted(), color = palette.muted, modifier = Modifier.padding(top = 12.dp))
-        Text(strings.aboutGrade, style = uiMuted(), color = palette.muted, modifier = Modifier.padding(top = 12.dp))
-        Text(strings.aboutFonts, style = uiMuted(), color = palette.muted, modifier = Modifier.padding(top = 12.dp))
-        Text(String.format(strings.aboutLicense, ui.version), style = uiMuted(), color = palette.muted, modifier = Modifier.padding(top = 12.dp))
-        Spacer(Modifier.heightIn(min = 24.dp))
+        Text(strings.aboutSource, style = uiMuted(), color = palette.muted, modifier = Modifier.padding(top = 10.dp))
+        Text(strings.aboutGrade, style = uiMuted(), color = palette.muted, modifier = Modifier.padding(top = 10.dp))
+        Text(strings.aboutFonts, style = uiMuted(), color = palette.muted, modifier = Modifier.padding(top = 10.dp))
+        Text(String.format(strings.aboutLicense, ui.version), style = uiMuted(), color = palette.muted, modifier = Modifier.padding(top = 10.dp))
+        Spacer(Modifier.heightIn(min = 16.dp))
     }
 }
 
@@ -381,7 +392,8 @@ fun AboutSheet(ui: SettingsUi, strings: SettingsStrings, onDismiss: () -> Unit) 
 fun PrivacySheet(strings: SettingsStrings, onDismiss: () -> Unit) {
     val palette = LocalPalette.current
     AppSheet(
-        title = strings.privacy,
+        title = null,
+        paneTitle = strings.privacy,
         onDismiss = onDismiss,
         closeDescription = strings.close,
         backDescription = strings.back,
@@ -389,6 +401,6 @@ fun PrivacySheet(strings: SettingsStrings, onDismiss: () -> Unit) {
         scroll = true,
     ) {
         Text(strings.privacyBody, style = uiLabel(), color = palette.ink)
-        Spacer(Modifier.heightIn(min = 24.dp))
+        Spacer(Modifier.heightIn(min = 16.dp))
     }
 }

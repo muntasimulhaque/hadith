@@ -11,9 +11,9 @@
 </p>
 
 The app opens on the hadith you left, at the line you left. There is one
-reading and no home screen: one hadith to a page, the book and the chapter in
-the page's quiet head, the hadith's number at its foot, and a fixed bar that
-holds Contents, Search, Save, Share, and the text settings. The two Sahihs are
+reading and no home screen: one hadith to a page, the book, the chapter, and
+the hadith's number in the page's quiet head, and a bar at the foot that holds
+Contents, Search, Save, Share, and the text settings. The two Sahihs are
 on the phone from the first tap, with no account and no network. No ads, no
 trackers, and nothing collected.
 
@@ -36,10 +36,10 @@ only English: one language, no language setting (owner decision, 0.1).
 One hadith to a page, chapter by chapter, in the book's own order: the
 chapter's Arabic title over its English one where a chapter opens, the
 narration in the Arabic face at its own leading, the translation under it, and
-the number at the foot. A page turns with a swipe or an arrow; Save keeps the
-hadith, and Share makes it a card to send. Five text sizes for the whole page,
-a warm paper page and a night one, and the app opens on the page you stopped
-at.
+the number in the page's head. A page turns with a swipe or an arrow;
+Save keeps the hadith, and Share makes it a card to send. Five text sizes for
+the whole page, a warm paper page and a night one, and the app opens on the
+page you stopped at.
 
 ## The search
 

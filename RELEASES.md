@@ -4,6 +4,22 @@ Every release of Hadith: The Prophet's Guidance, newest first, the current
 release included. The reason a decision was made lives in the KDoc beside the
 code it decided, tagged `owner decision`, and in `git log`.
 
+## 0.9
+
+**0.9 puts the page's bar at the foot, quiets the page's head, and makes Contents a numbered list.**
+
+**The bar is at the foot.** Previous and Next sit at the ends of the bottom bar, with Contents, Search, Save, Share, and Settings between them. The bar is still a band, not a glass: a forward drag spends it first, a backward drag brings it back, and the page ends at its top. The status band stays at the head; the navigation band is the bar's own. The seven controls are in the thumb's reach, and the page's first line is the running head.
+
+**The page's head is one gray line.** The running head's number is muted, like the collection and the book; the same rule governs Last Read, Saved, and the search result references. The chapter's Arabic title is set at the body's own size in Kitab's Bold cut, so the Arabic and English headings are the body's pair; the weight, the teal, the centering, and the air carry the heading. The reading's sides are 20 dp, the sheet's gutter 16, the sheet's vertical air is cut back, and the UI's base size is 14 with the list Arabic at 19. The 34 em cap is gone; the page and the sheet share one 640 dp column.
+
+**Contents is four doors on one line.** Bukhari, Muslim, Last Read, and Saved stand side by side; the books wear Sunnah.com's numbers in a muted gutter, 1 to 97 and 1 to 56 with the introduction unnumbered. A book's chapters keep the book's name as a small level label, and Back goes up to the doors before the sheet closes. A chapter row still says "Begins at hadith N": the row is a chapter, and the number is its first narration.
+
+**The found word and the preview are rounded.** The search wash is drawn behind the letters as one rounded box per line, from the laid out text; the share preview is clipped to the card's corner. The corner scale is 12 for a small control, 16 for a card, 20 for a row, 28 for a sheet.
+
+**The sheets are quieter.** Search, Share, Settings, About, Privacy, the time picker, and the daily offer draw no visible sheet title; their content begins under the handle. The share sheet is the card, then Share text and Share image, the image filled in ink; no dimensions, no "preparing" copy, and the image intent carries no caption. The card itself still prints its reference and grade.
+
+**The content is clean.** Three Sahih Muslim book names arrived from Sunnah.com with italics around a word, so the reading, Contents, and the share card printed `<i>Zuhd</i>`. The pipeline now strips markup from a book name with the same extraction a chapter title gets, and `checkdb` refuses a book or chapter title that still carries markup. The content is `2026.12.11.1`, read on 9 December 2026 and rebuilt from the cache on 11 December, published as `content-ea9e524fed1d`, 50,577,408 bytes. Counts are unchanged.
+
 ## 0.8
 
 **0.8 makes the page one page: one bar above it, the running head on one line, and a chapter head that carries its own weight.**

@@ -128,6 +128,27 @@ class CheckDb(private val root: File, private val release: Boolean) {
                         return fail(rows.getInt(1).toString() + " chapter(s) carry an editor marker")
                     }
                 }
+                // A title is text, and a tag in it is markup: the API wraps
+                // some book names in italics, and the pipeline strips them
+                // (owner decision, 0.9).
+                statement.executeQuery(
+                    "SELECT COUNT(*) FROM book WHERE instr(title_ar, '<') > 0 OR " +
+                        "instr(title_en, '<') > 0 OR instr(title_ar, '>') > 0 OR " +
+                        "instr(title_en, '>') > 0"
+                ).use { rows ->
+                    if (rows.next() && rows.getInt(1) > 0) {
+                        return fail(rows.getInt(1).toString() + " book(s) carry markup in a title")
+                    }
+                }
+                statement.executeQuery(
+                    "SELECT COUNT(*) FROM chapter WHERE instr(title_ar, '<') > 0 OR " +
+                        "instr(title_en, '<') > 0 OR instr(title_ar, '>') > 0 OR " +
+                        "instr(title_en, '>') > 0"
+                ).use { rows ->
+                    if (rows.next() && rows.getInt(1) > 0) {
+                        return fail(rows.getInt(1).toString() + " chapter(s) carry markup in a title")
+                    }
+                }
                 statement.executeQuery("SELECT COUNT(*) FROM hadith WHERE grade_en IS NULL AND grade_ar IS NULL").use { rows ->
                     if (rows.next() && rows.getInt(1) > 0) return fail(rows.getInt(1).toString() + " hadith carry no grade at all")
                 }

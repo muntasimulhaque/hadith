@@ -126,11 +126,11 @@ private fun HadithRow(
     Row(
         Modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 56.dp)
+            .defaultMinSize(minHeight = 52.dp)
             .clip(RoundedCornerShape(Space.buttonCorner))
             .background(if (current) palette.tealSelected else Color.Transparent)
             .clickable(role = Role.Button) { onOpen(hadith.reference) }
-            .padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+            .padding(start = 4.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CurrentBar(current)
@@ -148,7 +148,7 @@ private fun HadithRow(
                 Text(
                     " · " + stringResource(R.string.browse_hadith_number, hadith.reference.number),
                     style = runningHead(),
-                    color = palette.teal,
+                    color = palette.muted,
                     maxLines = 1,
                 )
             }

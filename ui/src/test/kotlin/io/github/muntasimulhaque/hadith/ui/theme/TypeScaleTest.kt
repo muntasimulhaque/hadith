@@ -7,17 +7,20 @@ import org.junit.Test
 
 /**
  * The reading's scale stays in its lanes: the five steps move every line of the
- * page, the chapter's Arabic is a heading above the body, its English is the
+ * page, the chapter's Arabic is the body in its bold cut, its English is the
  * body a little firmer, and the page's four vertical measures keep their order
- * at every step (owner decision, 0.8; 0.7; 0.6).
+ * at every step (owner decision, 0.9; 0.8; 0.7; 0.6).
  */
 class TypeScaleTest {
 
     @Test
-    fun `the chapter's Arabic is a heading above the body`() {
+    fun `the chapter's Arabic is the body in its bold cut`() {
         for (step in 1..5) {
-            val ratio = chapterArabic(step).fontSize.value / readingArabic(step).fontSize.value
-            assertTrue("step " + step + " ratio " + ratio, ratio in 1.10f..1.15f)
+            assertEquals(
+                "step " + step + " size",
+                readingArabic(step).fontSize.value,
+                chapterArabic(step).fontSize.value,
+            )
             assertEquals("step " + step + " weight", FontWeight.Bold, chapterArabic(step).fontWeight)
             val leading = chapterArabic(step).lineHeight.value / chapterArabic(step).fontSize.value
             assertTrue("step " + step + " leading " + leading, leading in 1.35f..1.45f)

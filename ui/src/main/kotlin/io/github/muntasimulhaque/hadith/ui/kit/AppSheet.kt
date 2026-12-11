@@ -35,24 +35,26 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.muntasimulhaque.hadith.ui.glyph.Glyph
 import io.github.muntasimulhaque.hadith.ui.theme.LocalPalette
 import io.github.muntasimulhaque.hadith.ui.theme.Space
-import io.github.muntasimulhaque.hadith.ui.theme.uiTitle
+import io.github.muntasimulhaque.hadith.ui.theme.uiMuted
 
 /**
  * The app's one sheet: the page's surface, a 28 dp corner, a tappable handle,
- * an optional back door, and the sheet's own name. There is no close cross:
+ * an optional back door, and the sheet's spoken name. There is no close cross:
  * the handle, the scrim, and Back are the three ways out, and a nested sheet
  * walks back one level instead of closing the whole stack (owner decision, 0.6;
  * 0.1 drew a close cross).
  *
  * The handle is a real 48 dp target, not a decorative pill, so a reader who
  * cannot swipe still has a single pointer out. The sheet's name is a pane
- * title for TalkBack even when no title is drawn; the top level of Contents
- * has no visible title, only the name its reader hears (owner decision, 0.8;
- * 0.1; 0.4; 0.6). The sheet rises above the keyboard and tells its content
+ * title for TalkBack and is never drawn; the one visible word in the header is
+ * a small level label, a book's name above its chapters, and every other sheet
+ * opens on its own content (owner decision, 0.9; 0.8; 0.1; 0.4; 0.6). The
+ * sheet rises above the keyboard and tells its content
  * when it has arrived, so a field can take the focus then (owner decision, 0.3). A sheet whose body can grow scrolls itself; a sheet that owns a list
  * leaves the list to scroll (owner decision, 0.4).
  *
@@ -130,7 +132,7 @@ fun AppSheet(
             ) {
                 if (title != null || onBack != null || trailing != null) {
                     Row(
-                        Modifier.fillMaxWidth().padding(top = 4.dp),
+                        Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         if (onBack != null) {
@@ -145,11 +147,13 @@ fun AppSheet(
                         if (title != null) {
                             Text(
                                 title,
-                                style = uiTitle(),
-                                color = palette.ink,
+                                style = uiMuted(),
+                                color = palette.muted,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier
                                     .weight(1f)
-                                    .padding(start = if (onBack == null) 0.dp else 4.dp, bottom = 8.dp)
+                                    .padding(start = if (onBack == null) 0.dp else 4.dp)
                             )
                         } else {
                             Box(Modifier.weight(1f))

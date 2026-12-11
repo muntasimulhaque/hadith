@@ -34,7 +34,7 @@ fun ContentProblem(storage: Boolean, onRetry: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Column(
-            Modifier.padding(32.dp),
+            Modifier.padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {

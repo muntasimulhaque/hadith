@@ -1,5 +1,6 @@
 package io.github.muntasimulhaque.hadith.feature.browse
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -70,6 +71,8 @@ data class BrowseStrings(
     val title: String,
     val bukhari: String,
     val muslim: String,
+    val bukhariTab: String,
+    val muslimTab: String,
     val lastRead: String,
     val saved: String,
     val close: String,
@@ -85,16 +88,20 @@ data class BrowseStrings(
 /**
  * Contents: four doors at the top, then the chosen list. The two collections
  * open their books; a book opens its chapters; Last Read opens the reader's
- * last places; Saved opens what they kept. The four doors stay visible at the
- * top level, so switching is one tap; only a book's chapters step them aside,
- * the way a detail page does (owner decision, 0.7).
+ * last places; Saved opens what they kept. The four doors stand on one line,
+ * so the two collections wear their common names and the two lists their own;
+ * they wrap only when the system font scale outgrows the line
+ * (owner decision, 0.9; 0.7).
  *
  * The doors are words, not cards: no counts, no Arabic names, no glyphs, no
  * descriptions. The list below carries the content. A row with a chevron is a
  * row inside a list; the doors are buttons (owner decision, 0.7). The top
  * level has no visible sheet title and no search glyph: the four doors are the
- * first thing, and Search stays on the reading's bar. The sheet keeps an
- * accessible name for TalkBack (owner decision, 0.8).
+ * first thing, and Search stays on the reading's bar. A book's chapters keep
+ * the book's name as a small muted level label beside the back chevron,
+ * because the reader needs to know which book's chapters are on the glass;
+ * Back and the chevron return to the doors before the sheet closes (owner
+ * decision, 0.9; 0.8; 0.7).
  */
 @Composable
 fun BrowseSheet(
@@ -134,12 +141,16 @@ fun BrowseSheet(
         onBack = if (ui.book != null) onBack else null,
         full = true,
     ) {
+        // A book's chapters are one level inside the sheet, so the phone's Back
+        // returns to the doors before it leaves the sheet. The sheet's own
+        // dismissal stays the library's (owner decision, 0.9).
+        BackHandler(enabled = ui.book != null) { onBack() }
         if (ui.book == null) {
             BrowseTabs(
                 selected = ui.tab,
                 strings = strings,
                 onTab = onTab,
-                modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
+                modifier = Modifier.padding(top = 0.dp, bottom = 4.dp),
             )
         }
         when (ui.tab) {
@@ -178,7 +189,7 @@ fun BrowseSheet(
                         LazyColumn(
                             state = listState,
                             modifier = Modifier.fillMaxWidth().weight(1f),
-                            contentPadding = PaddingValues(bottom = 48.dp),
+                            contentPadding = PaddingValues(bottom = 24.dp),
                         ) {
                             items(ui.books, key = { "b:" + it.number }) { book ->
                                 BookRow(
@@ -196,7 +207,7 @@ fun BrowseSheet(
                         LazyColumn(
                             state = listState,
                             modifier = Modifier.fillMaxWidth().weight(1f),
-                            contentPadding = PaddingValues(bottom = 48.dp),
+                            contentPadding = PaddingValues(bottom = 24.dp),
                         ) {
                             items(chapters, key = { "c:" + it.bookNumber + ":" + it.chapterId }) { chapter ->
                                 ChapterRow(
@@ -219,21 +230,28 @@ private fun BookRow(book: Book, current: Boolean, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 56.dp)
+            .defaultMinSize(minHeight = 52.dp)
             .clip(RoundedCornerShape(Space.buttonCorner))
             .background(if (current) palette.tealSelected else Color.Transparent)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+            .padding(start = 4.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CurrentBar(current)
         Spacer(Modifier.width(8.dp))
+        Text(
+            if (book.number > 0) book.number.toString() else "",
+            style = uiNumber(),
+            color = palette.muted,
+            modifier = Modifier.width(28.dp),
+        )
+        Spacer(Modifier.width(6.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 book.titleEn,
                 style = uiRowTitle(),
                 color = palette.ink,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             if (book.titleAr.isNotBlank()) {
@@ -259,11 +277,11 @@ private fun ChapterRow(chapter: Chapter, chosen: Boolean, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 56.dp)
+            .defaultMinSize(minHeight = 52.dp)
             .clip(RoundedCornerShape(Space.buttonCorner))
             .background(if (chosen) palette.tealSelected else Color.Transparent)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+            .padding(start = 4.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CurrentBar(chosen)
@@ -271,10 +289,10 @@ private fun ChapterRow(chapter: Chapter, chosen: Boolean, onClick: () -> Unit) {
         Text(
             chapter.number.toString(),
             style = uiNumber(),
-            color = palette.teal,
-            modifier = Modifier.width(24.dp),
+            color = palette.muted,
+            modifier = Modifier.width(28.dp),
         )
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(6.dp))
         Column(Modifier.weight(1f)) {
             if (showEnglish) {
                 Text(

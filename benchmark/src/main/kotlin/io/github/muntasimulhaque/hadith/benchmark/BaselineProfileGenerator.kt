@@ -37,7 +37,7 @@ class BaselineProfileGenerator {
             device.waitForIdle()
             device.findObject(By.desc("Close"))?.click()
             device.waitForIdle()
-            device.findObject(By.desc("Text settings"))?.click()
+            device.findObject(By.desc("Settings"))?.click()
             device.waitForIdle()
             device.findObject(By.desc("Close"))?.click()
             device.waitForIdle()

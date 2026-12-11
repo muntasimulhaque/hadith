@@ -20,11 +20,11 @@ enum class BrowseTab(val collection: Collection?) {
 }
 
 /**
- * Contents' four doors, side by side: the two collections, the reader's last
- * places, and what they kept. A door is only its word; the list below says the
- * rest. The labels wrap in a FlowRow instead of shrinking or scrolling, so
- * every door stays visible and whole, the way the search filters and the
- * Quran app's browse tabs do (owner decision, 0.7).
+ * Contents' four doors, side by side: the two collections' short names, the
+ * reader's last places, and what they kept. A door is only its word; the list
+ * below says the rest. The labels wrap in a FlowRow only when the system font
+ * scale outgrows the line, so at the reader's own size the four stand on one
+ * line and every door stays visible and whole (owner decision, 0.9; 0.7).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -35,14 +35,14 @@ fun BrowseTabs(
     modifier: Modifier = Modifier,
 ) {
     val tabs = listOf(
-        BrowseTab.Bukhari to strings.bukhari,
-        BrowseTab.Muslim to strings.muslim,
+        BrowseTab.Bukhari to strings.bukhariTab,
+        BrowseTab.Muslim to strings.muslimTab,
         BrowseTab.LastRead to strings.lastRead,
         BrowseTab.Saved to strings.saved,
     )
     FlowRow(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         tabs.forEach { (tab, label) ->

@@ -7,7 +7,7 @@
         <item name="android:windowBackground">@color/launch_ground</item>
     </style>
 
-    <!-- The splash wears the paper, never the system's grey window (owner decision, 0.3). -->
+    <!-- The splash wears the paper, never the system's gray window (owner decision, 0.3). -->
     <style name="Theme.Hadith.Splash" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/launch_ground</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash</item>

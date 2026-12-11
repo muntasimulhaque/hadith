@@ -104,9 +104,7 @@ fun ReadingPageView(
     val englishGap = with(density) { englishParagraphGap(step).toDp() }
     val afterArabic = with(density) { languageGap(step).toDp() }
     val runningGap = with(density) { runningHeadGap(step).toDp() }
-    val measure = with(density) {
-        (englishStyle.fontSize.toDp() * 34f).coerceAtMost(Space.measure)
-    }
+    val measure = Space.measure
     val scroll = rememberScrollState(initialOffset)
     val consumeBar by rememberUpdatedState(onBarScroll)
     val settleBar by rememberUpdatedState(onBarSettled)
@@ -149,7 +147,7 @@ fun ReadingPageView(
                 .fillMaxWidth()
                 .nestedScroll(barScroll)
                 .verticalScroll(scroll)
-                .padding(start = Space.page, end = Space.page, top = 16.dp, bottom = 32.dp),
+                .padding(start = Space.page, end = Space.page, top = 16.dp, bottom = 24.dp),
         ) {
             ReadingRunningHead(
                 collection = collectionTitle,
@@ -195,8 +193,8 @@ fun ReadingPageView(
  * The page's running head: the collection, the book, and the hadith's number
  * on one line. The number is a fixed end of the line, measured before the
  * title, so the title ellipsizes and the number never does. It is metadata,
- * not a heading, so it is Inter and muted, with the number in the teal (owner
- * decision, 0.8; 0.7).
+ * not a heading, so it is Inter and muted, the number in the same ink as the
+ * rest (owner decision, 0.9; 0.8; 0.7).
  */
 @Composable
 fun ReadingRunningHead(collection: String, book: String?, number: String) {
@@ -219,7 +217,7 @@ fun ReadingRunningHead(collection: String, book: String?, number: String) {
         Text(
             " · " + stringResource(R.string.reading_hadith_number, number),
             style = runningHead(),
-            color = palette.teal,
+            color = palette.muted,
             maxLines = 1,
         )
     }
@@ -227,12 +225,12 @@ fun ReadingRunningHead(collection: String, book: String?, number: String) {
 
 /**
  * The author's chapter head: a centered block. The Arabic title wears Kitab's
- * Bold cut, a little larger than the body and tighter, in the teal; the English
- * title is the body's size in SemiBold and muted. The pair sits close, with
- * more air below it than above, so the narration begins after a section break
- * and not as another paragraph. It appears only on the chapter's first page.
- * A chapter the source left untitled draws nothing; the running head already
- * says where the reader is (owner decision, 0.8; 0.3; 0.7).
+ * Bold cut at the body's size, tighter, in the teal; the English title is the
+ * body's size in SemiBold and muted. The pair sits close, with more air below
+ * it than above, so the narration begins after a section break and not as
+ * another paragraph. It appears only on the chapter's first page. A chapter
+ * the source left untitled draws nothing; the running head already says where
+ * the reader is (owner decision, 0.9; 0.8; 0.3; 0.7).
  */
 @Composable
 fun ChapterHead(chapter: Chapter, step: Int) {

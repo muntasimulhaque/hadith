@@ -56,4 +56,13 @@ class ParagraphsTest {
     fun `an editorial bracket in the English is the text`() {
         assertEquals("[the Prophet] said", source.paragraphs("<p>[the Prophet] said</p>"))
     }
+
+    @Test
+    fun `a book name is text, and its tags are markup`() {
+        assertEquals(
+            "The Book of Zuhd and Softening of Hearts",
+            source.plain("The Book of <i>Zuhd</i> and Softening of Hearts"),
+        )
+        assertEquals("كتاب الزهد والرقائق", source.plain(" كتاب الزهد والرقائق "))
+    }
 }

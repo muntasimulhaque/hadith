@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,18 +24,19 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.muntasimulhaque.hadith.core.Book
 import io.github.muntasimulhaque.hadith.core.Hadith
 import io.github.muntasimulhaque.hadith.ui.kit.AppSheet
 import io.github.muntasimulhaque.hadith.ui.kit.TextButton
 import io.github.muntasimulhaque.hadith.ui.theme.LocalPalette
+import io.github.muntasimulhaque.hadith.ui.theme.Space
 import io.github.muntasimulhaque.hadith.ui.theme.uiLabel
-import io.github.muntasimulhaque.hadith.ui.theme.uiMuted
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -45,19 +47,17 @@ data class ShareStrings(
     val title: String,
     val image: String,
     val text: String,
-    val preparing: String,
-    val dimensions: String,
     val preview: String,
     val failed: String,
     val close: String,
 )
 
 /**
- * The share sheet: the card as it will be sent, then two equal choices side by
- * side, Share as image and Share as text. The preview is the actual card at
- * half scale, not a second layout; the dimensions are the real ones. Image
- * sends one file; text sends the whole hadith. The sheet prepares the card on
- * IO and never blocks the frame (owner decision, 0.7).
+ * The share sheet: the card as it will be sent, then two choices side by side,
+ * Share text and Share image. The preview is the actual card at half scale,
+ * framed in the card's own corner; the sheet draws no dimensions and no title.
+ * Image sends one file; text sends the whole hadith. The sheet prepares the
+ * card on IO and never blocks the frame (owner decision, 0.9; 0.7).
  */
 @Composable
 fun ShareSheet(
@@ -97,7 +97,8 @@ fun ShareSheet(
     }
 
     AppSheet(
-        title = strings.title,
+        title = null,
+        paneTitle = strings.title,
         onDismiss = onDismiss,
         closeDescription = strings.close,
         full = true,
@@ -114,7 +115,9 @@ fun ShareSheet(
                     Image(
                         bitmap = bitmap.asImageBitmap(),
                         contentDescription = strings.preview,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(Space.cardCorner)),
                         contentScale = ContentScale.FillWidth,
                     )
                 } else {
@@ -122,6 +125,7 @@ fun ShareSheet(
                         Modifier
                             .fillMaxWidth()
                             .height(320.dp)
+                            .clip(RoundedCornerShape(Space.cardCorner))
                             .background(palette.background),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -137,26 +141,20 @@ fun ShareSheet(
                     }
                 }
             }
-            if (preview != null) {
-                val p = preview
-                if (p != null) {
-                    Text(
-                        String.format(strings.dimensions, p.width, p.height),
-                        style = uiMuted(),
-                        color = palette.muted,
-                        modifier = Modifier.padding(top = 12.dp, bottom = 12.dp),
-                    )
-                }
-            }
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 24.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    .padding(bottom = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 TextButton(
-                    text = if (preparing) strings.preparing else strings.image,
+                    text = strings.text,
+                    onClick = onShareText,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(
+                    text = strings.image,
                     onClick = {
                         val ready = card
                         if (ready != null && !preparing) {
@@ -177,11 +175,7 @@ fun ShareSheet(
                     },
                     modifier = Modifier.weight(1f),
                     enabled = card != null && !preparing,
-                )
-                TextButton(
-                    text = strings.text,
-                    onClick = onShareText,
-                    modifier = Modifier.weight(1f),
+                    filled = true,
                 )
             }
         }

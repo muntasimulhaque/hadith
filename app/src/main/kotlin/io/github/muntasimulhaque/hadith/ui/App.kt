@@ -255,7 +255,7 @@ private fun Reading(model: MainViewModel) {
                     book = book,
                     strings = shareStrings(),
                     onShareImage = { file ->
-                        shareImage(context, file, hadith, book) { model.snackbar(shareUnavailable) }
+                        shareImage(context, file) { model.snackbar(shareUnavailable) }
                         model.closeSheet()
                     },
                     onShareText = {
@@ -275,7 +275,8 @@ private fun Reading(model: MainViewModel) {
         Sheet.Privacy -> PrivacySheet(settingsStrings(), model::closeSheet)
         Sheet.DailyOffer -> DailyOffer(model, notificationsDenied)
         Sheet.DailyHour -> AppSheet(
-            title = stringResource(SettingsR.string.settings_title_daily_picker),
+            title = null,
+            paneTitle = stringResource(SettingsR.string.settings_title_daily_picker),
             onDismiss = model::closeSheet,
             closeDescription = stringResource(R.string.action_close),
             backDescription = stringResource(R.string.action_back),
@@ -296,7 +297,8 @@ private fun Reading(model: MainViewModel) {
 private fun DailyOffer(model: MainViewModel, denied: String) {
     val context = LocalContext.current
     AppSheet(
-        title = stringResource(ReadingR.string.daily_offer_sheet_name),
+        title = null,
+        paneTitle = stringResource(ReadingR.string.daily_offer_sheet_name),
         onDismiss = model::declineOffer,
         closeDescription = stringResource(R.string.action_close),
         scroll = true,
@@ -306,7 +308,7 @@ private fun DailyOffer(model: MainViewModel, denied: String) {
             stringResource(ReadingR.string.daily_offer_body),
             style = uiLabel(),
             color = LocalPalette.current.muted,
-            modifier = Modifier.padding(top = 8.dp, bottom = 16.dp),
+            modifier = Modifier.padding(top = 6.dp, bottom = 12.dp),
         )
         val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             if (granted && model.canNotify()) {
@@ -318,7 +320,7 @@ private fun DailyOffer(model: MainViewModel, denied: String) {
                 model.closeSheet()
             }
         }
-        Row(Modifier.padding(bottom = 24.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.padding(bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TextButton(stringResource(ReadingR.string.daily_offer_on), onClick = {
                 model.markOfferMade()
                 val needed = Build.VERSION.SDK_INT >= 33 &&
@@ -344,7 +346,7 @@ private fun DailyOffer(model: MainViewModel, denied: String) {
 private fun HourPicker(minute: Int, onPick: (Int) -> Unit) {
     val palette = LocalPalette.current
     val hour = minute / 60
-    Column(Modifier.padding(top = 12.dp, bottom = 24.dp)) {
+    Column(Modifier.padding(top = 8.dp, bottom = 16.dp)) {
         for (row in 0 until 8) {
             Row(Modifier.fillMaxWidth()) {
                 for (column in 0 until 3) {
@@ -355,12 +357,12 @@ private fun HourPicker(minute: Int, onPick: (Int) -> Unit) {
                         Modifier
                             .weight(1f)
                             .defaultMinSize(minHeight = 48.dp)
-                            .padding(3.dp)
-                            .clip(RoundedCornerShape(14.dp))
+                            .padding(2.dp)
+                            .clip(RoundedCornerShape(Space.controlCorner))
                             .background(if (chosen) palette.ink else palette.background)
                             .selectable(selected = chosen, role = Role.RadioButton) { onPick(h * 60) }
                             .semantics { contentDescription = label }
-                            .padding(vertical = 10.dp),
+                            .padding(vertical = 8.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
@@ -391,10 +393,10 @@ private fun Snackbar(
         Row(
             Modifier
                 .navigationBarsPadding()
-                .padding(bottom = 76.dp, start = 24.dp, end = 24.dp)
+                .padding(bottom = 60.dp, start = 20.dp, end = 20.dp)
                 .widthIn(max = 420.dp)
                 .background(palette.ink, RoundedCornerShape(Space.buttonCorner))
-                .padding(start = 18.dp, end = if (actionLabel != null) 8.dp else 18.dp, top = 8.dp, bottom = 8.dp),
+                .padding(start = 16.dp, end = if (actionLabel != null) 8.dp else 16.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -424,6 +426,8 @@ private fun browseStrings(): BrowseStrings = BrowseStrings(
     title = stringResource(BrowseR.string.browse_sheet_name),
     bukhari = stringResource(SearchR.string.collection_bukhari),
     muslim = stringResource(SearchR.string.collection_muslim),
+    bukhariTab = stringResource(R.string.collection_bukhari_short),
+    muslimTab = stringResource(R.string.collection_muslim_short),
     lastRead = stringResource(BrowseR.string.browse_tab_last_read),
     saved = stringResource(BrowseR.string.browse_section_saved),
     close = stringResource(R.string.action_close),
@@ -504,26 +508,10 @@ private fun shareStrings(): ShareStrings = ShareStrings(
     title = stringResource(ReadingR.string.share_sheet_name),
     image = stringResource(ReadingR.string.share_as_image),
     text = stringResource(ReadingR.string.share_as_text),
-    preparing = stringResource(ReadingR.string.share_preparing_image),
-    dimensions = stringResource(ReadingR.string.share_dimensions),
     preview = stringResource(ReadingR.string.share_preview),
     failed = stringResource(R.string.share_card_failed),
     close = stringResource(R.string.action_close),
 )
-
-private fun imageCaption(context: Context, hadith: Hadith, book: Book?): String {
-    val short = context.getString(
-        if (hadith.reference.collection == Collection.Bukhari) ReadingR.string.collection_bukhari_short
-        else ReadingR.string.collection_muslim_short
-    )
-    val grade = hadith.gradeEn ?: context.getString(ReadingR.string.grade_sahih)
-    return buildString {
-        append(short).append(' ').append(hadith.reference.number).append(" · ").append(grade)
-        if (!book?.titleEn.isNullOrBlank()) {
-            append('\n').append(book.titleEn)
-        }
-    }
-}
 
 private fun textCaption(context: Context, hadith: Hadith, book: Book?): String {
     val name = context.getString(
@@ -544,8 +532,6 @@ private fun textCaption(context: Context, hadith: Hadith, book: Book?): String {
 private fun shareImage(
     context: Context,
     file: File,
-    hadith: Hadith,
-    book: Book?,
     unavailable: () -> Unit,
 ) {
     try {
@@ -553,7 +539,6 @@ private fun shareImage(
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "image/png"
             putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_TEXT, imageCaption(context, hadith, book))
         }
         intent.clipData = ClipData.newRawUri("hadith", uri)
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)

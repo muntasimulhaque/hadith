@@ -3,9 +3,13 @@ package io.github.muntasimulhaque.hadith.feature.reading
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
@@ -29,13 +33,13 @@ import io.github.muntasimulhaque.hadith.ui.theme.LocalPalette
 /**
  * The reading: one hadith per page, left to right, with the book's own order.
  *
- * One bar is fixed above the page; the page scrolls under it. The bar hides as
+ * One bar is fixed below the page; the page ends at its top. The bar hides as
  * the reader moves forward and returns as they move back, the way a browser's
  * own bar does. The page's running head says where the reader is, so the bar
  * holds the turn and the acts, and no title. Nothing floats over the text, and
  * no rule separates the page from its furniture. The page is the unit, not the
- * viewport: a long narration scrolls instead of being cut (owner decision, 0.8;
- * 0.7; 0.6).
+ * viewport: a long narration scrolls instead of being cut (owner decision, 0.9;
+ * 0.8; 0.7; 0.6).
  *
  * A page can be missing while it is read from the database; it is drawn as
  * paper, never as a spinner. The reader's position is the settled page, not
@@ -112,32 +116,14 @@ fun ReadingScreen(
         Modifier
             .fillMaxSize()
             .background(palette.background)
+            .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))
             .then(if (keepScreenOn) Modifier.keepScreenOn() else Modifier)
     ) {
-        ReadingBar(
-            shown = bar.shownFraction,
-            saved = savedNow,
-            canPrevious = currentPage > 0,
-            canNext = currentPage < pageCount - 1,
-            onPrevious = {
-                if (currentPage > 0) scope.launch { pagerState.animateScrollToPage(currentPage - 1) }
-            },
-            onNext = {
-                if (currentPage < pageCount - 1) scope.launch { pagerState.animateScrollToPage(currentPage + 1) }
-            },
-            onContents = onContents,
-            onSearch = onSearch,
-            onSave = onSave,
-            onShare = onShare,
-            onSettings = onSettings,
-            onOwnHeight = { bar.ownHeightPx = it },
-        )
         HorizontalPager(
             state = pagerState,
             modifier = Modifier
                 .weight(1f)
-                .fillMaxWidth()
-                .navigationBarsPadding(),
+                .fillMaxWidth(),
             beyondViewportPageCount = 1,
             key = { index -> index },
         ) { index ->
@@ -177,5 +163,23 @@ fun ReadingScreen(
                 }
             }
         }
+        ReadingBar(
+            shown = bar.shownFraction,
+            saved = savedNow,
+            canPrevious = currentPage > 0,
+            canNext = currentPage < pageCount - 1,
+            onPrevious = {
+                if (currentPage > 0) scope.launch { pagerState.animateScrollToPage(currentPage - 1) }
+            },
+            onNext = {
+                if (currentPage < pageCount - 1) scope.launch { pagerState.animateScrollToPage(currentPage + 1) }
+            },
+            onContents = onContents,
+            onSearch = onSearch,
+            onSave = onSave,
+            onShare = onShare,
+            onSettings = onSettings,
+            onOwnHeight = { bar.ownHeightPx = it },
+        )
     }
 }

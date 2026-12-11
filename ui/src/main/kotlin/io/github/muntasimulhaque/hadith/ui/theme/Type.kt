@@ -35,11 +35,11 @@ import io.github.muntasimulhaque.hadith.ui.R
  * The page has four vertical measures, and none of them is the same: the line
  * inside a paragraph, the paragraph, the section a chapter head opens, and the
  * language switch from the Arabic to the English. The chapter's Arabic is a
- * heading above the body, set in Kitab's Bold cut, a little larger and tighter
- * than the narration; its English is the body's size in a firmer weight. The
- * weight, the size, the color, and the air are four cues, so a heading never
- * reads as another paragraph and never becomes a caption (owner decision, 0.8;
- * 0.7).
+ * heading above the body, set in Kitab's Bold cut at the body's own size and
+ * tighter than the narration; its English is the body's size in a firmer
+ * weight. The weight, the color, and the air carry the heading, so it never
+ * reads as another paragraph and never becomes a caption
+ * (owner decision, 0.9; 0.8; 0.7).
  */
 
 /** The five steps: 1 the smallest, 3 the default, 5 the largest. */
@@ -144,18 +144,17 @@ fun readingEnglishNarrator(step: Int): TextStyle =
     readingEnglish(step).copy(fontStyle = FontStyle.Italic)
 
 /**
- * A chapter's Arabic title: a heading above the body, not a step on the
- * scale. It wears the family's Bold cut, because color alone left it reading
- * as the narration in another ink. 1.12 lands between the 26 and 29 body
- * steps, so the heading never looks like the reader changed the text size,
- * while the tighter leading holds the heading together. The color and the
- * centering finish the distinction (owner decision, 0.8; 0.7).
+ * A chapter's Arabic title: the body's size in the family's Bold cut. The
+ * size is the body's on purpose, so the Arabic heading and the English
+ * heading under it are the same pair as every Arabic and English line on the
+ * page; the weight, the teal, the centering, and the air carry the heading,
+ * and the tighter leading holds it together (owner decision, 0.9; 0.8; 0.7).
  */
 fun chapterArabic(step: Int): TextStyle = TextStyle(
     fontFamily = Kitab,
-    fontSize = (Steps.arabicSize(step) * 1.12f).sp,
+    fontSize = Steps.arabicSize(step).sp,
     fontWeight = FontWeight.Bold,
-    lineHeight = (Steps.arabicSize(step) * 1.12f * 1.40f).sp,
+    lineHeight = (Steps.arabicSize(step) * 1.40f).sp,
     lineHeightStyle = trim(),
     fontSynthesis = FontSynthesis.None,
     localeList = ArabicLocale,
@@ -180,7 +179,8 @@ fun chapterEnglish(step: Int): TextStyle = TextStyle(
 /**
  * The page's running head: the collection and the book, then the hadith's
  * number. It is the app's voice, not the book's, so it is Inter, small and
- * letterspaced; the number is the line's teal word (owner decision, 0.7).
+ * letterspaced; the number is the line's quiet end, in the same muted ink
+ * (owner decision, 0.9; 0.7 had it in the teal).
  */
 fun runningHead(): TextStyle = TextStyle(
     fontFamily = Inter,
@@ -215,8 +215,8 @@ fun runningHeadGap(step: Int): TextUnit = (Steps.arabicSize(step) * 1.2f).sp
 
 fun uiLabel(): TextStyle = TextStyle(
     fontFamily = Inter,
-    fontSize = 15.sp,
-    lineHeight = 21.sp,
+    fontSize = 14.sp,
+    lineHeight = 20.sp,
     fontSynthesis = FontSynthesis.None,
     localeList = EnglishLocale,
 )
@@ -226,7 +226,7 @@ fun uiLabelMedium(): TextStyle = uiLabel().copy(fontWeight = FontWeight.Medium)
 fun uiMuted(): TextStyle = uiLabel().copy(fontSize = 13.sp, lineHeight = 18.sp)
 
 /** A row's name: a little firmer than a label, a little smaller than a title. */
-fun uiRowTitle(): TextStyle = uiLabel().copy(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium)
+fun uiRowTitle(): TextStyle = uiLabel().copy(fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium)
 
 fun uiTitle(): TextStyle = TextStyle(
     fontFamily = literary(20f),
@@ -277,8 +277,8 @@ fun uiSnippetEnglish(): TextStyle = TextStyle(
 /** A chapter title in a list: a label to scan, not a page to read. */
 fun uiListArabic(): TextStyle = TextStyle(
     fontFamily = Kitab,
-    fontSize = 17.sp,
-    lineHeight = 28.sp,
+    fontSize = 19.sp,
+    lineHeight = 30.sp,
     lineHeightStyle = trim(),
     fontSynthesis = FontSynthesis.None,
     localeList = ArabicLocale,

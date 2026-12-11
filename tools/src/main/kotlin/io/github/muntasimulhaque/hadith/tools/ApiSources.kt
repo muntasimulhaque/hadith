@@ -49,14 +49,19 @@ class ApiSources(private val raw: File) {
                 // at 0, before the first numbered book (owner decision, 0.1).
                 val number = book["bookNumber"]!!.jsonPrimitive.content.toIntOrNull() ?: 0
                 val titles = book["book"]?.jsonArray ?: JsonArray(emptyList())
+                // A book name is text too: the API wraps some of them in
+                // italics, and the tags are markup, not the name (owner
+                // decision, 0.9).
+                val titleEn = titles.firstOrNull { it.jsonObject["lang"]?.jsonPrimitive?.content == "en" }
+                    ?.jsonObject?.get("name")?.jsonPrimitive?.content.orEmpty()
+                val titleAr = titles.firstOrNull { it.jsonObject["lang"]?.jsonPrimitive?.content == "ar" }
+                    ?.jsonObject?.get("name")?.jsonPrimitive?.content.orEmpty()
                 books.add(
                     SourceBook(
                         name,
                         number,
-                        titles.firstOrNull { it.jsonObject["lang"]?.jsonPrimitive?.content == "en" }
-                            ?.jsonObject?.get("name")?.jsonPrimitive?.content ?: "Book " + number,
-                        titles.firstOrNull { it.jsonObject["lang"]?.jsonPrimitive?.content == "ar" }
-                            ?.jsonObject?.get("name")?.jsonPrimitive?.content ?: "Book " + number,
+                        plain(titleEn).ifEmpty { "Book " + number },
+                        plain(titleAr).ifEmpty { "Book " + number },
                     )
                 )
                 val bookId = book["bookNumber"]!!.jsonPrimitive.content
@@ -147,10 +152,13 @@ class ApiSources(private val raw: File) {
     }
 
     /**
-     * A chapter title is text too. The API writes some of them with an anchor
-     * around a Quran verse, and the tags are markup, not the title: the
-     * reading printed "a >" and a URL where the author wrote a verse. The same
-     * extraction the body gets, collapsed to one line (owner decision, 0.6).
+     * A title is text too: a chapter's or a book's. The API writes some
+     * chapter titles with an anchor around a Quran verse, and some book names
+     * with italics (`The Book of <i>Zuhd</i> ...`), and the tags are markup,
+     * not the title: the reading printed "a >" and a URL where the author
+     * wrote a verse, and a book name printed its own tags. The same
+     * extraction the body gets, collapsed to one line (owner decision, 0.9;
+     * 0.6).
      */
     fun plain(html: String): String = paragraph(html).replace('\n', ' ').trim()
 

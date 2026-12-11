@@ -9,15 +9,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
@@ -45,13 +43,13 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 /**
- * The reading's bar as one number: how much of it stands over the page.
+ * The reading's bar as one number: how much of its row stands on the glass.
  *
- * The bar is the page's head, not a curtain. It has its own band above the
- * reading, and the page begins at the band's bottom, so no line is ever behind
- * it. A forward drag spends the bar first and the page only after the bar is
+ * The bar is the page's foot, not a curtain. It has its own band below the
+ * reading, and the page ends at the band's top, so no line is ever behind it.
+ * A forward drag spends the bar first and the page only after the bar is
  * away; a backward drag brings the bar back first, and the line the reader is
- * returning to arrives below it (owner decision, 0.8; 0.7).
+ * returning to arrives above it (owner decision, 0.9; 0.8; 0.7).
  *
  * The values are a moment and never saved: a rotation, a return from the
  * background, or a page turn opens with the bar standing, because the reader
@@ -62,7 +60,7 @@ class ReadingBarState(private val now: () -> Long = { System.nanoTime() }) {
 
     private val shownState = mutableFloatStateOf(1f)
 
-    /** The bar's own place: 1 fully standing, 0 with only the status band left. */
+    /** The bar's own place: 1 fully standing, 0 with only the navigation band left. */
     var shown: Float
         get() = shownState.floatValue
         private set(value) {
@@ -72,7 +70,7 @@ class ReadingBarState(private val now: () -> Long = { System.nanoTime() }) {
     /** [shown] as state, for the bar alone; the reading passes it and never reads it. */
     val shownFraction: State<Float> get() = shownState
 
-    /** The row and its air, without the status bar the phone owns. */
+    /** The row and its air, without the navigation band the phone owns. */
     var ownHeightPx by mutableIntStateOf(0)
 
     private var job: Job? = null
@@ -195,18 +193,19 @@ internal data class TimedDelta(val delta: Float, val at: Long)
 
 /**
  * The page's one bar: previous at the left, the five acts in the middle, next
- * at the right.
+ * at the right. It sits at the foot of the page, in the thumb's reach, and the
+ * page ends at its top.
  *
  * The page turn is the reading's frequent move, and the swipe is its frequent
  * gesture; the arrows are the single-pointer alternative, and the page's own
  * custom actions are the accessibility alternative. The acts wear ink; the
  * teal is the page's, not a button's (owner decision, 0.8; 0.7).
  *
- * The bar is a band, not an overlay. Its visible height is the status band plus
- * the standing share of the row, and the content is placed above the band by
- * the part that is away. When it is fully away, its semantics are cleared, so
- * TalkBack does not focus a control the reader cannot see. The page's custom
- * actions remain (owner decision, 0.8).
+ * The bar is a band, not an overlay. Its visible height is the navigation band
+ * plus the standing share of the row, and the content is pushed past the band
+ * by the part that is away. When it is fully away, its semantics are
+ * cleared, so TalkBack does not focus a control the reader cannot see. The
+ * page's custom actions remain (owner decision, 0.9; 0.8).
  */
 @Composable
 fun ReadingBar(
@@ -225,9 +224,8 @@ fun ReadingBar(
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalPalette.current
-    val chrome = WindowInsets.statusBars.union(WindowInsets.displayCutout)
-    val status = chrome.asPaddingValues().calculateTopPadding()
-    val statusPx = with(LocalDensity.current) { status.roundToPx() }
+    val nav = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val navPx = with(LocalDensity.current) { nav.roundToPx() }
     val away by remember(shown) { derivedStateOf { shown.value <= 0.001f } }
     Layout(
         content = {
@@ -235,9 +233,9 @@ fun ReadingBar(
                 Modifier
                     .fillMaxWidth()
                     .background(palette.background)
-                    .windowInsetsPadding(chrome)
+                    .navigationBarsPadding()
                     .then(if (away) Modifier.clearAndSetSemantics {} else Modifier)
-                    .onSizeChanged { onOwnHeight((it.height - statusPx).coerceAtLeast(0)) },
+                    .onSizeChanged { onOwnHeight((it.height - navPx).coerceAtLeast(0)) },
                 contentAlignment = Alignment.Center,
             ) {
                 Row(
@@ -276,14 +274,14 @@ fun ReadingBar(
                     )
                 }
             }
-            // The phone's status band is not the reader's to scroll away. The
-            // moving row passes under it; this fixed paper band is drawn over
-            // the row, so a half glyph never shows beside the status icons at
-            // the moment the bar is fully away (owner decision, 0.8).
+            // The phone's navigation band is not the reader's to scroll away.
+            // The moving row passes under it; this fixed paper band is drawn
+            // over the row, so a half glyph never shows beside the gesture mark
+            // at the moment the bar is fully away (owner decision, 0.9).
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .height(status)
+                    .height(nav)
                     .background(palette.background)
             )
         },
@@ -291,14 +289,14 @@ fun ReadingBar(
     ) { measurables, constraints ->
         val reveal = shown.value.coerceIn(0f, 1f)
         val content = measurables.first().measure(constraints.copy(minHeight = 0))
-        val statusBand = measurables[1].measure(
-            constraints.copy(minHeight = 0, maxHeight = statusPx)
+        val navBand = measurables[1].measure(
+            constraints.copy(minHeight = 0, maxHeight = navPx)
         )
-        val own = (content.height - statusPx).coerceAtLeast(0)
-        val visible = statusPx + (own * reveal).roundToInt()
+        val own = (content.height - navPx).coerceAtLeast(0)
+        val visible = navPx + (own * reveal).roundToInt()
         layout(constraints.maxWidth, visible) {
             content.place(x = 0, y = -(own * (1f - reveal)).roundToInt())
-            statusBand.place(x = 0, y = 0)
+            navBand.place(x = 0, y = visible - navPx)
         }
     }
 }

@@ -45,7 +45,7 @@ fun SectionHead(text: String, modifier: Modifier = Modifier) {
         text,
         style = uiMuted(),
         color = LocalPalette.current.muted,
-        modifier = modifier.padding(top = 20.dp, bottom = 6.dp).semantics { heading() },
+        modifier = modifier.padding(top = 14.dp, bottom = 2.dp).semantics { heading() },
     )
 }
 
@@ -66,7 +66,7 @@ fun ChoiceRow(
             .defaultMinSize(minHeight = 48.dp)
             .clip(RoundedCornerShape(Space.buttonCorner))
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .padding(vertical = 6.dp),
+            .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -114,9 +114,9 @@ fun SwitchRow(
     Row(
         modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 56.dp)
+            .defaultMinSize(minHeight = 52.dp)
             .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
-            .padding(vertical = 6.dp),
+            .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -149,9 +149,9 @@ fun ActionRow(
     Row(
         modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 52.dp)
+            .defaultMinSize(minHeight = 48.dp)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = 8.dp),
+            .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -169,7 +169,7 @@ fun EmptyNote(title: String, body: String, modifier: Modifier = Modifier) {
     Column(
         modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 32.dp),
+            .padding(horizontal = 12.dp, vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {

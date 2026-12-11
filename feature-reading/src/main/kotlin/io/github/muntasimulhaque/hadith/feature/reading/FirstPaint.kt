@@ -53,7 +53,7 @@ fun FirstPaint(
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
-            modifier = Modifier.padding(32.dp),
+            modifier = Modifier.padding(24.dp),
         ) {
             Text(
                 title,
@@ -82,7 +82,7 @@ fun FirstPaint(
                 preparing,
                 style = uiLabel(),
                 color = palette.muted,
-                modifier = Modifier.padding(top = 32.dp),
+                modifier = Modifier.padding(top = 24.dp),
             )
         }
     }

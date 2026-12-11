@@ -32,7 +32,10 @@ import io.github.muntasimulhaque.hadith.ui.theme.uiLabelMedium
  * A chosen word (a tab) wears the ink solid with paper text, the same chosen
  * shape the text-size row uses; an unchosen tab wears the light wash. The
  * selected state is carried to TalkBack as a tab, not as a button (owner
- * decision, 0.7).
+ * decision, 0.7). The one primary act of a sheet, the share image, wears the
+ * same ink solid as a filled button, not as a chosen tab
+ * (owner decision, 0.9). A disabled word wears the pale wash and the muted
+ * ink, whether it would have been filled or not.
  */
 @Composable
 fun TextButton(
@@ -41,9 +44,11 @@ fun TextButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     selected: Boolean? = null,
+    filled: Boolean = false,
 ) {
     val palette = LocalPalette.current
     val chosen = selected == true
+    val solid = chosen || filled
     val interaction = if (selected != null) {
         Modifier.selectable(
             selected = selected,
@@ -60,7 +65,11 @@ fun TextButton(
             .height(Space.button)
             .clip(CircleShape)
             .background(
-                if (chosen) palette.ink else palette.ink.copy(alpha = if (enabled) 0.06f else 0.03f),
+                when {
+                    !enabled -> palette.ink.copy(alpha = 0.03f)
+                    solid -> palette.ink
+                    else -> palette.ink.copy(alpha = 0.06f)
+                },
             )
             .then(interaction)
             .padding(horizontal = Space.buttonPadding),
@@ -70,9 +79,9 @@ fun TextButton(
             text,
             style = uiLabelMedium(),
             color = when {
-                chosen -> palette.background
-                enabled -> palette.ink
-                else -> palette.muted
+                !enabled -> palette.muted
+                solid -> palette.background
+                else -> palette.ink
             },
         )
     }

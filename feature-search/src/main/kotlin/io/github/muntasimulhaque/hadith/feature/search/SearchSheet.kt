@@ -123,7 +123,8 @@ fun SearchSheet(
     val keyboard = LocalSoftwareKeyboardController.current
     val focus = remember { FocusRequester() }
     AppSheet(
-        title = strings.title,
+        title = null,
+        paneTitle = strings.title,
         onDismiss = onDismiss,
         closeDescription = strings.close,
         full = true,
@@ -140,7 +141,7 @@ fun SearchSheet(
                 .heightIn(min = 48.dp)
                 .background(palette.background, RoundedCornerShape(28.dp))
                 .border(1.dp, palette.controlOutline, RoundedCornerShape(28.dp))
-                .padding(horizontal = 14.dp),
+                .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             GlyphIcon(Glyph.Search, palette.muted, size = 20)
@@ -168,7 +169,7 @@ fun SearchSheet(
             }
         }
         FlowRow(
-            Modifier.fillMaxWidth().padding(top = 12.dp).selectableGroup(),
+            Modifier.fillMaxWidth().padding(top = 8.dp).selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -192,7 +193,7 @@ fun SearchSheet(
             }
             else -> LazyColumn(
                 Modifier.fillMaxWidth().weight(1f),
-                contentPadding = PaddingValues(top = 8.dp, bottom = 48.dp),
+                contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp),
             ) {
                 if (ui.collections.isNotEmpty()) {
                     item(key = "h:collections") { SectionHead(strings.groupCollections) }
@@ -258,7 +259,7 @@ private fun FilterChip(text: String, chosen: Boolean, onClick: () -> Unit) {
     Box(
         Modifier
             .defaultMinSize(minHeight = 48.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(Space.controlCorner))
             .selectable(selected = chosen, role = Role.RadioButton, onClick = onClick)
             .semantics { selected = chosen },
         contentAlignment = Alignment.Center,
@@ -268,9 +269,9 @@ private fun FilterChip(text: String, chosen: Boolean, onClick: () -> Unit) {
                 .heightIn(min = 32.dp)
                 .background(
                     if (chosen) palette.ink.copy(alpha = 0.08f) else Color.Transparent,
-                    RoundedCornerShape(16.dp),
+                    RoundedCornerShape(Space.controlCorner),
                 )
-                .border(1.dp, if (chosen) palette.ink else palette.controlOutline, RoundedCornerShape(16.dp))
+                .border(1.dp, if (chosen) palette.ink else palette.controlOutline, RoundedCornerShape(Space.controlCorner))
                 .padding(horizontal = 12.dp),
             contentAlignment = Alignment.Center,
         ) {
@@ -287,7 +288,7 @@ private fun CollectionResultRow(collection: Collection, title: String, onClick: 
             .fillMaxWidth()
             .defaultMinSize(minHeight = 52.dp)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = 10.dp),
+            .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(title, style = uiRowTitle(), color = palette.ink, modifier = Modifier.weight(1f))
@@ -303,7 +304,7 @@ private fun BookResultRow(book: Book, collection: String, onClick: () -> Unit) {
             .fillMaxWidth()
             .defaultMinSize(minHeight = 52.dp)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = 10.dp),
+            .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -338,7 +339,7 @@ private fun ChapterResultRow(
             .fillMaxWidth()
             .defaultMinSize(minHeight = 64.dp)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = 10.dp),
+            .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -378,7 +379,7 @@ private fun JumpRow(hadith: Hadith, ui: SearchUi, strings: SearchStrings, onClic
             .fillMaxWidth()
             .defaultMinSize(minHeight = 52.dp)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = 10.dp),
+            .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -399,9 +400,9 @@ private fun ResultRow(hit: SearchHit, ui: SearchUi, strings: SearchStrings, onCl
         Modifier
             .fillMaxWidth()
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = 12.dp),
+            .padding(vertical = 10.dp),
     ) {
-        Text(title, style = uiNumber(), color = palette.teal)
+        Text(title, style = uiNumber(), color = palette.muted)
         if (hit.chapterTitleEn.isNotBlank()) {
             Text(
                 hit.chapterTitleEn,

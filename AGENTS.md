@@ -105,8 +105,9 @@ as a dead letter.
    are never translated.
 9. **Reader first.** The app opens on the hadith the reader left, one hadith
    to a page. There is no home screen, no dashboard, and no permanent tab
-   bar; Contents, Search, and Settings are sheets, raised from the page's top,
-   and Last Read and Saved live inside Contents (owner decision, 0.7).
+   bar; Contents, Search, and Settings are sheets, and the page's bar is at the
+   foot, so a sheet rises from where the reader's thumb already is. Last Read
+   and Saved live inside Contents (owner decision, 0.9; 0.7).
 10. **Simple to the bone, fast to the point of invisible, quiet.** No wizard,
     no dialog before the text, no feature that asks a choice before the
     reading. Search answers as the reader types. Nothing blocks the main
@@ -196,13 +197,17 @@ as a dead letter.
   and it is what a saved entry and the reading position store.
 - **the book**: one of the two collections, Sahih al-Bukhari or Sahih Muslim.
   A book's inner divisions are **chapters**, the author's own headings (the
-  bāb), shown inline where they fall in the reading.
+  bāb), shown inline where they fall in the reading. Sunnah.com numbers the
+  books (Bukhari 1 to 97, Muslim 1 to 56 after its unnumbered introduction)
+  and the chapters inside each book; a chapter's first narration is its own
+  hadith number, so "Begins at hadith 1" is the chapter's first narration, not
+  the chapter's number (owner decision, 0.9).
 - **the teal**: the one color besides ink, the verdigris the illuminators
-  used. It carries structure (a chapter's Arabic title, a hadith's number,
-  the book or chapter the reader stands in) and the text a search found. A
-  translation of a heading is muted ink, and an act is never teal: every act
-  wears ink (owner decision, 0.6; 0.1 used a red rubric, and the Quran app
-  owns the lapis).
+  used. It carries structure (a chapter's Arabic title, the book or chapter
+  the reader stands in) and the text a search found; the share card's
+  reference is the card's own rubric. A translation of a heading is muted ink,
+  and an act is never teal: every act wears ink (owner decision, 0.9; 0.6; 0.1
+  used a red rubric, and the Quran app owns the lapis).
 - **the grade**: a hadith's authenticity as Sunnah.com records it. Every
   narration of the two Sahihs is graded Sahih, so the page prints no grade;
   the share card prints it, for a reader who meets the hadith out of context,
@@ -221,21 +226,21 @@ as a dead letter.
   the chapter opens, and a vertical scroll when the narration outruns the
   screen. The page is the unit; the viewport is not (owner decision, 0.7;
   0.6).
-- **the bar**: the page's one bar at the top: the previous page at the left,
+- **the bar**: the page's one bar at the foot: the previous page at the left,
   Contents, Search, the hadith's Save and Share, and Settings in the middle,
   and the next page at the right. It holds no title; the page's running head
   says where the reader is. It hides as the reader moves forward and returns as
-  they move back; the page starts at the bar's bottom, so nothing floats over
-  the text (owner decision, 0.8; 0.7 had a toolbar and a foot turn).
+  they move back; the page ends at the bar's top, so nothing floats over the
+  text (owner decision, 0.9; 0.8; 0.7 had a toolbar and a foot turn).
 - **the turn**: the previous and next arrows at the ends of the page's one bar.
   The swipe is the reading's frequent move; the arrows are the single-pointer
   alternative, and the page's custom actions are the accessibility alternative
   (owner decision, 0.8; 0.7 put the turn at the foot).
 - **the running head**: the page's quiet first line, the collection, the book,
-  and the hadith's number on one centered line, inside the text and scrolling
-  with it. The number is a fixed end of the line and is never ellipsized; the
-  title may be. It is the page's own number, not a folio at the foot (owner
-  decision, 0.8; 0.7 put the number on a second line).
+  and the hadith's number on one centered line, all in muted ink, inside the
+  text and scrolling with it. The number is a fixed end of the line and is
+  never ellipsized; the title may be. It is the page's own number, not a folio
+  at the foot (owner decision, 0.9; 0.8; 0.7 put the number on a second line).
 - **the share card**: the hadith as one picture, 1080 wide, the Arabic then the
   English, the reference and the grade at its head, one image whose height
   grows with the hadith and never cuts the text. The card is drawn in bands
@@ -243,9 +248,11 @@ as a dead letter.
   carries the same hadith as text (owner decision, 0.7; 0.6 made a set).
 - **Contents**: the sheet that holds the four doors (the two collections, Last
   Read, and Saved), then a book's chapters, one level at a time. It opens on
-  the reader's own collection, with the four doors as the first thing; it has
-  no visible title and no search glyph, and the current book and chapter are
-  marked (owner decision, 0.8; 0.7).
+  the reader's own collection, with the four doors as the first thing; the four
+  stand on one line, the two collections by their common names. It has no
+  visible title and no search glyph; a book's chapters keep the book's name as
+  a small level label, and the current book and chapter are marked (owner
+  decision, 0.9; 0.8; 0.7).
 - **Last Read**: the reader's last 20 places, newest first, kept on the phone
   as references. A row names the collection, the book, and the number on one
   line, then previews the first lines; the current place is marked. Tapping
@@ -257,8 +264,9 @@ as a dead letter.
   0.7).
 - **the text button**: `ui`'s one shape for a word that acts. A heading, a
   name, or a label is bare type; a word that answers a touch is a 40 dp pill
-  inside a 48 dp target, a chosen tab among words wears the ink solid, and a
-  row that answers a touch carries a chevron (owner decision, 0.8; 0.7; 0.1).
+  inside a 48 dp target, a chosen tab among words wears the ink solid, and the
+  share sheet's image act wears the same ink solid as a filled button; a row
+  that answers a touch carries a chevron (owner decision, 0.9; 0.8; 0.7; 0.1).
 - **the first paint**: the paper page the reader sees while the database is
   copied, once per install and once per content update.
 - **the fixture**: the small database `tools` builds from the JSON under
@@ -317,15 +325,18 @@ as a dead letter.
   and the database's `built_at` stays the build time. A rebuild from the cache
   must not claim a newer reading than the one that happened (owner decision,
   0.8).
-- **The API's body is HTML, and so is a chapter title.** Every `body`
-  arrives in `<p>` elements, and some chapter titles wrap a Quran verse in an
-  anchor: the pipeline turns each element into a paragraph, strips the tags
-  from a title with the same extraction, and keeps the text, the ﷺ glyph
-  included, exactly as it came. A title that reaches the database with its
-  anchor prints "a >" and a URL in the reading and in search. The
-  content was rebuilt from the cached responses on 10 December 2026 for this
-  alone, at no request to Sunnah.com, and republished as
-  `content-228e5114132b` (owner decision, 0.6).
+- **The API's body is HTML, and so is a title.** Every `body` arrives in
+  `<p>` elements, some chapter titles wrap a Quran verse in an anchor, and
+  three Sahih Muslim book names arrive with italics (`The Book of <i>Zuhd</i>
+  ...`): the pipeline turns each element into a paragraph, strips the tags
+  from a chapter or book title with the same extraction, and keeps the text,
+  the ﷺ glyph included, exactly as it came. A title that reaches the database
+  with its markup prints "a >" and a URL, or a literal `<i>`, in the reading,
+  in search, and on the share card. `checkdb` fails a book or chapter title
+  that still carries markup. The chapter titles were rebuilt on 10 December
+  2026 (`content-228e5114132b`); the book names on 11 December 2026, at no
+  request to Sunnah.com, and republished as `content-ea9e524fed1d` (owner
+  decision, 0.9; 0.6).
 - **The API's Quran editor marker is not the text.** The Arabic body carries
   square-bracket markers such as
   `[quran sura="96" aya_start="1" aya_end="3"]`; the pipeline removes the
@@ -347,11 +358,14 @@ as a dead letter.
   `count` now sums `book.hadith_count`, and `firstSort` is the books'
   minimum `first_sort`. The content gate keeps the book counts and the rows
   in step (owner decision, 0.6).
-- **A sheet's Back leaves the sheet, not one level.** A modal bottom sheet is
-  a dialog, and a `BackHandler` inside it cannot take the key from a dialog
-  that chooses not to dismiss: `shouldDismissOnBackPress = false` made Back
-  do nothing at all. The header chevron is the way up; Back closes the sheet
-  (owner decision, 0.6; measured on the owner's emulator).
+- **A sheet's Back is the library's, and a level inside the sheet is the
+  app's.** M3 1.5's `BottomSheet` registers its own predictive back and hides
+  the sheet; an app `BackHandler` in the sheet content, enabled only while a
+  nested level is open, takes Back first and returns to the level below. The
+  0.6 failure came from `shouldDismissOnBackPress = false`, which takes the
+  library's handler out and leaves Back with nowhere to go: keep it true. The
+  Quran app on the same material3 and Compose versions proves the pattern
+  (owner decision, 0.9; 0.6).
 - **`open()` clears the sheet stack, so Back needs a return target.** A
   hadith opened from Contents or Search closes the sheet and sets
   `Sheet.None`; without `returnSheet`, the phone's Back finishes the Activity.
@@ -362,6 +376,11 @@ as a dead letter.
   unless the node is clipped first. `.clip(shape)` belongs before `background`
   and `clickable`; the text button and every rounded row depend on it (owner
   decision, 0.8).
+- **A span's background is a rectangle.** `SpanStyle(background = ...)` paints
+  a box per line with square corners; a rounded wash has to be measured from
+  the laid out text and drawn behind it. `Snippet` draws one rounded box per
+  line from `TextLayoutResult`, and the found word keeps its Medium weight
+  (owner decision, 0.9).
 - **The share card's leading is not a multiplier.** `StaticLayout`'s
   `setLineSpacing` adds to the face's own line box, and Kitab's is tall: a
   1.75 multiplier opened the card into a field of gaps the reading never
