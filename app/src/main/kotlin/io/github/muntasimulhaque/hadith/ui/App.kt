@@ -24,11 +24,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -297,6 +300,7 @@ private fun Reading(model: MainViewModel) {
             closeDescription = stringResource(R.string.action_close),
             backDescription = stringResource(R.string.action_back),
             onBack = model::closeSheet,
+            full = true,
             scroll = true,
         ) {
             Text(
@@ -317,6 +321,7 @@ private fun DailyOffer(model: MainViewModel, denied: String) {
         paneTitle = stringResource(ReadingR.string.daily_offer_sheet_name),
         onDismiss = model::declineOffer,
         closeDescription = stringResource(R.string.action_close),
+        full = true,
         scroll = true,
     ) {
         Text(stringResource(ReadingR.string.daily_offer_title), style = uiTitle(), color = LocalPalette.current.ink)
@@ -419,7 +424,7 @@ private fun Snackbar(
                 .padding(bottom = 60.dp, start = 20.dp, end = 20.dp)
                 .widthIn(max = 420.dp)
                 .background(palette.teal, RoundedCornerShape(Space.buttonCorner))
-                .padding(start = 16.dp, end = if (actionLabel != null) 8.dp else 16.dp, top = 8.dp, bottom = 8.dp),
+                .padding(start = 16.dp, end = if (actionLabel != null) 4.dp else 16.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -429,16 +434,18 @@ private fun Snackbar(
                 modifier = Modifier.weight(1f).padding(vertical = 4.dp).semantics { liveRegion = LiveRegionMode.Polite },
             )
             if (actionLabel != null) {
-                Text(
-                    actionLabel,
-                    style = uiLabelMedium(),
-                    color = palette.background,
-                    modifier = Modifier
-                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                        .clip(RoundedCornerShape(Space.buttonCorner))
+                Box(
+                    Modifier
+                        .minimumInteractiveComponentSize()
+                        .height(Space.button)
+                        .clip(CircleShape)
+                        .background(palette.background.copy(alpha = 0.16f))
                         .clickable(role = Role.Button, onClick = onAction)
-                        .padding(horizontal = 12.dp, vertical = 12.dp),
-                )
+                        .padding(horizontal = 12.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(actionLabel, style = uiLabelMedium(), color = palette.background)
+                }
             }
         }
     }
@@ -449,8 +456,6 @@ private fun browseStrings(): BrowseStrings = BrowseStrings(
     title = stringResource(BrowseR.string.browse_sheet_name),
     bukhari = stringResource(SearchR.string.collection_bukhari),
     muslim = stringResource(SearchR.string.collection_muslim),
-    bukhariTab = stringResource(R.string.collection_bukhari_short),
-    muslimTab = stringResource(R.string.collection_muslim_short),
     lastRead = stringResource(BrowseR.string.browse_tab_last_read),
     saved = stringResource(BrowseR.string.browse_section_saved),
     close = stringResource(R.string.action_close),

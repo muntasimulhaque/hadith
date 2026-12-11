@@ -72,8 +72,6 @@ data class BrowseStrings(
     val title: String,
     val bukhari: String,
     val muslim: String,
-    val bukhariTab: String,
-    val muslimTab: String,
     val lastRead: String,
     val saved: String,
     val close: String,
@@ -89,10 +87,10 @@ data class BrowseStrings(
 /**
  * Contents: four doors at the top, then the chosen list. The two collections
  * open their books; a book opens its chapters; Last Read opens the reader's
- * last places; Saved opens what they kept. The four doors stand on one line,
- * so the two collections wear their common names and the two lists their own;
- * they wrap only when the system font scale outgrows the line
- * (owner decision, 0.9; 0.7).
+ * last places; Saved opens what they kept. The doors wear the collections'
+ * full names and scroll sideways when a phone cannot hold all four; a tablet
+ * centers them (owner decision, 1.1; 0.9 kept the four short names on one
+ * line).
  *
  * The doors are words, not cards: no counts, no Arabic names, no glyphs, no
  * descriptions. The list below carries the content. A row with a chevron is a

@@ -41,3 +41,40 @@ questions: muntasim.haque@gmail.com.
 
 **The listing is English only**, as the Quran app's is: no localized title and
 no localized description (owner decision, 0.1).
+
+## Graphics
+
+The icon is drawn by `./gradlew :tools:run --args="icon"`; the feature graphic
+by `./gradlew :tools:run --args="graphic"`, and the store cards are composed
+from real captures by `./gradlew :tools:run --args="cards"`, one folder per
+form factor Play asks for. A card is the form's whole frame with the phone's
+own bar at its foot, the top system bar cropped, and one line of the app's own
+type above it. Nothing inside the screen is retouched.
+
+- App icon: `play-store/icon-512.png`
+- Feature graphic: `play-store/feature-graphic-1024x500.png`
+- Phone cards: `play-store/screenshots/phone/`, 1080 by 2280, eight of them
+- 7 inch tablet cards: `play-store/screenshots/tablet7/`, 1200 by 1920, eight
+- 10 inch tablet cards: `play-store/screenshots/tablet10/`, 1800 by 2560, eight
+- The frames they are composed from: `play-store/frames/phone/` (1080 by
+  2280), `frames/tablet7/` (1200 by 1920), and `frames/tablet10/` (1800 by
+  2560), the same eight each
+
+The eight are a reader's path through the app: the reading, the word that
+finds it, the two books, a book's chapters, what the reader kept, the daily
+hadith, the night page, and the card the app hands out. Settings has no card:
+its About row prints the version, and a store frame that dates itself is wrong
+the day the next release ships.
+
+| Card | Headline | Alt text |
+| --- | --- | --- |
+| 01-reading | Open where you left off. | A hadith in Arabic and English with its running head and the bar at the foot. |
+| 02-search | A word finds the hadith. | Search results for mercy with the found word washed in the translation. |
+| 03-contents | Two books, one reading. | Contents with Sahih al-Bukhari, Sahih Muslim, Last Read, and Saved above the books. |
+| 04-chapters | The author's own chapters. | A book's chapters with the Arabic title and the hadith each begins at. |
+| 05-saved | Keep what you read. | Saved hadith and Last Read, newest first. |
+| 06-daily | One hadith a day. | The daily hadith page with its switch and the hour it arrives. |
+| 07-night | A page for the night. | The same reading on the night page. |
+| 08-share | A hadith to send. | The share sheet with the hadith's card preview and its two actions. |
+
+The first card also carries the sub-line "Offline. No ads. No account."

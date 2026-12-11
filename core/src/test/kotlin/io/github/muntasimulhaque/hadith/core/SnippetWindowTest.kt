@@ -32,6 +32,14 @@ class SnippetWindowTest {
     }
 
     @Test
+    fun `a window that starts in the middle opens with an ellipsis`() {
+        val start = text.indexOf("mercy")
+        val window = snippetWindow(text, listOf(start until start + 5), lead = 8)
+        assertTrue("the excerpt says it is not the beginning: " + window.text, window.text.startsWith("… "))
+        assertEquals("mercy", window.text.substring(window.ranges.first()))
+    }
+
+    @Test
     fun `a text with no found word is returned whole and collapsed`() {
         val window = snippetWindow(text, emptyList())
         assertEquals(text.replace("\n", " ").replace("  ", " "), window.text)

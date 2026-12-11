@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
@@ -48,15 +47,19 @@ import kotlin.math.roundToInt
  * The bar is the page's foot, not a curtain. It has its own band below the
  * reading, and the page ends at the band's top, so no line is ever behind it.
  *
- * The bar follows the turn. A forward turn puts it away, a backward turn
- * brings it back, and an arrival shows it; a backward drag also brings it
- * back, finger by finger, and the line the reader is returning to arrives
- * above it. A forward drag is never spent on the bar: at the foot the bar's
- * travel happens under the reader's eye, out of its focus, and charging the
- * first 48 dp of every scroll to a movement the eye cannot see read as a dead
- * gesture, while above the page the same 48 dp moved the text and read as
- * chrome going away (owner decision, 1.0; 0.8 and 0.9 spent a forward drag on
- * the bar first).
+ * **The reader's drag spends the bar, in both directions.** A forward drag
+ * shrinks the row first and gives the page only the rest; a backward drag
+ * brings the row back first, and the line the reader is returning to arrives
+ * above it. This is the app family's own bar rule, taken from the Quran app
+ * and the browser: a reading app never puts its text under glass, and the
+ * chrome is the first thing a scroll moves (owner decision, 1.1; 1.0 made a
+ * forward drag the page's own, which left the bar with no way back on a
+ * 3-button phone). A page turn is an arrival and stands the bar, so the turn
+ * is not the scroll and never spends it.
+ *
+ * A tap on the page brings the bar back, and the page carries the same act as
+ * a custom accessibility action, so a reader who cannot see the bar is never
+ * without the way to it (owner decision, 1.1).
  *
  * The values are a moment and never saved: a rotation, a return from the
  * background, or a page turn opens with the bar standing, because the reader
@@ -85,13 +88,12 @@ class ReadingBarState(private val now: () -> Long = { System.nanoTime() }) {
     private val samples = mutableListOf<TimedDelta>()
 
     /**
-     * Spends a backward drag on the bar and returns what the bar took. A
-     * backward drag is positive and brings the bar back; a forward drag is
-     * negative and is the page's whole, because the bar's travel at the foot
-     * is invisible and must not tax the reading (owner decision, 1.0).
+     * Spends [delta] on the bar and returns what the bar took. The page gets
+     * the rest. A forward drag is negative and hides; a backward drag is
+     * positive and shows.
      */
-    fun reveal(delta: Float): Float {
-        if (ownHeightPx <= 0 || delta <= 0f) return 0f
+    fun consume(delta: Float): Float {
+        if (ownHeightPx <= 0 || delta == 0f) return 0f
         val range = ownHeightPx.toFloat()
         val current = shown.coerceIn(0f, 1f) * range
         val next = (current + delta).coerceIn(0f, range)
@@ -111,18 +113,18 @@ class ReadingBarState(private val now: () -> Long = { System.nanoTime() }) {
         samples.clear()
     }
 
-    /** The bar stands at once, for an arrival, a page turn back, or a return. */
+    /** The bar stands at once, for an arrival, a page turn, or a return. */
     fun showNow() {
         job?.cancel()
         samples.clear()
         shown = 1f
     }
 
-    /** The bar goes at once, for a turn forward: the reading owns the glass. */
-    fun hideNow() {
+    /** The reader asked for the bar with a tap. */
+    fun show(scope: CoroutineScope, reducedMotion: Boolean) {
         job?.cancel()
         samples.clear()
-        shown = 0f
+        job = scope.launch { animateTo(1f, reducedMotion, velocity = 0f) }
     }
 
     /** The finger lifted with the bar between its two ends. */
@@ -164,9 +166,7 @@ class ReadingBarState(private val now: () -> Long = { System.nanoTime() }) {
  * The bar's arithmetic, apart from its state so the JVM suite can pin it.
  *
  * The 0.5 split is the browser's own: a bar past its middle finishes opening
- * and a bar short of it finishes closing. The turn's own rule, forward away
- * and backward back, lives here too, so the reading is measured without a
- * screen (owner decision, 1.0; 0.8; 0.7).
+ * and a bar short of it finishes closing (owner decision, 1.1; 0.8; 0.7).
  */
 internal object ReadingBarRule {
 
@@ -188,14 +188,6 @@ internal object ReadingBarRule {
     /** Which end a released bar finishes at. */
     fun settleTarget(shown: Float): Float =
         if (shown.coerceIn(0f, 1f) >= SnapFraction) 1f else 0f
-
-    /**
-     * Whether the bar stands after a turn from [from] to [to]: a forward turn
-     * hides it, a backward turn brings it back, and a page that is already the
-     * reader's shows it. The turn is the reading's frequent move, so it is the
-     * turn that decides whether the foot is chrome or text (owner decision, 1.0).
-     */
-    fun showsAfterTurn(from: Int, to: Int): Boolean = to <= from
 
     /**
      * The finger's speed at release, in shares of the bar's travel per second:
@@ -227,10 +219,12 @@ internal data class TimedDelta(val delta: Float, val at: Long)
  * page's own (owner decision, 1.0; 0.8; 0.7).
  *
  * The bar is a band, not an overlay. Its visible height is the navigation band
- * plus the standing share of the row, and the content is pushed past the band
- * by the part that is away. When it is fully away, its semantics are
- * cleared, so TalkBack does not focus a control the reader cannot see. The
- * page's custom actions remain (owner decision, 0.9; 0.8).
+ * plus the standing share of the row, and the row's own height is measured on
+ * the row itself, never on a padded box: the navigation inset can be consumed
+ * before the bar, and subtracting it again once made the travel zero on a
+ * 3-button phone (owner decision, 1.1; 0.9; 0.8). When it is fully away, its
+ * semantics are cleared, so TalkBack does not focus a control the reader
+ * cannot see. The page's custom actions remain.
  */
 @Composable
 fun ReadingBar(
@@ -258,9 +252,8 @@ fun ReadingBar(
                 Modifier
                     .fillMaxWidth()
                     .background(palette.background)
-                    .navigationBarsPadding()
                     .then(if (away) Modifier.clearAndSetSemantics {} else Modifier)
-                    .onSizeChanged { onOwnHeight((it.height - navPx).coerceAtLeast(0)) },
+                    .onSizeChanged { onOwnHeight(it.height) },
                 contentAlignment = Alignment.Center,
             ) {
                 Row(
@@ -318,7 +311,7 @@ fun ReadingBar(
         val navBand = measurables[1].measure(
             constraints.copy(minHeight = 0, maxHeight = navPx)
         )
-        val own = (content.height - navPx).coerceAtLeast(0)
+        val own = content.height
         val visible = navPx + (own * reveal).roundToInt()
         layout(constraints.maxWidth, visible) {
             content.place(x = 0, y = -(own * (1f - reveal)).roundToInt())

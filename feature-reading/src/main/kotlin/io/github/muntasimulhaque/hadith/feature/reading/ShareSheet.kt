@@ -27,6 +27,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.muntasimulhaque.hadith.core.Book
@@ -52,21 +53,14 @@ data class ShareStrings(
 )
 
 /**
- * How many rows of the card the preview draws: more than any sheet can show at
- * half scale, and small enough that the bitmap stays a few megabytes.
- */
-private const val PREVIEW_ROWS = 3_072
-
-/**
  * The share sheet: the card as it will be sent, then two choices side by side,
- * Share text and Share image. The preview is the card's head at its own width,
- * framed in the card's corner; it never scrolls, because it is a hint of how
- * the picture opens and not the picture itself, and a card that runs past the
- * glass is cut at the sheet's edge rather than dragged under the reader's
- * thumb (owner decision, 1.0; 0.9 scrolled the whole card). The sheet draws no
- * dimensions and no title. Image sends one file; text sends the whole hadith.
- * The sheet prepares the card on IO and never blocks the frame
- * (owner decision, 0.9; 0.7).
+ * Share text and Share image. The preview is the **whole card**, scaled to fit
+ * the glass, so any hadith is shown entirely and nothing is cut; the longest
+ * card becomes a thumbnail, which is the card and not a crop
+ * (owner decision, 1.1; 1.0 showed the head and cut the rest). It never
+ * scrolls, and the sheet draws no dimensions and no title. Image sends one
+ * file; text sends the whole hadith. The sheet prepares the card and its
+ * preview on IO and never blocks the frame (owner decision, 0.9; 0.7).
  */
 @Composable
 fun ShareSheet(
@@ -88,11 +82,10 @@ fun ShareSheet(
 
     LaunchedEffect(hadith.reference.toString(), book?.number) {
         failed = false
+        preview = null
+        card = null
         try {
-            val built = withContext(Dispatchers.IO) { ShareCard.prepare(context, hadith, book) }
-            val image = withContext(Dispatchers.IO) { built.preview(PREVIEW_ROWS) }
-            card = built
-            preview = image
+            card = withContext(Dispatchers.IO) { ShareCard.prepare(context, hadith, book) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
@@ -118,22 +111,33 @@ fun ShareSheet(
                     .fillMaxWidth()
                     .weight(1f)
                     .clip(RoundedCornerShape(Space.cardCorner)),
-                contentAlignment = Alignment.TopCenter,
+                contentAlignment = Alignment.Center,
             ) {
-                // A card that fits its glass is drawn whole and centered; a card
-                // taller than the glass shows its head at its own width and is
-                // cut at the sheet's edge. Neither scrolls (owner decision, 1.0).
-                val fits = shown != null &&
-                    shown.height.toFloat() / shown.width * maxWidth.value <= maxHeight.value
+                // The preview is built for the box it will stand in: the
+                // whole card, scaled to fit, so nothing is cut (owner
+                // decision, 1.1).
+                val density = LocalDensity.current
+                val widthPx = with(density) { maxWidth.roundToPx() }
+                val heightPx = with(density) { maxHeight.roundToPx() }
+                LaunchedEffect(card, widthPx, heightPx) {
+                    val ready = card ?: return@LaunchedEffect
+                    if (widthPx <= 0 || heightPx <= 0) return@LaunchedEffect
+                    try {
+                        preview = withContext(Dispatchers.IO) { ready.preview(widthPx, heightPx) }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Throwable) {
+                        failed = true
+                        onFailed()
+                    }
+                }
                 val bitmap = shown?.bitmap
                 if (bitmap != null) {
                     Image(
                         bitmap = bitmap.asImageBitmap(),
                         contentDescription = strings.preview,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .align(if (fits) Alignment.Center else Alignment.TopCenter),
-                        contentScale = ContentScale.FillWidth,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Fit,
                     )
                 } else {
                     Box(

@@ -30,7 +30,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
@@ -67,13 +66,6 @@ import io.github.muntasimulhaque.hadith.ui.theme.uiRowTitle
 import io.github.muntasimulhaque.hadith.ui.theme.uiSearchField
 import io.github.muntasimulhaque.hadith.ui.theme.uiSnippetArabic
 import io.github.muntasimulhaque.hadith.ui.theme.uiSnippetEnglish
-
-/**
- * A sheet's row that answers a touch. The clip is what keeps the touch
- * feedback inside the row; without it the ripple is the layout's rectangle
- * (owner decision, 0.8; 1.0 gave the search rows the clip).
- */
-private fun Modifier.rowShape(): Modifier = clip(RoundedCornerShape(Space.buttonCorner))
 
 /** What the search sheet draws, handed from the app. */
 data class SearchUi(
@@ -131,6 +123,7 @@ fun SearchSheet(
         onDismiss = onDismiss,
         closeDescription = strings.close,
         full = true,
+        gutter = false,
         onExpanded = {
             if (focusOnOpen) {
                 focus.requestFocus()
@@ -140,6 +133,7 @@ fun SearchSheet(
     ) {
         Row(
             Modifier
+                .padding(horizontal = Space.sheet)
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
                 .background(palette.background, RoundedCornerShape(28.dp))
@@ -164,7 +158,13 @@ fun SearchSheet(
                         .semantics { contentDescription = strings.hint },
                 )
                 if (ui.query.isEmpty()) {
-                    Text(strings.hint, style = uiSearchField(), color = palette.muted)
+                    Text(
+                        strings.hint,
+                        style = uiSearchField(),
+                        color = palette.muted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
             if (ui.query.isNotEmpty()) {
@@ -172,7 +172,7 @@ fun SearchSheet(
             }
         }
         FlowRow(
-            Modifier.fillMaxWidth().padding(top = 8.dp).selectableGroup(),
+            Modifier.fillMaxWidth().padding(start = Space.sheet, end = Space.sheet, top = 8.dp).selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -189,14 +189,14 @@ fun SearchSheet(
             )
         }
         when {
-            ui.empty -> EmptyState(Modifier.weight(1f)) {
+            ui.empty -> EmptyState(Modifier.weight(1f).padding(horizontal = Space.sheet)) {
                 EmptyNote(strings.emptyTitle, strings.emptyBody, Modifier.padding(top = 16.dp))
             }
-            ui.failed -> EmptyState(Modifier.weight(1f)) {
+            ui.failed -> EmptyState(Modifier.weight(1f).padding(horizontal = Space.sheet)) {
                 EmptyNote(strings.failed, strings.failedBody)
                 TextButton(strings.retry, onRetry, Modifier.padding(top = 8.dp))
             }
-            ui.noMatches -> EmptyState(Modifier.weight(1f)) {
+            ui.noMatches -> EmptyState(Modifier.weight(1f).padding(horizontal = Space.sheet)) {
                 EmptyNote(strings.noMatches, strings.noMatchHint, Modifier.padding(top = 16.dp))
             }
             else -> LazyColumn(
@@ -205,7 +205,7 @@ fun SearchSheet(
                 verticalArrangement = Arrangement.spacedBy(Space.listGap),
             ) {
                 if (ui.collections.isNotEmpty()) {
-                    item(key = "h:collections") { SectionHead(strings.groupCollections) }
+                    item(key = "h:collections") { SectionHead(strings.groupCollections, Modifier.padding(horizontal = Space.sheet)) }
                     items(ui.collections, key = { "col:" + it.id }) { collection ->
                         CollectionResultRow(
                             collection = collection,
@@ -215,7 +215,7 @@ fun SearchSheet(
                     }
                 }
                 if (ui.books.isNotEmpty()) {
-                    item(key = "h:books") { SectionHead(strings.groupBooks) }
+                    item(key = "h:books") { SectionHead(strings.groupBooks, Modifier.padding(horizontal = Space.sheet)) }
                     items(ui.books.take(TITLE_LIMIT), key = { "book:" + it.collection.id + ":" + it.number }) { book ->
                         BookResultRow(
                             book = book,
@@ -225,7 +225,7 @@ fun SearchSheet(
                     }
                 }
                 if (ui.chapters.isNotEmpty()) {
-                    item(key = "h:chapters") { SectionHead(strings.groupChapters) }
+                    item(key = "h:chapters") { SectionHead(strings.groupChapters, Modifier.padding(horizontal = Space.sheet)) }
                     items(ui.chapters.take(TITLE_LIMIT), key = { "ch:" + it.collection.id + ":" + it.bookNumber + ":" + it.chapterId }) { chapter ->
                         ChapterResultRow(
                             chapter = chapter,
@@ -238,7 +238,7 @@ fun SearchSheet(
                     }
                 }
                 if (ui.jumps.isNotEmpty() || ui.results.isNotEmpty()) {
-                    item(key = "h:hadith") { SectionHead(strings.groupHadith) }
+                    item(key = "h:hadith") { SectionHead(strings.groupHadith, Modifier.padding(horizontal = Space.sheet)) }
                     items(ui.jumps, key = { "j:" + it.reference }) { hadith ->
                         JumpRow(hadith, ui, strings) { onOpen(hadith.reference) }
                     }
@@ -269,9 +269,8 @@ private fun CollectionResultRow(collection: Collection, title: String, onClick: 
         Modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 52.dp)
-            .rowShape()
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = 6.dp),
+            .padding(start = Space.sheet, end = Space.sheet, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(title, style = uiRowTitle(), color = palette.ink, modifier = Modifier.weight(1f))
@@ -286,9 +285,8 @@ private fun BookResultRow(book: Book, collection: String, onClick: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 52.dp)
-            .rowShape()
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = 6.dp),
+            .padding(start = Space.sheet, end = Space.sheet, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -322,9 +320,8 @@ private fun ChapterResultRow(
         Modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 64.dp)
-            .rowShape()
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = 6.dp),
+            .padding(start = Space.sheet, end = Space.sheet, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -363,9 +360,8 @@ private fun JumpRow(hadith: Hadith, ui: SearchUi, strings: SearchStrings, onClic
         Modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 52.dp)
-            .rowShape()
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = 6.dp),
+            .padding(start = Space.sheet, end = Space.sheet, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -385,9 +381,8 @@ private fun ResultRow(hit: SearchHit, ui: SearchUi, strings: SearchStrings, onCl
     Column(
         Modifier
             .fillMaxWidth()
-            .rowShape()
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = 6.dp),
+            .padding(start = Space.sheet, end = Space.sheet, top = 6.dp, bottom = 6.dp),
     ) {
         Text(title, style = uiNumber(), color = palette.muted)
         if (hit.chapterTitleEn.isNotBlank()) {

@@ -27,7 +27,7 @@ import java.io.OutputStream
 import java.util.zip.CRC32
 import java.util.zip.Deflater
 
-/** The preview of a card: the card's own dimensions, and a half-scale bitmap of its head. */
+/** The preview of a card: the card's own dimensions, and a bitmap of the whole card. */
 data class CardPreview(val bitmap: Bitmap, val width: Int, val height: Int)
 
 /**
@@ -72,7 +72,6 @@ object ShareCard {
     private const val ENGLISH_GAP = 24f
     private const val LANGUAGE_GAP = 64f
     private const val FLOOR_SCALE = 28f / ARABIC_SIZE
-    private const val PREVIEW_SCALE = 0.5f
 
     private data class Block(val text: String, val arabic: Boolean)
     internal data class Placed(val layout: StaticLayout, val top: Int)
@@ -91,20 +90,25 @@ object ShareCard {
         private val stem: String,
     ) {
         /**
-         * A half-scale bitmap of the card's head, [maxHeight] rows or fewer.
+         * The whole card, scaled to fit [maxWidthPx] by [maxHeightPx].
          *
-         * The sheet can show a few hundred rows, and the longest card is
-         * around 25,000: drawing the whole page at half scale to show its top
-         * would hold about 17MB for pixels nobody sees (owner decision, 1.0).
+         * The preview is the card and not its head, so any hadith is shown
+         * whole and nothing is cut. The bitmap is only as large as the glass
+         * it is drawn on: a 16,000 row card fitted to a 1,500 row sheet is a
+         * few hundred kilobytes, not the 70MB the full card would be (owner
+         * decision, 1.1; 1.0 showed the head and cut the rest).
          */
-        fun preview(maxHeight: Int = height): CardPreview {
-            val rows = maxHeight.coerceIn(1, height)
-            val w = (width * PREVIEW_SCALE).toInt().coerceAtLeast(1)
-            val h = (rows * PREVIEW_SCALE).toInt().coerceAtLeast(1)
+        fun preview(maxWidthPx: Int, maxHeightPx: Int): CardPreview {
+            val scale = minOf(
+                maxWidthPx.toFloat() / width,
+                maxHeightPx.toFloat() / height,
+            ).coerceIn(0.01f, 1f)
+            val w = (width * scale).toInt().coerceAtLeast(1)
+            val h = (height * scale).toInt().coerceAtLeast(1)
             val bitmap = createBitmap(w, h)
             val canvas = Canvas(bitmap)
             canvas.drawColor(PaperBackground.toArgb())
-            canvas.scale(PREVIEW_SCALE, PREVIEW_SCALE)
+            canvas.scale(scale, scale)
             draw(canvas)
             return CardPreview(bitmap, width, height)
         }

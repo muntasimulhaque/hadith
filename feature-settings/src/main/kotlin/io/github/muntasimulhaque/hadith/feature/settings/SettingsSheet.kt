@@ -238,8 +238,10 @@ private fun ReadingPreview(ui: SettingsUi, strings: SettingsStrings) {
 }
 
 /**
- * One of the three grounds, drawn as the page it is. The chosen one wears an
- * ink ring; the labels are the reader's words, not the storage values.
+ * One of the three grounds, drawn as the page it is. The chosen one wears the
+ * accent's ring; the labels are the reader's words, not the storage values.
+ * The swatch alone answers the touch, so the feedback is the swatch and not
+ * the label under it (owner decision, 1.1).
  */
 @Composable
 private fun RowScope.ThemeSwatch(
@@ -253,11 +255,7 @@ private fun RowScope.ThemeSwatch(
     val palette = LocalPalette.current
     val ring = if (selected) palette.teal else palette.controlOutline
     Column(
-        Modifier
-            .weight(1f)
-            .clip(RoundedCornerShape(Space.controlCorner))
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .semantics { contentDescription = label },
+        Modifier.weight(1f),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
@@ -265,7 +263,9 @@ private fun RowScope.ThemeSwatch(
                 .fillMaxWidth()
                 .height(40.dp)
                 .clip(RoundedCornerShape(Space.controlCorner))
-                .border(if (selected) 2.dp else 1.dp, ring, RoundedCornerShape(Space.controlCorner)),
+                .border(if (selected) 2.dp else 1.dp, ring, RoundedCornerShape(Space.controlCorner))
+                .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+                .semantics { contentDescription = label },
         ) {
             when {
                 selectedSystem -> Row(Modifier.fillMaxWidth().fillMaxHeight()) {
@@ -299,8 +299,9 @@ private fun RowScope.ThemeSwatch(
 /**
  * The five steps, drawn as five sizes of one letter. The chosen segment wears
  * the accent's wash, its ring, and its words: the reader sees the weight as
- * well as reads it, and the row holds no solid field. The shape is 40 dp inside
- * a 48 dp target, the text button's own rule (owner decision, 1.0; 0.9; 0.7).
+ * well as reads it, and the row holds no solid field. The segment is 40 dp and
+ * the touch feedback is that segment, not the 48 dp air around it; the text
+ * button's own rule (owner decision, 1.1; 1.0; 0.9; 0.7).
  */
 @Composable
 fun ScaleRow(step: Int, onStep: (Int) -> Unit, labelFormat: String) {
@@ -316,10 +317,7 @@ fun ScaleRow(step: Int, onStep: (Int) -> Unit, labelFormat: String) {
             Box(
                 Modifier
                     .weight(1f)
-                    .heightIn(min = 48.dp)
-                    .clip(RoundedCornerShape(Space.controlCorner))
-                    .selectable(selected = chosen, role = Role.RadioButton) { onStep(index) }
-                    .semantics { contentDescription = description },
+                    .heightIn(min = 48.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Box(
@@ -332,7 +330,9 @@ fun ScaleRow(step: Int, onStep: (Int) -> Unit, labelFormat: String) {
                             1.dp,
                             if (chosen) palette.teal else palette.controlOutline,
                             RoundedCornerShape(Space.controlCorner),
-                        ),
+                        )
+                        .selectable(selected = chosen, role = Role.RadioButton) { onStep(index) }
+                        .semantics { contentDescription = description },
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(

@@ -22,9 +22,10 @@ network connection: the whole text is on your phone from the first tap.
 
 The reading opens on the hadith you left, at the line you left, one hadith to
 a page, in the books' own order, with the authors' chapter titles in their
-place. A page turns with a swipe or an arrow, and the hadith's number stands at
-its foot. Save keeps a hadith for later, and Share makes it a picture you can
-send, with the Arabic, the English, and its reference on it.
+place. A page turns with a swipe or an arrow, and the book and the hadith's
+number stand at the head of the page. Save keeps a hadith for later, and Share
+makes it a picture or a text you can send, with the Arabic, the English, and
+its reference on it.
 
 Search any word in Arabic or English, with or without the vowel marks, and a
 reference such as Bukhari 1 or Muslim 8 goes straight to that hadith. A quoted
@@ -45,7 +46,9 @@ questions: muntasim.haque@gmail.com.
 
 **App icon:** play-store/icon-512.png (the Arch).
 **Feature graphic:** play-store/feature-graphic-1024x500.png.
-**Screenshots:** play-store/screenshots/ (phone, 1080 by 1920).
+**Screenshots:** play-store/screenshots/phone/ (1080 by 2280),
+`.../tablet7/` (1200 by 1920), and `.../tablet10/` (1800 by 2560), eight cards
+each. The frames they are composed from are in `play-store/frames/`.
 
 ## Data safety
 

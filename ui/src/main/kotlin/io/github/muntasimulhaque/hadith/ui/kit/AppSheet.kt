@@ -8,12 +8,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
@@ -53,9 +53,10 @@ import io.github.muntasimulhaque.hadith.ui.theme.uiMuted
  * 0.1 drew a close cross).
  *
  * The handle is a real 48 dp target, not a decorative pill, so a reader who
- * cannot swipe still has a single pointer out. Its target is the pill under
+ * cannot swipe still has a single pointer out. Its target is the mark under
  * the thumb and not the whole strip, so the touch feedback is the mark's own
- * shape instead of a band of the glass (owner decision, 1.0). The sheet's name
+ * shape instead of a band of the glass (owner decision, 1.1; 1.0 gave the
+ * target the strip's width). The sheet's name
  * is a pane
  * title for TalkBack and is never drawn; the one visible word in the header is
  * a small level label, a book's name above its chapters, and every other sheet
@@ -73,7 +74,10 @@ import io.github.muntasimulhaque.hadith.ui.theme.uiMuted
  *
  * The side gutter is 16 dp, closer to the edge than the reading's page, and
  * the content is capped to the reading's measure on a wide window. The list
- * gets the width; the text does not become a wall (owner decision, 0.8).
+ * gets the width; the text does not become a wall (owner decision, 0.8). A
+ * sheet whose rows must span the glass, like Search's results, sets
+ * [gutter] false and gives the gutter to its own rows, so a result is a
+ * rectangle of the page and not a narrow card (owner decision, 1.1).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -89,6 +93,7 @@ fun AppSheet(
     scrim: Color? = null,
     onExpanded: () -> Unit = {},
     scroll: Boolean = false,
+    gutter: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val palette = LocalPalette.current
@@ -114,8 +119,7 @@ fun AppSheet(
             ) {
                 Box(
                     Modifier
-                        .width(96.dp)
-                        .fillMaxHeight()
+                        .size(Space.icon)
                         .clip(CircleShape)
                         .clickable(role = Role.Button, onClick = onDismiss)
                         .semantics {
@@ -150,7 +154,7 @@ fun AppSheet(
                     .semantics {
                         if (name != null) this.paneTitle = name
                     }
-                    .padding(horizontal = Space.sheet),
+                    .padding(horizontal = if (gutter) Space.sheet else 0.dp),
                 verticalArrangement = Arrangement.Top,
             ) {
                 if (title != null || onBack != null || trailing != null) {

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="search_sheet_name">Search</string>
-    <string name="search_hint">Search a word, a book, or a reference</string>
+    <string name="search_hint">Search a word</string>
     <string name="search_clear">Clear the text</string>
     <string name="search_empty_title">Search the hadith</string>
     <string name="search_empty_body">A word, a book, a chapter, or a reference such as Bukhari 1.</string>

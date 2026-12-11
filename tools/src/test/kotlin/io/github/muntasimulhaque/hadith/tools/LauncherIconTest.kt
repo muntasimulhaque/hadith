@@ -11,11 +11,10 @@ import kotlin.math.sqrt
  *
  * A launcher draws the inner 72 of an adaptive layer's 108 units and masks
  * away the rest, so a foreground drawn on the store icon's grid arrives at 1.5
- * times the store's proportion: the arch filled 78 percent of the tile against
- * 52 percent in the store, and its shoulders touched the mask. The foreground
- * is therefore drawn at 72/108 about the canvas center, and this test reads
- * the generated vector itself, because that file is what the launcher draws
- * (owner decision, 1.0).
+ * times the store's proportion. The foreground is therefore drawn at 72/108
+ * about the canvas center, and this test reads the generated vector itself,
+ * because that file is what the launcher draws (owner decision, 1.0; 1.1
+ * enlarged the mark by a tenth and gave the notification a solid silhouette).
  */
 class LauncherIconTest {
 
@@ -23,7 +22,7 @@ class LauncherIconTest {
         if (it.name == "tools") it.parentFile else it
     }
 
-    /** The arch's box on the layer's 108 unit grid, read off the vector. */
+    /** The first path's box on the generated vector's own grid. */
     private fun box(path: String): List<Double> {
         val file = File(root, "app/src/main/res/drawable/" + path)
         val data = Regex("android:pathData=\"([^\"]+)\"")
@@ -40,12 +39,18 @@ class LauncherIconTest {
         return listOf(xs.min(), xs.max(), ys.min(), ys.max())
     }
 
+    /** How many paths a generated vector carries. */
+    private fun paths(path: String): Int {
+        val file = File(root, "app/src/main/res/drawable/" + path)
+        return Regex("android:pathData=\"").findAll(file.readText()).count()
+    }
+
     @Test
     fun `the launcher's arch is the store's arch inside the visible window`() {
         val window = 72.0 / 108.0
         val (left, right, top, bottom) = box("ic_launcher_foreground.xml")
-        assertEquals("the arch is 40 of the store's units wide", 40 * window, right - left, 0.02)
-        assertEquals("the arch is 53 of the store's units tall", 53 * window, bottom - top, 0.02)
+        assertEquals("the arch is 44 of the store's units wide", 44 * window, right - left, 0.02)
+        assertEquals("the arch is 58.3 of the store's units tall", 58.3 * window, bottom - top, 0.02)
         assertEquals("the arch is centered on the canvas", 54.0, (left + right) / 2, 0.02)
     }
 
@@ -63,6 +68,32 @@ class LauncherIconTest {
             "the themed icon is the same drawing as the launcher's",
             box("ic_launcher_foreground.xml"),
             box("ic_launcher_monochrome.xml"),
+        )
+    }
+
+    @Test
+    fun `the notification is one solid arch that fills its own square`() {
+        val (left, right, top, bottom) = box("ic_mark.xml")
+        assertEquals("the icon is 20 of its 24 units wide", 20.0, right - left, 0.02)
+        assertEquals("the icon is 21.5 of its 24 units tall", 21.5, bottom - top, 0.02)
+        assertEquals("the icon is centered", 12.0, (left + right) / 2, 0.02)
+        assertEquals("the mark is a silhouette, not an outline and a bar", 1, paths("ic_mark.xml"))
+    }
+
+    @Test
+    fun `the splash draws the store's arch whole`() {
+        val (left, right, top, bottom) = box("ic_splash.xml")
+        assertEquals("the arch is 44 of the store's units wide", 44.0, right - left, 0.02)
+        assertEquals("the arch is 58.3 of the store's units tall", 58.3, bottom - top, 0.02)
+        assertEquals("the arch is centered", 54.0, (left + right) / 2, 0.02)
+    }
+
+    @Test
+    fun `the night splash is the same arch`() {
+        assertEquals(
+            "the night splash is not a second drawing",
+            box("ic_splash.xml"),
+            box("../drawable-night/ic_splash.xml"),
         )
     }
 }

@@ -572,12 +572,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
             } else {
                 graph.fast.save(reference)
+                // The filled bookmark is the cue; a sentence on top of it was
+                // a second confirmation of the same act (owner decision, 1.1).
                 _state.update {
-                    it.copy(
-                        saved = graph.fast.saved().map { saved -> saved.toString() },
-                        snackbar = app.getString(ReadingR.string.saved_added),
-                        snackbarUndo = null,
-                    )
+                    it.copy(saved = graph.fast.saved().map { saved -> saved.toString() })
                 }
             }
             loadSaved()
@@ -594,7 +592,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _state.update {
                 it.copy(
                     saved = graph.fast.saved().map { saved -> saved.toString() },
-                    snackbar = app.getString(ReadingR.string.saved_added),
+                    snackbar = null,
                     snackbarUndo = null,
                 )
             }

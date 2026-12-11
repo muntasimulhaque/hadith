@@ -1,10 +1,8 @@
 package io.github.muntasimulhaque.hadith.feature.reading
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -24,6 +22,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -32,7 +32,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.muntasimulhaque.hadith.core.Book
 import io.github.muntasimulhaque.hadith.core.Chapter
@@ -87,6 +86,7 @@ fun ReadingPageView(
     onOffset: (Int) -> Unit,
     onPrevious: (() -> Unit)? = null,
     onNext: (() -> Unit)? = null,
+    onShowBar: () -> Unit = {},
     onBarScroll: (Float) -> Float = { 0f },
     onBarSettled: () -> Unit = {},
 ) {
@@ -127,10 +127,15 @@ fun ReadingPageView(
 
     // A gesture needs a single-pointer alternative: a reader who cannot swipe
     // finds the same two moves as actions on the page itself, without
-    // reaching back to the toolbar (owner decision, 0.6).
+    // reaching back to the toolbar (owner decision, 0.6). The bar is the
+    // page's own chrome, so the page also carries the way back to it: a tap
+    // on the paper, and the same action for a screen reader
+    // (owner decision, 1.1; 0.9 had no tap).
     val previousLabel = stringResource(R.string.reading_previous)
     val nextLabel = stringResource(R.string.reading_next)
+    val showBarLabel = stringResource(R.string.reading_show_bar)
     val actions = buildList {
+        add(CustomAccessibilityAction(showBarLabel) { onShowBar(); true })
         if (onPrevious != null) add(CustomAccessibilityAction(previousLabel) { onPrevious(); true })
         if (onNext != null) add(CustomAccessibilityAction(nextLabel) { onNext(); true })
     }
@@ -138,6 +143,7 @@ fun ReadingPageView(
         Modifier
             .fillMaxSize()
             .background(palette.background)
+            .pointerInput(Unit) { detectTapGestures(onTap = { onShowBar() }) }
             .semantics { if (actions.isNotEmpty()) customActions = actions },
         contentAlignment = Alignment.TopCenter,
     ) {
@@ -191,36 +197,40 @@ fun ReadingPageView(
 
 /**
  * The page's running head: the collection, the book, and the hadith's number
- * on one line. The number is a fixed end of the line, measured before the
- * title, so the title ellipsizes and the number never does. It is metadata,
- * not a heading, so it is Inter and muted, the number in the same ink as the
- * rest (owner decision, 0.9; 0.8; 0.7).
+ * as one centered line. It is metadata, not a heading, so it is Inter and
+ * muted, the number in the same ink as the rest (owner decision, 0.9; 0.8;
+ * 0.7). The line wraps when a long book needs it; nothing is ellipsized, and
+ * the number is not cut (owner decision, 1.1; 0.9 made the number a fixed end
+ * and cut the title).
  */
 @Composable
 fun ReadingRunningHead(collection: String, book: String?, number: String) {
-    val palette = LocalPalette.current
-    val title = if (book.isNullOrBlank()) collection else collection + " · " + book
-    Row(
-        Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            title,
-            style = runningHead(),
-            color = palette.muted,
-            textAlign = TextAlign.Start,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false),
-        )
-        Text(
-            " · " + stringResource(R.string.reading_hadith_number, number),
-            style = runningHead(),
-            color = palette.muted,
-            maxLines = 1,
-        )
+    Text(
+        runningHeadText(
+            collection = collection,
+            book = book,
+            number = stringResource(R.string.reading_hadith_number, number),
+        ),
+        style = runningHead(),
+        color = LocalPalette.current.muted,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+/**
+ * The head's one string. The spaces around a middot are no-break, so a line
+ * never opens with a separator, and the number is no-break too, so it is never
+ * split: the title wraps and the whole credential moves with the last word
+ * before it (owner decision, 1.1).
+ */
+fun runningHeadText(collection: String, book: String?, number: String): String {
+    val head = if (book.isNullOrBlank()) {
+        collection
+    } else {
+        collection + "\u00A0· " + book
     }
+    return head + "\u00A0·\u00A0" + number.replace(" ", "\u00A0")
 }
 
 /**

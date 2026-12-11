@@ -170,13 +170,13 @@ as a dead letter.
 | `feature-settings/` | the reading controls over a live preview, the daily hadith, Settings, About, and Privacy |
 | `app/` | the shell: the activity, the view model that holds the one state, the last read history, and the open sheet, the screen that composes the features and hosts the sheets, the share choice, the daily hadith's scheduler, worker, receiver, and notification, the frozen names |
 | `benchmark/` | the macrobenchmark module and the baseline profile generator, run on the owner's emulator |
-| `tools/` | the offline pipeline (`--args="help"` lists it): `fetch` reads Sunnah.com's API and `fetch --dev` the two public sets for the development database, `build` writes the database and the manifest, `checkdb` and `search` are the content gates, `icon` draws the mark, `graphic` draws the store's feature graphic |
+| `tools/` | the offline pipeline (`--args="help"` lists it): `fetch` reads Sunnah.com's API and `fetch --dev` the two public sets for the development database, `build` writes the database and the manifest, `checkdb` and `search` are the content gates, `icon` draws the mark, `graphic` draws the store's feature graphic, `cards` composes the store cards from the captured frames |
 | `play-store/aab/` | the one bundle staged for the store, named for its version, with its `.sha256`; gitignored |
 | `content/` | the built `hadith.db` and its `manifest.json` and `audit-report.md` (all build outputs, gitignored); `verification.md`, the proof of the fetched content; `raw/` is local and gitignored and holds every API response the database was built from |
 | `licenses/` | the SIL Open Font License 1.1 the font families ship under, and `content/permissions/` with every publisher's written permission and its request |
-| `play-store/` | the listing, the icon, the feature graphic, the screenshots |
+| `play-store/` | the listing, the icon, the feature graphic, the frames, and the store cards, eight per form factor: phone, 7 inch, and 10 inch |
 | `docs/` | the Pages site and the privacy policy Play links to; Pages serves `main` at `/docs`, at https://muntasimulhaque.github.io/hadith/privacy.html, and that page must answer 200 before a store submission |
-| `.github/workflows/` | `build.yml` (gates, then the signed bundle), `screenshots.yml` (dispatch-only capture signal; the store set is local) |
+| `.github/workflows/` | `build.yml` (gates, then the signed bundle); the store capture is local and has no workflow |
 
 ## Where the rest lives
 
@@ -233,38 +233,39 @@ as a dead letter.
 - **the bar**: the page's one bar at the foot: the previous page at the left,
   Contents, Search, the hadith's Save and Share, and Settings in the middle,
   and the next page at the right. It holds no title; the page's running head
-  says where the reader is. A forward turn puts it away, a backward turn and
-  every arrival bring it back, and a backward drag brings it back by hand; a
-  turn the bar's own arrows make keeps it standing, since they are the
-  single-pointer reader's road forward, and a forward drag is the page's own
-  and is never spent on the bar. The page ends
-  at the bar's top, so nothing floats over the text (owner decision, 1.0; 0.9;
-  0.8; 0.7 had a toolbar and a foot turn).
+  says where the reader is. The reader's drag spends it, forward or back: a
+  forward drag shrinks the row before the page moves, and a backward drag
+  brings it back before the page moves. A page turn is an arrival and stands
+  it, and a tap on the page, or the page's "Show the bar" action, brings it
+  back. The page ends at the bar's top, so nothing floats over the text
+  (owner decision, 1.1; 1.0; 0.9; 0.8; 0.7 had a toolbar and a foot turn).
 - **the turn**: the previous and next arrows at the ends of the page's one bar.
   The swipe is the reading's frequent move; the arrows are the single-pointer
   alternative, and the page's custom actions are the accessibility alternative
   (owner decision, 0.8; 0.7 put the turn at the foot).
 - **the running head**: the page's quiet first line, the collection, the book,
-  and the hadith's number on one centered line, all in muted ink, inside the
-  text and scrolling with it. The number is a fixed end of the line and is
-  never ellipsized; the title may be. It is the page's own number, not a folio
-  at the foot (owner decision, 0.9; 0.8; 0.7 put the number on a second line).
+  and the hadith's number as one centered line, all in muted ink, inside the
+  text and scrolling with it. The line wraps when a long book needs it; nothing
+  is ellipsized and the number is never split. It is the page's own number, not
+  a folio at the foot (owner decision, 1.1; 0.9; 0.8; 0.7 put the number on a
+  second line).
 - **the share card**: the hadith as one picture, 1080 wide, the Arabic then the
   English, and at its head one rubric read at the card's scale: the collection,
   the book, the number, and the grade, separated by the app's middot, wrapping
   when a long book name needs it and never cut. One image whose height grows
   with the hadith and never cuts the text, and nothing at its foot. The card is
   drawn in bands when it is long, so the app never holds the whole page; the
-  sheet's preview is the card's head, fitted to the glass and never scrolled.
-  The text share carries the same hadith, rubric first (owner decision, 1.0;
-  0.7; 0.6 made a set).
+  sheet's preview is the whole card, scaled to fit the glass and never
+  scrolled. The text share carries the same hadith, rubric first (owner
+  decision, 1.1; 1.0; 0.7; 0.6 made a set).
 - **Contents**: the sheet that holds the four doors (the two collections, Last
   Read, and Saved), then a book's chapters, one level at a time. It opens on
   the reader's own collection, with the four doors as the first thing; the four
-  stand on one line, the two collections by their common names. It has no
-  visible title and no search glyph; a book's chapters keep the book's name as
-  a small level label, and the current book and chapter are marked (owner
-  decision, 0.9; 0.8; 0.7).
+  doors wear the collections' full names and scroll sideways when a phone
+  cannot hold them, and a tablet centers them. It has no visible title and no
+  search glyph; a book's chapters keep the book's name as a small level label,
+  and the current book and chapter are marked (owner decision, 1.1; 0.9; 0.8;
+  0.7).
 - **Last Read**: the reader's last 20 places, newest first, kept on the phone
   as references. A row names the collection, the book, and the number on one
   line, then previews the first lines; the current place is marked. Tapping
@@ -276,10 +277,10 @@ as a dead letter.
   0.7).
 - **the text button**: `ui`'s one shape for a word that acts. A heading, a
   name, or a label is bare type; a word that answers a touch is a 40 dp pill
-  inside a 48 dp target, a chosen tab among words wears the accent's wash, its
-  ring, and its words, and the share sheet's image act is the app's one solid
-  field, in the accent; a row that answers a touch carries a chevron (owner
-  decision, 1.0; 0.9; 0.8; 0.7; 0.1).
+  inside a 48 dp target, a chosen tab among words wears the accent's wash and
+  its words, and the share sheet's image act is the app's one solid field, in
+  the accent; a row that answers a touch carries a chevron (owner decision,
+  1.1; 1.0; 0.9; 0.8; 0.7; 0.1).
 - **the first paint**: the paper page the reader sees while the database is
   copied, once per install and once per content update.
 - **the fixture**: the small database `tools` builds from the JSON under
@@ -304,14 +305,30 @@ as a dead letter.
   store's proportion, its shoulders against the mask. The foreground is drawn
   at 72/108 about the canvas center, from the same arch and the same stadium
   the store icon draws, and `LauncherIconTest` reads the generated vector and
-  measures it (owner decision, 1.0).
+  measures it. The 1.1 arch is 44 by 58.3 of the store's 108 units, a tenth
+  larger than 1.0 and still inside the 66 unit safe circle (owner decision,
+  1.1; 1.0).
+- **A notification mark is a silhouette, not a line drawing.** The 1.0 small
+  icon was an outline of the arch with the chapter's rule across its middle;
+  at 24 dp the outline's two legs and the bar read as the letter A, and the
+  art filled only 37 percent of the box. The mark is one solid arch, no bar,
+  20 by 21.5 of its 24 units, on its own 24 unit grid, and `LauncherIconTest`
+  holds it (owner decision, 1.1).
+- **A bar's own height is its row, never the padded box minus a raw inset.**
+  The navigation inset can be consumed before the bar (the reading's status
+  padding, a sheet, a dialog), so `navigationBarsPadding()` measures zero
+  while `WindowInsets.navigationBars` still has the raw height. The 1.0 bar
+  subtracted that raw inset from the padded box; with 3-button navigation the
+  row measured 126 px and the inset 126 px, `ownHeightPx` became 0, and no
+  backward drag could reveal the bar. Measure the row, and keep the nav band
+  as the bar's second child (owner decision, 1.1).
 - **A ripple is clipped by the clip before it, never by the shape painted after
   it.** `.clickable().clip(shape)` is a rectangle flash on a rounded row, so
   `.clip(shape)` belongs before `background` and the interaction; and a 48 dp
-  target under a 32 dp chip paints a 48 dp ripple. Rows wear
-  `Space.buttonCorner`, the sheet's handle target is the pill under the thumb,
-  and the search filter is the text button rather than a shape of its own
-  (owner decision, 0.8; 1.0).
+  target under a 32 dp chip paints a 48 dp ripple. The settings scale segments
+  and theme swatches put the selection on the 40 dp shape, not the 48 dp row,
+  the sheet's handle target is its 48 dp mark, and the search filter is the
+  text button rather than a shape of its own (owner decision, 0.8; 1.1; 1.0).
 - **Material's sheet owns the bottom inset, and a body must not scroll under
   it.** Material3 1.5 pads a modal sheet's content by
   `BottomSheetDefaults.modalWindowInsets` and consumes it, so an app
@@ -319,7 +336,11 @@ as a dead letter.
   `verticalScroll` it is worse than useless, because the scroll's viewport then
   runs to the glass's edge and the last line passes under the gesture bar. The
   inset belongs to the sheet's edge, before the scroll, and the prose sheets
-  open expanded (owner decision, 1.0).
+  open expanded. A partially expanded sheet does not clear the bar: the hour
+  picker at 1.0 opened half expanded and its last row sat under the gesture
+  bar even at the end of a scroll, so a sheet that owns a control opens
+  expanded and a scrollable body keeps its own raw navigation clearance
+  (owner decision, 1.1; 1.0).
 - **A list's air is one number.** A place, a result, a book, and a chapter are
   rows of one list: `Space.listGap` is the air between two of them, and each
   row carries one padding, so no list invents its own rhythm. A list of rows
@@ -575,6 +596,7 @@ request to Sunnah.com.
 ./gradlew :tools:run --args="checkdb"        # the content gate build.yml runs
 ./gradlew :tools:run --args="search"         # the searches build.yml runs
 ./gradlew :tools:run --args="help"           # the content pipeline, every step
+./gradlew :tools:run --args="cards --check"  # the store cards, after the frames are captured
 ./gradlew :app:connectedDebugAndroidTest   # the owner's emulator, never a gate
 ./gradlew :app:generateBaselineProfile     # the owner's emulator, on the upload-key install, before the bundle
 ```
@@ -615,11 +637,30 @@ A release is three steps and no more.
    downloadable from that run by their hash (owner decision, 0.7). This path
    holds while every database the app carries is public, which it is.
 
-When a visible surface changed, capture the store set on the owner's emulator
-by hand (`adb exec-out screencap -p > play-store/screenshots/<name>.png`
-for each frame), read the frames, and commit them to
-`play-store/screenshots/`, where the listing finds them. When no
-visible surface changed, the committed set stands.
+When a visible surface changed, capture the eight frames on the three
+form factors by hand, compose the cards, and commit both sets:
+
+1. Phone: `quran_phone`, 1080 by 2280.
+2. 7 inch: `quran_tablet7` with `adb shell wm size 1200x1920` and
+   `adb shell wm density 320`, the same 600 dp page.
+3. 10 inch: `quran_tablet10` stood up in portrait with
+   `adb shell settings put system accelerometer_rotation 0` then
+   `adb shell settings put system user_rotation 1`, 1800 by 2560.
+
+On the 10 inch, disable the Google app for the capture
+(`adb shell pm disable-user --user 0 com.google.android.googlequicksearchbox`);
+its Assistant panel is not the app and never reaches a card. The cards drop
+each form's system bar: the phone's 3-button bar is 126 px and the tablets'
+gesture bar 48 px.
+
+Each frame is `adb exec-out screencap -p > play-store/frames/<form>/<name>.png`.
+The eight are `01-reading`, `02-search`, `03-contents`, `04-chapters`,
+`05-saved`, `06-daily`, `07-night`, and `08-share`, and the listing carries
+their words. Then `./gradlew :tools:run --args="cards"` writes
+`play-store/screenshots/<form>/`, and
+`./gradlew :tools:run --args="cards --check"` proves the committed set. Read
+the cards, and commit the frames and the cards. When no visible surface
+changed, the committed sets stand.
 
 The baseline profile is cut before the bundle, from an install signed with the
 upload key, and the task's output and the profile file's diff are read. Every

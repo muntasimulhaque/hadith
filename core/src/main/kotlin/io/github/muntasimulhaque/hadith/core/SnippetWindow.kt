@@ -10,7 +10,9 @@ import kotlin.math.min
  * paragraph gap in three lines would spend two of them on nothing and push
  * the found word out of view (owner decision, 0.5). The window starts a few
  * words before the first match, the whitespace inside it collapses to single
- * spaces, and the found ranges move with the letters they name.
+ * spaces, and the found ranges move with the letters they name. A window that
+ * starts in the middle of the text opens with an ellipsis, so an excerpt is
+ * never mistaken for the beginning of the hadith (owner decision, 1.1).
  */
 data class SnippetWindow(val text: String, val ranges: List<IntRange>)
 
@@ -31,12 +33,14 @@ fun snippetWindow(text: String, ranges: List<IntRange>, lead: Int = 48): Snippet
         start = if (boundary > 0) boundary + 1 else start
     }
     val body = collapse(text, start, text.length)
+    val prefix = if (start > 0) "… " else ""
+    val shift = prefix.length
     val mapped = found.mapNotNull { range ->
-        val from = body.map[range.first - start]
-        val to = body.map[min(range.last + 1, text.length) - start]
+        val from = body.map[range.first - start] + shift
+        val to = body.map[min(range.last + 1, text.length) - start] + shift
         if (to > from) from until to else null
     }
-    return SnippetWindow(body.text, mapped)
+    return SnippetWindow(prefix + body.text, mapped)
 }
 
 private class Collapsed(val text: String, val map: IntArray)

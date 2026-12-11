@@ -15,13 +15,18 @@ import javax.imageio.ImageIO
 /**
  * The mark: the Arch.
  *
- * A pointed arch on the verdigris of the app's own pigment, the way a
- * manuscript opens a chapter. It is the app's one mark: the owner chose it
- * over the chain of links on 9 December 2026, and the chain is gone from the
- * tree. Every surface is generated from this drawing, the store icon, the
- * launcher's adaptive layers and monochrome, and the five legacy tiles, so no
- * two surfaces drift (owner decision, 0.1; 0.6 turned the field from leather
- * red to verdigris, so the mark belongs to this app and not to the Quran's).
+ * A pointed arch on the verdigris of the app's own pigment: the bāb, the gate
+ * a manuscript opens a chapter with, and the rule inside it the chapter's
+ * rule. It says a book opened at a chapter, which is the reading, and the
+ * four doors of Contents answer it. It is the app's one mark: the owner chose
+ * it over the chain of links on 9 December 2026, because a hadith is a text
+ * with an isnād and not a hyperlink, and the chain is gone from the tree.
+ * Every surface is generated from this drawing, the store icon, the
+ * launcher's adaptive layers and monochrome, the splash, the notification's
+ * silhouette, and the five legacy tiles, so no two surfaces drift (owner
+ * decision, 0.1; 0.6 turned the field from leather red to verdigris, so the
+ * mark belongs to this app and not to the Quran's; 1.1 enlarged the mark by
+ * a tenth and made the notification a solid silhouette).
  */
 class Icon(private val root: File) {
 
@@ -39,7 +44,10 @@ class Icon(private val root: File) {
      * there against 52 percent in the store, and its shoulders touched the
      * mask. Every adaptive layer is drawn at this scale about the canvas
      * center, so the launcher and the store carry one mark at one proportion,
-     * and `LauncherIconTest` measures it (owner decision, 1.0).
+     * and `LauncherIconTest` measures it (owner decision, 1.0). The arch is 44
+     * of the store's 108 units wide and 58.3 tall, 41 and 54 percent, a tenth
+     * more than the 1.0 mark and still inside the 66 unit safe circle (owner
+     * decision, 1.1).
      */
     private val window = 72.0 / 108.0
 
@@ -97,8 +105,14 @@ class Icon(private val root: File) {
             ImageIO.write(draw(size), "png", File(dir, "ic_launcher.png"))
             ImageIO.write(round(draw(size)), "png", File(dir, "ic_launcher_round.png"))
         }
-        // The notification's mark is the same arch, one colour, 24 units.
+        // The notification's mark is the same arch, one colour, on the
+        // notification's own 24 unit grid: a solid gate, no rule, so it cannot
+        // read as the letter A at the status bar's size (owner decision, 1.1).
         File(root, "app/src/main/res/drawable/ic_mark.xml").writeText(notificationMark())
+        // The splash is the same arch, whole, on the page's own ground.
+        File(root, "app/src/main/res/drawable-night").mkdirs()
+        File(root, "app/src/main/res/drawable/ic_splash.xml").writeText(splash(night = false))
+        File(root, "app/src/main/res/drawable-night/ic_splash.xml").writeText(splash(night = true))
         println("icon: drawn")
         return 0
     }
@@ -140,11 +154,11 @@ class Icon(private val root: File) {
         fun x(value: Double) = (54 + (value - 54) * scale) * unit
         fun y(value: Double) = (54 + (value - 54) * scale) * unit
         val path = java.awt.geom.Path2D.Double()
-        path.moveTo(x(34.0), y(80.0))
-        path.lineTo(x(34.0), y(48.0))
-        path.quadTo(x(34.0), y(33.0), x(54.0), y(27.0))
-        path.quadTo(x(74.0), y(33.0), x(74.0), y(48.0))
-        path.lineTo(x(74.0), y(80.0))
+        path.moveTo(x(32.0), y(82.6))
+        path.lineTo(x(32.0), y(47.4))
+        path.quadTo(x(32.0), y(30.9), x(54.0), y(24.3))
+        path.quadTo(x(76.0), y(30.9), x(76.0), y(47.4))
+        path.lineTo(x(76.0), y(82.6))
         path.closePath()
         return path
     }
@@ -153,8 +167,8 @@ class Icon(private val root: File) {
     private fun bar(unit: Double, scale: Double = 1.0): RoundRectangle2D.Double {
         fun x(value: Double) = (54 + (value - 54) * scale) * unit
         fun y(value: Double) = (54 + (value - 54) * scale) * unit
-        val height = 4 * scale * unit
-        return RoundRectangle2D.Double(x(42.0), y(56.0), 24 * scale * unit, height, height, height)
+        val height = 4.4 * scale * unit
+        return RoundRectangle2D.Double(x(40.8), y(56.2), 26.4 * scale * unit, height, height, height)
     }
 
     /**
@@ -167,16 +181,16 @@ class Icon(private val root: File) {
         val paperColor = if (monochrome) "#FFFFFFFF" else "#FFF6F1E6"
         fun point(value: Double): String = number(54 + (value - 54) * window)
         fun length(value: Double): String = number(value * window)
-        val arch = "M" + point(34.0) + "," + point(80.0) +
-            " L" + point(34.0) + "," + point(48.0) +
-            " Q" + point(34.0) + "," + point(33.0) + " " + point(54.0) + "," + point(27.0) +
-            " Q" + point(74.0) + "," + point(33.0) + " " + point(74.0) + "," + point(48.0) +
-            " L" + point(74.0) + "," + point(80.0) + " Z"
-        val rule = "M" + point(44.0) + "," + point(56.0) +
-            " L" + point(64.0) + "," + point(56.0) +
-            " A" + length(2.0) + "," + length(2.0) + " 0 0 1 " + point(64.0) + "," + point(60.0) +
-            " L" + point(44.0) + "," + point(60.0) +
-            " A" + length(2.0) + "," + length(2.0) + " 0 0 1 " + point(44.0) + "," + point(56.0) + " Z"
+        val arch = "M" + point(32.0) + "," + point(82.6) +
+            " L" + point(32.0) + "," + point(47.4) +
+            " Q" + point(32.0) + "," + point(30.9) + " " + point(54.0) + "," + point(24.3) +
+            " Q" + point(76.0) + "," + point(30.9) + " " + point(76.0) + "," + point(47.4) +
+            " L" + point(76.0) + "," + point(82.6) + " Z"
+        val rule = "M" + point(43.0) + "," + point(56.2) +
+            " L" + point(65.0) + "," + point(56.2) +
+            " A" + length(2.2) + "," + length(2.2) + " 0 0 1 " + point(65.0) + "," + point(60.6) +
+            " L" + point(43.0) + "," + point(60.6) +
+            " A" + length(2.2) + "," + length(2.2) + " 0 0 1 " + point(43.0) + "," + point(56.2) + " Z"
         return """
             <?xml version="1.0" encoding="utf-8"?>
             <vector xmlns:android="http://schemas.android.com/apk/res/android"
@@ -201,21 +215,42 @@ class Icon(private val root: File) {
         return String.format(Locale.US, "%.2f", rounded).trimEnd('0').trimEnd('.')
     }
 
+    /**
+     * The notification's mark: the arch as one solid silhouette on its own 24
+     * unit grid. The 1.0 mark was an outline with the chapter's rule across the
+     * middle, which at the status bar's size is the letter A
+     * (owner decision, 1.1). It fills the optical square: 20 of 24 wide and
+     * 21.5 tall.
+     */
     private fun notificationMark(): String = """
         <?xml version="1.0" encoding="utf-8"?>
         <vector xmlns:android="http://schemas.android.com/apk/res/android"
             android:width="24dp"
             android:height="24dp"
-            android:viewportWidth="108"
-            android:viewportHeight="108">
+            android:viewportWidth="24"
+            android:viewportHeight="24">
             <path
                 android:fillColor="#FFFFFFFF"
-                android:pathData="M34,84 L34,46 C34,30 44,24 54,24 C64,24 74,30 74,46 L74,84 L66,84 L66,48 C66,38 61,33 54,33 C47,33 42,38 42,48 L42,84 Z" />
-            <path
-                android:fillColor="#FFFFFFFF"
-                android:pathData="M45,52 L63,52 L63,60 L45,60 Z" />
+                android:pathData="M2,23 L2,9.5 Q2,3.2 12,1.5 Q22,3.2 22,9.5 L22,23 Z" />
         </vector>
     """.trimIndent() + "\n"
+
+    /** The splash: the arch, whole, on the page's ground; no rule at this size. */
+    private fun splash(night: Boolean): String {
+        val color = if (night) "#FF93C9C3" else "#FF1F5A56"
+        return """
+            <?xml version="1.0" encoding="utf-8"?>
+            <vector xmlns:android="http://schemas.android.com/apk/res/android"
+                android:width="108dp"
+                android:height="108dp"
+                android:viewportWidth="108"
+                android:viewportHeight="108">
+                <path
+                    android:fillColor="$color"
+                    android:pathData="M32,82.6 L32,47.4 Q32,30.9 54,24.3 Q76,30.9 76,47.4 L76,82.6 Z" />
+            </vector>
+        """.trimIndent() + "\n"
+    }
 
     private fun same(a: BufferedImage, b: BufferedImage): Boolean {
         if (a.width != b.width || a.height != b.height) return false

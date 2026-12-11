@@ -4,6 +4,76 @@ Every release of Hadith: The Prophet's Guidance, newest first, the current
 release included. The reason a decision was made lives in the KDoc beside the
 code it decided, tagged `owner decision`, and in `git log`.
 
+## 1.1
+
+**1.1 gives the page back to the reader: the bar follows the scroll, the head
+wraps, and the store carries three forms.**
+
+**The bar follows the reader's hand.** The reader's drag spends the bar in
+both directions: a forward drag shrinks the row before the page moves, and a
+backward drag brings it back before the text moves; a page turn is an arrival
+and stands the bar, and a tap on the page, or the page's "Show the bar"
+action, brings it back. A bar whose row was measured from a padded box minus
+the navigation inset had no travel at all on a 3-button phone; the row is
+measured as itself now, and the navigation band is the bar's own child. This
+is the Quran app's bar rule, at the foot.
+
+**The running head is one centered line that wraps.** A long book no longer
+ellipsizes its title and pins the number at the far right: the whole head is
+one centered string, the spaces around its middots are no-break, and the
+number is never split. `Sahih al-Bukhari · Military Expeditions led by the
+Prophet (pbuh) (Al-Maghaazi) · Hadith 3951` takes the lines it needs.
+
+**Contents wears the full names and scrolls when it must.** The two
+collections are `Sahih al-Bukhari` and `Sahih Muslim`; the four doors stand in
+a row that scrolls on a phone and centers on a tablet, and the chosen door is
+brought into view. The chosen pill no longer wears a ring: the accent's wash
+and its words carry the choice.
+
+**Search says less and shows more.** The field says "Search the hadith", so
+it never grows to a second line. An excerpt that starts in the middle of a
+hadith opens with an ellipsis, and the result rows span the glass as
+rectangles, with their text on the sheet's own gutter, so no excerpt is cut by
+a corner.
+
+**The share preview is the whole card.** The sheet draws the entire card,
+scaled to the glass, instead of its head; a long hadith becomes a thumbnail
+and nothing is cut. The text share and the image share still carry the same
+hadith.
+
+**The settings controls keep their feedback.** The five size segments and the
+three theme swatches answer the touch with their own 40 dp shape, not the
+48 dp air around them; the sheet's handle is a 48 dp target around its mark.
+
+**The hour picker opens expanded.** The daily hadith's time picker was a half
+sheet and its last row sat under the navigation bar; it opens full, like the
+prose sheets, and the daily offer follows.
+
+**The mark is a tenth larger and the notification is a silhouette.** The arch
+is 44 by 58.3 of the store's 108 units, still inside the 66 unit safe circle,
+and the store icon, the launcher's layers, the splash, and the five legacy
+tiles are one drawing. The notification's mark is one solid arch with no rule,
+20 by 21.5 of its 24 units, because the 1.0 outline plus the rule read as the
+letter A at the status bar's size. The arch is the bāb, the gate a manuscript
+opens a chapter with; the rule inside it is the chapter's rule.
+
+**The store set is three forms and eight cards each.** The phone, the 7 inch
+tablet, and the 10 inch tablet each carry the same eight states; the raw frames
+and the composed cards are committed apart, and `tools cards --check` holds
+them. The cards drop each form's system bar and keep the app's own bar at the
+foot. The store copy and the cards' own words are the same table in
+`play-store/listing.md`.
+
+**The baseline profile is cut at 1.1.** The cut on the owner's emulator wrote
+21,965 rules: 303 added and 165 removed against the 1.0 profile's 21,827 (1.37
+and 0.75 percent), 21,662 unmodified. The task printed its startup-only
+warning, which is not the no-rules trap, and `baseline-prof.txt` carries the
+rules.
+
+**The content.** The pinned 1.0 database, unchanged: `2026.12.11.1`, read on 9
+December 2026, `content-ea9e524fed1d`, 50,577,408 bytes. The release never
+fetches it.
+
 ## 1.0
 
 **1.0 makes the app one color and one rhythm, and puts the daily hadith back on its hour.**

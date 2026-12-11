@@ -6,6 +6,7 @@
     <string name="reading_hadith_number">Hadith %1$s</string>
     <string name="reading_previous">Previous hadith</string>
     <string name="reading_next">Next hadith</string>
+    <string name="reading_show_bar">Show the bar</string>
 
     <string name="reading_problem_title">The hadith could not be opened</string>
     <string name="reading_problem_storage_title">Not enough space to open the hadith</string>
@@ -23,7 +24,6 @@
     <string name="share_as_text">Share text</string>
     <string name="share_preview">Share card preview</string>
     <string name="action_close">Close</string>
-    <string name="saved_added">Hadith saved</string>
     <string name="saved_removed">Removed from saved</string>
     <string name="share_unavailable">No app on this device can receive a share.</string>
     <string name="collection_bukhari">Sahih al-Bukhari</string>
