@@ -74,6 +74,17 @@ rules.
 December 2026, `content-ea9e524fed1d`, 50,577,408 bytes. The release never
 fetches it.
 
+**The hand-off.** Run 48859230037, tag `v1.1` at 53349a5.
+`play-store/aab/hadith-1.1.aab`, **18,950,206 bytes**, SHA-256
+`1814ff864265e41175096a658fe5544d7d1b6f93a2c1053f7a80f790cf982c14`, and
+`jarsigner` says `jar verified.`; the signer's certificate SHA-256 is
+`53:7D:09:D2:03:00:12:9E:97:3B:79:45:31:6B:FE:24:CF:AD:CF:BC:77:EE:C5:22:9C:BF:30:17:0D:9D:E5:21`,
+the same upload key as 0.1 to 1.0. The bundle's gate ran against the pinned
+content downloaded by hash (`ea9e524fed1d`), 50,577,408 bytes, never the API.
+The bundle carries the 21,965 rule profile cut before it. The store set was
+captured at 1.1 on the three AVDs, eight frames and eight cards each, and is
+committed.
+
 ## 1.0
 
 **1.0 makes the app one color and one rhythm, and puts the daily hadith back on its hour.**
