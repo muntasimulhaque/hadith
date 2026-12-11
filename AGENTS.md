@@ -420,6 +420,16 @@ as a dead letter.
   `content/manifest.json`, so a run that mirrors the gates locally leaves
   `pin --check` failing until `bash scripts/content.sh` puts the proved
   database back. `checkdb --release` refuses the fixture either way (0.5).
+- **A green baseline-profile task is not a profile.** `:app:generateBaselineProfile`
+  installs a non-minified release build signed with the upload key. A
+  debug-signed install on the emulator is refused with a signature mismatch,
+  the collector runs no test, and the plugin removes the source profile while
+  Gradle still reports success. Read the task's output for "No baseline profile
+  rules were generated", and check
+  `app/src/release/generated/baselineProfiles/baseline-prof.txt` in `git diff`
+  before the tag. Reinstall the upload-key build first (uninstalling the debug
+  app, and with it the reader's saved data, which is the owner's call), and cut
+  the profile before the bundle (owner decision, 0.9).
 
 ## The content a release carries, and the budget it costs
 
@@ -519,7 +529,7 @@ request to Sunnah.com.
 ./gradlew :tools:run --args="search"         # the searches build.yml runs
 ./gradlew :tools:run --args="help"           # the content pipeline, every step
 ./gradlew :app:connectedDebugAndroidTest   # the owner's emulator, never a gate
-./gradlew :app:generateBaselineProfile     # the owner's emulator, after a visible change
+./gradlew :app:generateBaselineProfile     # the owner's emulator, on the upload-key install, before the bundle
 ```
 
 The speed gates are measured on the owner's emulator against the development
@@ -563,6 +573,11 @@ by hand (`adb exec-out screencap -p > play-store/screenshots/<name>.png`
 for each frame), read the frames, and commit them to
 `play-store/screenshots/`, where the listing finds them. When no
 visible surface changed, the committed set stands.
+
+The baseline profile is cut before the bundle, from an install signed with the
+upload key, and the task's output and the profile file's diff are read. A
+debug-signed install is refused; the task can finish green with no rules and
+remove the source profile (see the trap below).
 
 ## This machine
 
