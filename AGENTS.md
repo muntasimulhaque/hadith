@@ -623,13 +623,13 @@ visible surface changed, the committed set stands.
 
 The baseline profile is cut before the bundle, from an install signed with the
 upload key, and the task's output and the profile file's diff are read. Every
-release that moves the recorded journey cuts it, because the rules are method
-names and they rot exactly where the code moves: the profile cut at 0.5 lost
-1,490 rules and missed 1,554 across 0.6 to 1.0, 6.4 and 6.7 percent of it, and
-a content or copy release may stand. The task prints its own comparison with
-the last profile, and that block is the thing to read. A debug-signed install
-is refused; the task can finish green with no rules and remove the source
-profile (see the trap below).
+release cuts it, starting with 1.1: the rules are method names and they rot
+exactly where the code moves (the profile cut at 0.5 lost 1,490 rules and
+missed 1,554 across 0.6 to 1.0, 6.4 and 6.7 percent of it), and a cut that
+finds nothing prints zero in its own comparison block, which is evidence
+rather than a guess. A release's notes record the rule count and that
+comparison. A debug-signed install is refused; the task can finish green with
+no rules and remove the source profile (see the trap below).
 
 ## This machine
 
