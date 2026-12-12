@@ -50,10 +50,35 @@ grew 3,723,264 bytes, 7.3 percent, almost all of it the explanation table. The
 source reports 7,291 Bukhari records and 7,470 Muslim records; it makes 7,277
 and 7,459 available, so 14 and 11 are not served. The verification records both.
 
-**What is not done.** The signed bundle, the emulator speed gates, and the store
-capture are not part of this content change. The explanation button is a visible
-surface, so the eight frames and the cards need a fresh capture before a store
-submission. The Bangla layer is not in this release.
+**The baseline profile is cut at 1.3.** The cut on the owner's emulator wrote
+21,791 rules: 125 added and 294 removed against the 1.2 profile's 21,960 (0.57
+and 1.33 percent), 21,666 unmodified (98.10 percent). The task printed its
+startup-only warning, which is not the no-rules trap, and the profile file
+carries the rules.
+
+**The store set is recaptured on the three AVDs.** The eight states are the
+same. The 10-inch reading and night cards show the new `Explanation` button,
+because that form's whole page fits the glass; the Last Read cards show the
+three places the capture visited. The set is the eight frames and eight cards
+for each form.
+
+**The hand-off.** Run 48956743968, tag `v1.3` at b81ff1c.
+`play-store/aab/hadith-1.3.aab`, **19,623,131 bytes**, SHA-256
+`04ca4ba7fc617afddb76f4436f233ade745c34ad6dddf5bdcad3f831c0ac193a`, and
+`jarsigner` says `jar verified.`; the signer's certificate SHA-256 is
+`53:7D:09:D2:03:00:12:9E:97:3B:79:45:31:6B:FE:24:CF:AD:CF:BC:77:EE:C5:22:9C:BF:30:17:0D:9D:E5:21`,
+the same upload key as 0.1 to 1.2. The bundle's gate ran against the pinned
+content downloaded by hash (`4ff65d55b0db`), 54,734,848 bytes, never the API.
+The bundle carries the 21,791 rule profile cut before it. The store set was
+captured at 1.3 on the three AVDs, eight frames and eight cards each, and is
+committed.
+
+**The speed gates.** The captures ran on the software GPU, and the first-run
+and cold-start numbers from that emulator are not a hardware-accelerated
+measure; no speed claim is made for 1.3 here. The phone's first run after the
+clean install measured 3.97 seconds, the 7-inch 4.61 seconds, and the 10-inch
+8.19 seconds; the 10-inch AVD is the outlier. The owner's device measure
+remains the gate. The Bangla layer is not in this release.
 
 ## 1.2
 

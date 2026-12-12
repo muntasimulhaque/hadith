@@ -25,6 +25,10 @@ Search any word in Arabic or English, with or without the vowel marks, and a
 reference such as Bukhari 1 or Muslim 8 goes straight to that hadith. A quoted
 span finds the words together.
 
+An explanation from HadeethEnc.com is a tap away on the narrations it covers,
+in its own sheet, with its references and grade. It is an optional layer; the
+reading's text stays Sunnah.com's.
+
 Read it on a warm paper page or a night one, at five text sizes, in the
 app's single language, English, and Contents has the two books, Last Read,
 and Saved at the top, with a book opening its chapters.
