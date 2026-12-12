@@ -85,6 +85,10 @@ The bundle carries the 21,965 rule profile cut before it. The store set was
 captured at 1.1 on the three AVDs, eight frames and eight cards each, and is
 committed.
 
+**Submitted.** 1.1 went to Google Play for review on 12 December 2026. The
+staged `.aab` and its `.sha256` have been removed; the record above stands, and
+the same bytes remain downloadable from run 48859230037 by their hash.
+
 ## 1.0
 
 **1.0 makes the app one color and one rhythm, and puts the daily hadith back on its hour.**

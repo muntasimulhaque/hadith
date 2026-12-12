@@ -684,3 +684,6 @@ no rules and remove the source profile (see the trap below).
   profile can be cut here: `./gradlew :app:signingReport` prints the release
   store's path, and no session may report either as impossible without running
   it.
+- Close every emulator when the work on it is done: `adb emu kill`, and
+  `adb devices` must be empty at session end. An AVD left running is a machine
+  the next session did not choose to start.
