@@ -80,6 +80,10 @@ clean install measured 3.97 seconds, the 7-inch 4.61 seconds, and the 10-inch
 8.19 seconds; the 10-inch AVD is the outlier. The owner's device measure
 remains the gate. The Bangla layer is not in this release.
 
+**Submitted.** 1.3 went to Google Play for review on 12 December 2026. The
+staged `.aab` and its `.sha256` have been removed; the record above stands, and
+the same bytes remain downloadable from run 48956743968 by their hash.
+
 ## 1.2
 
 **1.2 gives the card its corner, the doors their second line, and the page its
