@@ -2,6 +2,7 @@ package io.github.muntasimulhaque.hadith.tools
 
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -51,6 +52,7 @@ class Verify(private val root: File) {
                 proveCollection(raw, db, collection)
             }
             proveDatabaseAgainstCache(raw, db)
+            proveChapterIntros(raw, db)
             proveNoEditorMarkup(db)
             proveNoSilentTruncation(raw)
             proveNoPrintedWrap(raw, db)
@@ -68,7 +70,8 @@ class Verify(private val root: File) {
         line("- The numbers the source does not publish. Where a book's range has")
         line("  numbers the source has no narration for, they are listed below as the")
         line("  source's own gaps, not as the app's.")
-        line("- The chapter introductions, which the app does not yet show.")
+        line("- The chapter introductions' English is the source's own translation.")
+        line("  The app does not add a translation of its own.")
         line("")
         if (notes.isNotEmpty()) {
             line("## Notes")
@@ -258,6 +261,87 @@ class Verify(private val root: File) {
     }
 
     /**
+     * The authors' chapter introductions, cache to database.
+     *
+     * The introduction lives in the chapter endpoint, not on the hadith, so
+     * the check reads the chapter files by their own book id and compares
+     * every row in the reading with the source's paragraphs. The source's
+     * chapters with no narration are not in the reading, and the check counts
+     * them as such rather than as a build that dropped their text (owner
+     * decision, 1.2).
+     */
+    private fun proveChapterIntros(raw: File, db: Sqlite) {
+        line("## The chapter introductions")
+        line("")
+        val sources = LinkedHashMap<Triple<String, Int, String>, Pair<String, String>>()
+        var chapterRows = 0
+        for (collection in listOf("bukhari", "muslim")) {
+            val books = readObject(File(raw, "books-" + collection + ".json"))["data"]!!.jsonArray
+            for (bookRow in books) {
+                val id = bookRow.jsonObject["bookNumber"]!!.jsonPrimitive.content
+                val file = File(raw, "chapters-" + collection + "-" + id + ".json")
+                if (!file.isFile) continue
+                val data = readObject(file)["data"]?.jsonArray ?: continue
+                for (row in data) {
+                    chapterRows++
+                    val chapter = row.jsonObject
+                    val chapterId = chapter["chapterId"]?.jsonPrimitive?.content ?: continue
+                    val bookNumber = chapter["bookNumber"]?.jsonPrimitive?.content?.toIntOrNull() ?: 0
+                    val languages = chapter["chapter"]?.jsonArray ?: continue
+                    val english = languages.firstOrNull { it.jsonObject["lang"]?.jsonPrimitive?.content == "en" }
+                    val arabic = languages.firstOrNull { it.jsonObject["lang"]?.jsonPrimitive?.content == "ar" }
+                    val introEn = ApiSources(raw).paragraphs(
+                        english?.jsonObject?.get("intro")?.jsonPrimitive?.contentOrNull.orEmpty()
+                    )
+                    val introAr = ApiSources(raw).paragraphs(
+                        arabic?.jsonObject?.get("intro")?.jsonPrimitive?.contentOrNull.orEmpty()
+                    )
+                    if (introEn.isEmpty() && introAr.isEmpty()) continue
+                    sources[Triple(collection, bookNumber, chapterId)] = introEn to introAr
+                }
+            }
+        }
+
+        var compared = 0
+        var different = 0
+        var inReading = 0
+        val examples = ArrayList<String>()
+        val dbKeys = HashSet<Triple<String, Int, String>>()
+        db.prepare(
+            "SELECT collection_id, book_number, chapter_id, intro_en, intro_ar FROM chapter"
+        ).use { statement ->
+            statement.executeQuery().use { rows ->
+                while (rows.next()) {
+                    compared++
+                    val key = Triple(rows.getString(1), rows.getInt(2), rows.getString(3))
+                    dbKeys.add(key)
+                    val expected = sources[key]
+                    if (expected != null) inReading++
+                    if (rows.getString(4) != (expected?.first ?: "") || rows.getString(5) != (expected?.second ?: "")) {
+                        different++
+                        if (examples.size < 5) examples.add(key.first + " " + key.second + "/" + key.third)
+                    }
+                }
+            }
+        }
+        val notInReading = sources.keys.count { it !in dbKeys }
+        line("- Chapter rows in the source's chapter lists: " + chapterRows + ".")
+        line(
+            "- Chapters with an introduction in the source: " + sources.size + " (" + inReading +
+                " in the reading, " + notInReading + " on pages with no narration)."
+        )
+        line("- Chapter rows in the database: " + compared + ".")
+        line("- Introductions with different words: " + different + ".")
+        line("")
+        if (different > 0) {
+            problems.add(
+                different.toString() + " chapter introduction(s) differ between the cache and the database: " +
+                    examples.joinToString(", ")
+            )
+        }
+    }
+
+    /**
      * The API's editor marker is markup, and the database holds none of it.
      * The check is deliberately narrow: the English's editorial brackets are
      * the translation's own words, and they stay (owner decision, 0.8).
@@ -279,11 +363,20 @@ class Verify(private val root: File) {
         ).use { statement ->
             statement.executeQuery().use { rows -> if (rows.next()) rows.getInt(1) else 0 }
         }
+        val introductions = db.prepare(
+            "SELECT COUNT(*) FROM chapter WHERE instr(intro_ar, '[quran') > 0 OR " +
+                "instr(intro_en, '[quran') > 0 OR instr(intro_ar, '[aya_') > 0 OR " +
+                "instr(intro_en, '[aya_') > 0"
+        ).use { statement ->
+            statement.executeQuery().use { rows -> if (rows.next()) rows.getInt(1) else 0 }
+        }
         line("- Narrations carrying an editor marker: " + narrations + ".")
         line("- Chapters carrying an editor marker: " + chapters + ".")
+        line("- Chapter introductions carrying an editor marker: " + introductions + ".")
         line("")
         if (narrations > 0) problems.add(narrations.toString() + " narration(s) carry an editor marker")
         if (chapters > 0) problems.add(chapters.toString() + " chapter(s) carry an editor marker")
+        if (introductions > 0) problems.add(introductions.toString() + " chapter introduction(s) carry an editor marker")
     }
 
     /**

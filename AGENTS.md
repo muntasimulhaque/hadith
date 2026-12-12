@@ -75,8 +75,9 @@ as a dead letter.
    one: the reader is the one who sends it). A new dependency is proposed here
    first. Dependabot opens a monthly proposal for every outdated dependency and
    action; a proposal is merged by hand after the gates (owner decision, 0.3).
-4. **The text is untouchable.** Not one byte of hadith text, chapter title, or
-   translation is edited by hand or by code in the app. Content changes only
+4. **The text is untouchable.** Not one byte of hadith text, chapter title,
+   chapter introduction, or translation is edited by hand or by code in the
+   app. Content changes only
    through `tools/`, from Sunnah.com's own API for the Arabic and the
    English, and every
    build records its source, the date it was read, the counts the source
@@ -225,11 +226,15 @@ as a dead letter.
   reader has passed the 50th hadith of a book, once per install.
 - **a translation**: one language's text under the Arabic. English ships
   from Sunnah.com, and it is English: the app carries one translation, and a
-  reader may hide it.
+  reader may hide it. The setting says the translation, not English, so a
+  second language can arrive without renaming the control (owner decision,
+  1.2).
 - **the page**: one hadith, with its running head and its chapter's head when
   the chapter opens, and a vertical scroll when the narration outruns the
-  screen. The page is the unit; the viewport is not (owner decision, 0.7;
-  0.6).
+  screen. The chapter's head is its title and, when the author wrote one, the
+  chapter's introduction, shown inline on the chapter's first page and one
+  step under the reading (owner decision, 1.2; 0.7; 0.6). The page is the
+  unit; the viewport is not.
 - **the bar**: the page's one bar at the foot: the previous page at the left,
   Contents, Search, the hadith's Save and Share, and Settings in the middle,
   and the next page at the right. It holds no title; the page's running head
@@ -250,22 +255,23 @@ as a dead letter.
   a folio at the foot (owner decision, 1.1; 0.9; 0.8; 0.7 put the number on a
   second line).
 - **the share card**: the hadith as one picture, 1080 wide, the Arabic then the
-  English, and at its head one rubric read at the card's scale: the collection,
-  the book, the number, and the grade, separated by the app's middot, wrapping
-  when a long book name needs it and never cut. One image whose height grows
-  with the hadith and never cuts the text, and nothing at its foot. The card is
-  drawn in bands when it is long, so the app never holds the whole page; the
-  sheet's preview is the whole card, scaled to fit the glass and never
-  scrolled. The text share carries the same hadith, rubric first (owner
-  decision, 1.1; 1.0; 0.7; 0.6 made a set).
+  English, and at its head one centered rubric read at the card's scale: the
+  collection, the book, the number, and the grade, separated by the app's
+  middot, with the reading's no-break spaces, wrapping when a long book name
+  needs it and never cut. One image whose height grows with the hadith and
+  never cuts the text, and nothing at its foot. The card is drawn in bands when
+  it is long, so the app never holds the whole page; the sheet's preview is the
+  whole card, scaled to fit the glass and never scrolled, and it wears the
+  card's corner on the glass, not in the file. The text share carries the same
+  hadith, rubric first (owner decision, 1.2; 1.1; 1.0; 0.7; 0.6 made a set).
 - **Contents**: the sheet that holds the four doors (the two collections, Last
   Read, and Saved), then a book's chapters, one level at a time. It opens on
   the reader's own collection, with the four doors as the first thing; the four
-  doors wear the collections' full names and scroll sideways when a phone
-  cannot hold them, and a tablet centers them. It has no visible title and no
-  search glyph; a book's chapters keep the book's name as a small level label,
-  and the current book and chapter are marked (owner decision, 1.1; 0.9; 0.8;
-  0.7).
+  doors wear the collections' full names and wrap to a second line when a
+  phone cannot hold them, and a tablet centers them. No door hides behind a
+  sideways scroll. It has no visible title and no search glyph; a book's
+  chapters keep the book's name as a small level label, and the current book
+  and chapter are marked (owner decision, 1.2; 1.1; 0.9; 0.8; 0.7).
 - **Last Read**: the reader's last 20 places, newest first, kept on the phone
   as references. A row names the collection, the book, and the number on one
   line, then previews the first lines; the current place is marked. Tapping
@@ -292,6 +298,14 @@ as a dead letter.
 
 ## Traps
 
+- **A chapter's introduction is in the chapters endpoint, not on the hadith.**
+  A hadith row carries its chapter's title but not the chapter's opening, so a
+  pipeline that reads only the hadith files has every chapter and not one
+  introduction. `tools` reads `chapters-<collection>-<book>.json` by chapter
+  id, keeps the paragraphs, and the reading draws them inline on the chapter's
+  first page, one step under the reading. A collapse would be a second state
+  over an absolute saved offset, and the reader's place would move when it
+  closed (owner decision, 1.2).
 - **A periodic request's first run is not its initial delay.** WorkManager runs
   the first period at `initialDelay + interval - flex`, so a day-long request
   with a fifteen minute flex arms its first morning 23 hours 45 minutes after

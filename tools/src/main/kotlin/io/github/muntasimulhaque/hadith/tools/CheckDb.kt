@@ -58,6 +58,17 @@ class CheckDb(private val root: File, private val release: Boolean) {
                 }
 
                 if (fixture == "false") {
+                    // The release database carries the authors' chapter
+                    // introductions; a pipeline that read only the hadith
+                    // endpoint would pass every other gate with none of them
+                    // (owner decision, 1.2).
+                    statement.executeQuery(
+                        "SELECT COUNT(*) FROM chapter WHERE trim(intro_ar) <> '' OR trim(intro_en) <> ''"
+                    ).use { rows ->
+                        if (rows.next() && rows.getInt(1) == 0) {
+                            return fail("the release database carries no chapter introductions")
+                        }
+                    }
                     // The source's own count is the truth: Sunnah.com reports
                     // what it has published, and the app holds every readable
                     // narration it publishes plus a count of the ones with no
@@ -147,6 +158,27 @@ class CheckDb(private val root: File, private val release: Boolean) {
                 ).use { rows ->
                     if (rows.next() && rows.getInt(1) > 0) {
                         return fail(rows.getInt(1).toString() + " chapter(s) carry markup in a title")
+                    }
+                }
+                // The chapter's introduction is source text too: its tags are
+                // markup and its editor markers are not the text (owner
+                // decision, 1.2).
+                statement.executeQuery(
+                    "SELECT COUNT(*) FROM chapter WHERE instr(intro_ar, '[quran') > 0 OR " +
+                        "instr(intro_en, '[quran') > 0 OR instr(intro_ar, '[aya_') > 0 OR " +
+                        "instr(intro_en, '[aya_') > 0"
+                ).use { rows ->
+                    if (rows.next() && rows.getInt(1) > 0) {
+                        return fail(rows.getInt(1).toString() + " chapter(s) carry an editor marker in an introduction")
+                    }
+                }
+                statement.executeQuery(
+                    "SELECT COUNT(*) FROM chapter WHERE instr(intro_ar, '<') > 0 OR " +
+                        "instr(intro_en, '<') > 0 OR instr(intro_ar, '>') > 0 OR " +
+                        "instr(intro_en, '>') > 0"
+                ).use { rows ->
+                    if (rows.next() && rows.getInt(1) > 0) {
+                        return fail(rows.getInt(1).toString() + " chapter(s) carry markup in an introduction")
                     }
                 }
                 statement.executeQuery("SELECT COUNT(*) FROM hadith WHERE grade_en IS NULL AND grade_ar IS NULL").use { rows ->

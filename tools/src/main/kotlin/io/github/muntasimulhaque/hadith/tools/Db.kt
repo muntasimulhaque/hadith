@@ -15,7 +15,7 @@ import java.io.File
  */
 object Db {
 
-    const val SCHEMA_VERSION = 1
+    const val SCHEMA_VERSION = 2
 
     fun write(file: File, set: ContentSet, contentVersion: String, fixture: String, builtAt: String): Stats {
         val stats = Stats()
@@ -47,6 +47,8 @@ object Db {
                     number INTEGER NOT NULL,
                     title_en TEXT NOT NULL,
                     title_ar TEXT NOT NULL,
+                    intro_en TEXT NOT NULL,
+                    intro_ar TEXT NOT NULL,
                     sort INTEGER NOT NULL,
                     PRIMARY KEY (collection_id, book_number, chapter_id)
                 );
@@ -142,7 +144,8 @@ object Db {
                 // offer a door that opens nothing (owner decision, 0.1).
                 var skipped = 0
                 db.prepare(
-                    "INSERT INTO chapter (collection_id, book_number, chapter_id, number, title_en, title_ar, sort) VALUES (?, ?, ?, ?, ?, ?, ?)"
+                    "INSERT INTO chapter (collection_id, book_number, chapter_id, number, title_en, title_ar, " +
+                        "intro_en, intro_ar, sort) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
                 ).use { insert ->
                     for (chapter in set.chapters) {
                         val key = chapter.collection + "/" + chapter.book + "/" + chapter.id
@@ -157,7 +160,9 @@ object Db {
                         insert.setInt(4, chapter.number)
                         insert.setString(5, chapter.titleEn)
                         insert.setString(6, chapter.titleAr)
-                        insert.setInt(7, sort)
+                        insert.setString(7, chapter.introEn)
+                        insert.setString(8, chapter.introAr)
+                        insert.setInt(9, sort)
                         insert.executeUpdate()
                     }
                 }

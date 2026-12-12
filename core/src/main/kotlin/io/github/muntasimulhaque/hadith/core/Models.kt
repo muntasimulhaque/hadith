@@ -13,7 +13,16 @@ data class Hadith(
     val gradeAr: String?,
 )
 
-/** One of the author's chapters (the bab), in the book where it stands. */
+/**
+ * One of the author's chapters (the bab), in the book where it stands.
+ *
+ * [introEn] and [introAr] are the author's own introduction to the chapter,
+ * the text the source prints under the title. The browsing list leaves them
+ * empty, so opening Contents does not read prose it will not draw; the
+ * reading's chapter load carries them, and the page shows them on the
+ * chapter's first page. The text is the source's, its paragraphs kept; the
+ * app does not edit a word (owner decision, 1.2).
+ */
 data class Chapter(
     val collection: Collection,
     val bookNumber: Int,
@@ -24,6 +33,8 @@ data class Chapter(
     val sort: Int,
     /** The number of the chapter's first narration, when the source gave one. */
     val firstNumber: String = "",
+    val introEn: String = "",
+    val introAr: String = "",
 )
 
 /** One of the book's inner books. */

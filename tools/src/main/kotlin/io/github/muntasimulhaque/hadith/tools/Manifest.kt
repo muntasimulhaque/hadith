@@ -19,12 +19,19 @@ object Manifest {
      * language the app speaks, and carries no second one (owner decision, 0.5).
      */
     private const val LICENSE =
-        "The Arabic text and the chapter titles are the works of their authors. The English translation " +
-            "of Sahih al-Bukhari is by Muhammad Muhsin Khan; of Sahih Muslim by Abdul Hamid Siddiqui. Text " +
-            "and numbering are used as Sunnah.com publishes them, with credit, in this free app; API access " +
-            "requested of Sunnah.com (github.com/sunnah-com/api/issues/4664)."
+        "The Arabic text, the chapter titles, and the chapter introductions are the works of their " +
+            "authors. The English translation of Sahih al-Bukhari is by Muhammad Muhsin Khan; of Sahih " +
+            "Muslim by Abdul Hamid Siddiqui. Text and numbering are used as Sunnah.com publishes them, " +
+            "with credit, in this free app; API access requested of Sunnah.com " +
+            "(github.com/sunnah-com/api/issues/4664)."
 
-    class Counts(var hadith: Int = 0, var baseNumbers: Int = 0, var books: Int = 0, var chapters: Int = 0)
+    class Counts(
+        var hadith: Int = 0,
+        var baseNumbers: Int = 0,
+        var books: Int = 0,
+        var chapters: Int = 0,
+        var introductions: Int = 0,
+    )
 
     fun write(root: File, contentVersion: String, fixture: String, readAt: String) {
         val db = File(root, "content/hadith.db")
@@ -55,6 +62,7 @@ object Manifest {
                                 put("baseNumbers", numbers.baseNumbers)
                                 put("books", numbers.books)
                                 put("chapters", numbers.chapters)
+                                put("introductions", numbers.introductions)
                             }
                         )
                     }
@@ -97,6 +105,12 @@ object Manifest {
                     statement.executeQuery("SELECT COUNT(*) FROM chapter WHERE collection_id = '" + id + "'").use { rows ->
                         if (rows.next()) counts.chapters = rows.getInt(1)
                     }
+                    statement.executeQuery(
+                        "SELECT COUNT(*) FROM chapter WHERE collection_id = '" + id + "' AND " +
+                            "(trim(intro_en) <> '' OR trim(intro_ar) <> '')"
+                    ).use { rows ->
+                        if (rows.next()) counts.introductions = rows.getInt(1)
+                    }
                 }
             }
             return out
@@ -120,12 +134,12 @@ object Manifest {
         )
         text.appendLine("The newest source response was read at " + readAt + ".")
         text.appendLine()
-        text.appendLine("| Collection | Hadith | Base numbers | Books | Chapters |")
-        text.appendLine("| --- | --- | --- | --- | --- |")
+        text.appendLine("| Collection | Hadith | Base numbers | Books | Chapters | Introductions |")
+        text.appendLine("| --- | --- | --- | --- | --- | --- |")
         for ((id, numbers) in counts) {
             text.appendLine(
                 "| " + id + " | " + numbers.hadith + " | " + numbers.baseNumbers + " | " +
-                    numbers.books + " | " + numbers.chapters + " |"
+                    numbers.books + " | " + numbers.chapters + " | " + numbers.introductions + " |"
             )
         }
         text.appendLine()

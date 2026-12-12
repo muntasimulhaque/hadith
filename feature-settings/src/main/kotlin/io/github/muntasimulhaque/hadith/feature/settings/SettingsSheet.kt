@@ -76,7 +76,7 @@ data class SettingsStrings(
     val translations: String,
     val translationShow: String,
     val screen: String,
-    val translationEnglish: String,
+    val translationUnder: String,
     val keepScreenOn: String,
     val keepScreenOnSubtitle: String,
     val previewArabic: String,
@@ -165,10 +165,13 @@ fun SettingsSheet(
             }
 
             SectionHead(strings.translations)
+            // The control says the translation, not English: the language
+            // belongs to the content, and a second one can arrive without
+            // renaming the switch (owner decision, 1.2).
             SwitchRow(
                 label = strings.translationShow,
                 checked = ui.english,
-                subtitle = strings.translationEnglish,
+                subtitle = strings.translationUnder,
                 onCheckedChange = onEnglish,
             )
             SectionHead(strings.screen)

@@ -15,8 +15,8 @@ It is free. It has no ads, no account, and no tracking, and it never opens a
 network connection: the whole text is on your phone from the first tap.
 
 The reading opens on the hadith you left, at the line you left, one hadith to
-a page, in the books' own order, with the authors' chapter titles in their
-place. A page turns with a swipe or an arrow; the book and the hadith's number
+a page, in the books' own order, with the authors' chapter titles and their
+introductions in their place. A page turns with a swipe or an arrow; the book and the hadith's number
 stand at the head of the page. Save keeps a hadith for later, and Share makes
 it a picture or a text you can send, with the Arabic, the English, and its
 reference on it.
@@ -32,7 +32,7 @@ One short hadith a day can arrive as a notification, around an hour you
 choose; it is off until you turn it on.
 
 The numbering is Sunnah.com's, the lettered narrations included, and its
-chapter titles are kept as published. The Arabic text and the English
+chapter titles and introductions are kept as published. The Arabic text and the English
 translations are the works of their authors; the app credits them on its
 About page and here.
 
@@ -68,12 +68,12 @@ the day the next release ships.
 
 | Card | Headline | Alt text |
 | --- | --- | --- |
-| 01-reading | Open where you left off. | A hadith in Arabic and English with its running head and the bar at the foot. |
+| 01-reading | Open where you left off. | A chapter's opening and its introduction, then the hadith in Arabic, with the running head and the bar at the foot. |
 | 02-search | A word finds the hadith. | Search results for mercy with the found word washed in the translation. |
 | 03-contents | Two books, one reading. | Contents with Sahih al-Bukhari, Sahih Muslim, Last Read, and Saved above the books. |
 | 04-chapters | The author's own chapters. | A book's chapters with the Arabic title and the hadith each begins at. |
 | 05-saved | Keep what you read. | Saved hadith and Last Read, newest first. |
-| 06-daily | One hadith a day. | The daily hadith page with its switch and the hour it arrives. |
+| 06-daily | One hadith a day. | The daily hadith's hour picker, 7 AM chosen, over the reading. |
 | 07-night | A page for the night. | The same reading on the night page. |
 | 08-share | A hadith to send. | The share sheet with the hadith's card preview and its two actions. |
 

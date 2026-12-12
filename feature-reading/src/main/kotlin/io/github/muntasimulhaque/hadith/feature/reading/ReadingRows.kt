@@ -55,6 +55,7 @@ import io.github.muntasimulhaque.hadith.ui.theme.readingEnglish
 import io.github.muntasimulhaque.hadith.ui.theme.readingEnglishNarrator
 import io.github.muntasimulhaque.hadith.ui.theme.runningHead
 import io.github.muntasimulhaque.hadith.ui.theme.runningHeadGap
+import io.github.muntasimulhaque.hadith.ui.theme.uiMuted
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 /** One hadith, its book, and its chapter, as the page draws it. */
@@ -66,10 +67,12 @@ data class ReadingPage(
 )
 
 /**
- * A page: the running head, the chapter's opening when this is its first
+ * A page: the running head, the chapter's head (its title and, when the author
+ * wrote one, the chapter's introduction) when this is the chapter's first
  * hadith, then the Arabic, then the English. The text is text; the page is not
  * a button, it carries no grade and no saved mark. The number lives in the
- * running head, not in a folio at the foot (owner decision, 0.8; 0.7; 0.6).
+ * running head, not in a folio at the foot (owner decision, 1.2; 0.8; 0.7;
+ * 0.6).
  *
  * The gaps come from the type, not from a fixed dp, so they grow with the
  * reader's step. The chapter head is a centered block; the Arabic is right
@@ -160,11 +163,16 @@ fun ReadingPageView(
                 book = page.book?.titleEn,
                 number = hadith.reference.number,
             )
-            val chapter = page.chapter
-            val headShown = page.chapterStart && chapter != null &&
-                !(chapter.bareArabic && chapter.bareEnglish)
-            if (headShown) {
-                ChapterHead(chapter, step)
+            val headChapter = page.chapter?.takeIf {
+                page.chapterStart && (
+                    !(it.bareArabic && it.bareEnglish) ||
+                        it.introAr.isNotBlank() ||
+                        (translation && it.introEn.isNotBlank())
+                    )
+            }
+            val headShown = headChapter != null
+            if (headChapter != null) {
+                ChapterHead(headChapter, step, translation)
             }
             arabicParagraphs.forEachIndexed { index, paragraph ->
                 Text(
@@ -234,49 +242,117 @@ fun runningHeadText(collection: String, book: String?, number: String): String {
 }
 
 /**
- * The author's chapter head: a centered block. The Arabic title wears Kitab's
- * Bold cut at the body's size, tighter, in the teal; the English title is the
- * body's size in SemiBold and muted. The pair sits close, with more air below
- * it than above, so the narration begins after a section break and not as
- * another paragraph. It appears only on the chapter's first page. A chapter
- * the source left untitled draws nothing; the running head already says where
- * the reader is (owner decision, 0.9; 0.8; 0.3; 0.7).
+ * The author's chapter head: a centered title block, then the author's own
+ * introduction when the source gave one.
+ *
+ * The Arabic title wears Kitab's Bold cut at the body's size, tighter, in the
+ * teal; the English title is the body's size in SemiBold and muted. The pair
+ * sits close, with more air below it than above, so the narration begins
+ * after a section break and not as another paragraph. It appears only on the
+ * chapter's first page. A chapter the source left untitled draws nothing; the
+ * running head already says where the reader is (owner decision, 0.9; 0.8;
+ * 0.3; 0.7).
+ *
+ * The introduction is the chapter endpoint's own text, set one step under the
+ * reading so it is the author's voice beside the narration and not a second
+ * narration. It is always inline, never a reveal: the page's saved offset is
+ * absolute, and a block that opens and closes would move the reader's place
+ * under the text. The English follows the reader's translation choice, and
+ * the label is the app's, not the book's (owner decision, 1.2).
  */
 @Composable
-fun ChapterHead(chapter: Chapter, step: Int) {
+fun ChapterHead(chapter: Chapter, step: Int, translation: Boolean) {
     val palette = LocalPalette.current
-    if (chapter.bareArabic && chapter.bareEnglish) return
+    val introArabic = remember(chapter.introAr) { paragraphs(chapter.introAr) }
+    val introEnglish = remember(chapter.introEn) { paragraphs(chapter.introEn) }
+    val showArabic = !chapter.bareArabic && chapter.titleAr.isNotBlank()
+    val showEnglish = !chapter.bareEnglish && chapter.titleEn.isNotBlank()
+    val showIntroArabic = introArabic.isNotEmpty()
+    val showIntroEnglish = translation && introEnglish.isNotEmpty()
+    if (!showArabic && !showEnglish && !showIntroArabic && !showIntroEnglish) return
+    val introStep = (step - 1).coerceAtLeast(1)
     val density = LocalDensity.current
     val top = with(density) { chapterTopGap(step).toDp() }
     val bottom = with(density) { chapterBottomGap(step).toDp() }
     val languageGap = with(density) { chapterLanguageGap(step).toDp() }
-    val showArabic = !chapter.bareArabic && chapter.titleAr.isNotBlank()
+    val titleGap = with(density) { chapterBottomGap(step).toDp() }
+    val labelGap = with(density) { chapterLanguageGap(step).toDp() }
+    val arabicGap = with(density) { arabicParagraphGap(introStep).toDp() }
+    val englishGap = with(density) { englishParagraphGap(introStep).toDp() }
+    val introLanguageGap = with(density) { languageGap(introStep).toDp() }
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(top = top, bottom = bottom)
-            .semantics(mergeDescendants = true) { heading() },
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .padding(top = top, bottom = bottom),
     ) {
-        if (showArabic) {
-            Text(
-                chapter.titleAr,
-                style = chapterArabic(step).copy(textDirection = TextDirection.Rtl),
-                color = palette.teal,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
-            )
+        if (showArabic || showEnglish) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .semantics(mergeDescendants = true) { heading() },
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                if (showArabic) {
+                    Text(
+                        chapter.titleAr,
+                        style = chapterArabic(step).copy(textDirection = TextDirection.Rtl),
+                        color = palette.teal,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                if (showEnglish) {
+                    Text(
+                        chapter.titleEn,
+                        style = chapterEnglish(step),
+                        color = palette.muted,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = if (showArabic) languageGap else 0.dp),
+                    )
+                }
+            }
         }
-        if (!chapter.bareEnglish && chapter.titleEn.isNotBlank()) {
+        if (showIntroArabic || showIntroEnglish) {
             Text(
-                chapter.titleEn,
-                style = chapterEnglish(step),
+                stringResource(R.string.reading_chapter_introduction),
+                style = uiMuted(),
                 color = palette.muted,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = if (showArabic) languageGap else 0.dp),
+                    .padding(top = if (showArabic || showEnglish) titleGap else 0.dp),
             )
+            introArabic.forEachIndexed { index, paragraph ->
+                Text(
+                    paragraph,
+                    style = readingArabic(introStep).copy(textDirection = TextDirection.Rtl),
+                    color = palette.readingInk,
+                    textAlign = TextAlign.Start,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = if (index == 0) labelGap else arabicGap),
+                )
+            }
+            if (showIntroEnglish) {
+                introEnglish.forEachIndexed { index, paragraph ->
+                    Text(
+                        withProphetsMark(paragraph, introStep),
+                        style = readingEnglish(introStep),
+                        color = palette.readingInk,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(
+                                top = if (index == 0) {
+                                    if (showIntroArabic) introLanguageGap else labelGap
+                                } else {
+                                    englishGap
+                                },
+                            ),
+                    )
+                }
+            }
         }
     }
 }

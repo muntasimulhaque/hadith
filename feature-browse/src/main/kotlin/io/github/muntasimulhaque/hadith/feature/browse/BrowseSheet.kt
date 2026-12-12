@@ -88,8 +88,9 @@ data class BrowseStrings(
  * Contents: four doors at the top, then the chosen list. The two collections
  * open their books; a book opens its chapters; Last Read opens the reader's
  * last places; Saved opens what they kept. The doors wear the collections'
- * full names and scroll sideways when a phone cannot hold all four; a tablet
- * centers them (owner decision, 1.1; 0.9 kept the four short names on one
+ * full names and wrap to a second line when a phone cannot hold all four; a
+ * tablet centers them, and no door is ever hidden behind a sideways scroll
+ * (owner decision, 1.2; 1.1 scrolled; 0.9 kept the four short names on one
  * line).
  *
  * The doors are words, not cards: no counts, no Arabic names, no glyphs, no

@@ -11,8 +11,8 @@
     <string name="settings_preview_arabic" translatable="false">كتاب بدء الوحي</string>
     <string name="settings_preview_english">The Book of Revelation</string>
     <string name="settings_title_translations">Translation</string>
-    <string name="settings_translation_show">English translation</string>
-    <string name="settings_translation_english">Shown under the Arabic</string>
+    <string name="settings_translation_show">Show the translation</string>
+    <string name="settings_translation_under">The translation appears under the Arabic.</string>
     <string name="settings_title_screen">Screen</string>
     <string name="settings_keep_screen_on">Keep the screen on</string>
     <string name="settings_keep_screen_on_subtitle">The screen stays on while you read</string>

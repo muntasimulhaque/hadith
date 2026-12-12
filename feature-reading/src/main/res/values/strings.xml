@@ -4,6 +4,7 @@
     <string name="reading_search">Search</string>
     <string name="reading_text_settings">Settings</string>
     <string name="reading_hadith_number">Hadith %1$s</string>
+    <string name="reading_chapter_introduction">The chapter\'s introduction</string>
     <string name="reading_previous">Previous hadith</string>
     <string name="reading_next">Next hadith</string>
     <string name="reading_show_bar">Show the bar</string>

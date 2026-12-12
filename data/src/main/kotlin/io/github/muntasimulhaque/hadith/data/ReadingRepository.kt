@@ -33,6 +33,7 @@ class ReadingRepository(private val query: Query) {
             }
         }
 
+    /** The browsing list: the chapter titles and their first narrations, not the introductions. */
     fun chapters(collection: Collection): List<Chapter> =
         query.run(
             "SELECT c.collection_id, c.book_number, c.chapter_id, c.number, c.title_en, c.title_ar, c.sort, " +
@@ -58,11 +59,20 @@ class ReadingRepository(private val query: Query) {
             }
         }
 
+    /**
+     * The chapter a page stands in, with the author's introduction.
+     *
+     * The page needs the introduction only on the chapter's first narration,
+     * but it is read with the chapter so the reading never asks the database
+     * again when the head is drawn. The browsing list above leaves the two
+     * fields empty on purpose (owner decision, 1.2).
+     */
     fun chapterOf(reference: Reference): Chapter? {
         val hadith = hadith(reference) ?: return null
         return query.run(
             "SELECT c.collection_id, c.book_number, c.chapter_id, c.number, c.title_en, c.title_ar, c.sort, " +
-                "coalesce(h.number, '') FROM chapter c LEFT JOIN hadith h ON h.sort = c.sort " +
+                "coalesce(h.number, ''), c.intro_en, c.intro_ar FROM chapter c " +
+                "LEFT JOIN hadith h ON h.sort = c.sort " +
                 "WHERE c.collection_id = ? AND c.book_number = ? AND c.chapter_id = ?",
             hadith.reference.collection.id,
             hadith.bookNumber.toString(),
@@ -77,6 +87,8 @@ class ReadingRepository(private val query: Query) {
                 rows.string(5),
                 rows.int(6),
                 rows.string(7),
+                rows.string(8),
+                rows.string(9),
             )
         }
     }

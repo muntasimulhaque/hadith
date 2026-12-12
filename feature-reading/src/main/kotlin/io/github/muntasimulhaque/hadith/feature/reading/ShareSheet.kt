@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -57,9 +58,12 @@ data class ShareStrings(
  * Share text and Share image. The preview is the **whole card**, scaled to fit
  * the glass, so any hadith is shown entirely and nothing is cut; the longest
  * card becomes a thumbnail, which is the card and not a crop
- * (owner decision, 1.1; 1.0 showed the head and cut the rest). It never
- * scrolls, and the sheet draws no dimensions and no title. Image sends one
- * file; text sends the whole hadith. The sheet prepares the card and its
+ * (owner decision, 1.1; 1.0 showed the head and cut the rest). The preview
+ * wears the card's own corner on the glass: the 16 dp radius belongs to the
+ * view, not to the PNG, so a long card's thumbnail keeps the shape and the
+ * shared file stays a page with square corners (owner decision, 1.2). It
+ * never scrolls, and the sheet draws no dimensions and no title. Image sends
+ * one file; text sends the whole hadith. The sheet prepares the card and its
  * preview on IO and never blocks the frame (owner decision, 0.9; 0.7).
  */
 @Composable
@@ -109,8 +113,7 @@ fun ShareSheet(
             BoxWithConstraints(
                 Modifier
                     .fillMaxWidth()
-                    .weight(1f)
-                    .clip(RoundedCornerShape(Space.cardCorner)),
+                    .weight(1f),
                 contentAlignment = Alignment.Center,
             ) {
                 // The preview is built for the box it will stand in: the
@@ -133,12 +136,18 @@ fun ShareSheet(
                 }
                 val bitmap = shown?.bitmap
                 if (bitmap != null) {
-                    Image(
-                        bitmap = bitmap.asImageBitmap(),
-                        contentDescription = strings.preview,
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Fit,
-                    )
+                    Box(
+                        Modifier
+                            .aspectRatio(bitmap.width.toFloat() / bitmap.height)
+                            .clip(RoundedCornerShape(Space.cardCorner)),
+                    ) {
+                        Image(
+                            bitmap = bitmap.asImageBitmap(),
+                            contentDescription = strings.preview,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.FillBounds,
+                        )
+                    }
                 } else {
                     Box(
                         Modifier

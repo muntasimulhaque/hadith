@@ -4,6 +4,73 @@ Every release of Hadith: The Prophet's Guidance, newest first, the current
 release included. The reason a decision was made lives in the KDoc beside the
 code it decided, tagged `owner decision`, and in `git log`.
 
+## 1.2
+
+**1.2 gives the card its corner, the doors their second line, and the page its
+chapter introductions.**
+
+**The share card's head is centered.** The card's rubric, `Sahih al-Bukhari ·
+Belief · Hadith 8 · Sahih`, was aligned to the left; it is the reading's own
+head read at the card's scale, and the reading's head is centered. The card's
+layout now uses the reading's no-break middots and keeps `Hadith 8` whole, so
+a long book wraps on centered lines and no line opens with a separator. The
+text share keeps plain spaces, where a message bubble needs its own wraps.
+
+**The preview wears the card's corner.** The 16 dp corner was on the
+letterbox around the card, so the card itself stayed a square-cornered
+rectangle. The corner is now on the box that has the card's aspect ratio, and
+the 16 dp is a glass measure, not a card measure: the shared PNG stays square,
+because a page does not carry a transparent corner into another app.
+
+**The four doors never hide.** Contents' doors were a sideways scroll that
+left the last door off the glass with no sign that it was there; on the 1.1
+phone, Saved read `Sav`. They are now a wrapping row: all four are always
+composed, the phone folds to a second line and a tablet keeps one, and the
+chosen door no longer needs a bring-into-view call.
+
+**The translation switch says the translation.** The row no longer names
+English; it says `Show the translation`, with `The translation appears under
+the Arabic.` The language belongs to the content, and a second one can arrive
+without renaming the control.
+
+**The chapter introductions are in.** The API carries the author's own
+opening for a chapter in the chapter endpoint, not on the hadith; the
+pipeline had been reading the titles and dropping the introductions. It now
+reads `chapters-<collection>-<book>.json` by chapter id and keeps the
+paragraphs, 531 introductions in the reading, 530 in Bukhari and one in
+Muslim. The reading shows them on the chapter's first page, under the title,
+one step under the reading, after a quiet label, in Arabic and the English
+translation the reader's switch already governs; the page is still one
+hadith, and the share card, the daily deck, and the search index carry the
+hadith and not the introduction. The source has 41 more introductions on
+chapters whose page has no narration; those chapters are not in the reading,
+and `content/verification.md` says so. The introduction is always inline, not
+a reveal: the saved offset is absolute, and a block that opened and closed
+would move the reader's place under the text. The first page of each chapter
+with an introduction is longer, and the saved places on those pages shift
+once when the database is replaced.
+
+**The content.** `2026.12.12.1`, read on 9 December 2026 and rebuilt from the
+cache on 12 December, so no request was made to Sunnah.com for this release.
+It is `content-58eb38d913c8`, **51,011,584 bytes**, SHA-256
+`58eb38d913c8bff367a6b2b329ff51a2a6f428112190f53eb63eaa07827eafc5`. The
+database grew 434,176 bytes, 0.86 percent. The manifest and audit count the
+introductions, and `checkdb` refuses a release database with none, a title or
+an introduction that still carries markup, or an editor marker in one.
+
+**The baseline profile is cut at 1.2.** The cut on the owner's emulator wrote
+21,960 rules: 77 added and 82 removed against the 1.1 profile's 21,965 (0.35
+and 0.37 percent), 21,883 unmodified (99.28 percent). The task printed its
+startup-only warning, which is not the no-rules trap, and
+`app/src/release/generated/baselineProfiles/baseline-prof.txt` carries the
+rules.
+
+**The store set is recaptured on the three AVDs.** The eight states are the
+same; Contents shows the wrapped doors, the share sheet shows the centered
+rubric and the rounded preview, and the reading shows a chapter's
+introduction. The 01 card's alt text says the chapter's opening, and the 06
+card's says the hour picker it draws.
+
 ## 1.1
 
 **1.1 gives the page back to the reader: the bar follows the scroll, the head

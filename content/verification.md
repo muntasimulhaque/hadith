@@ -40,10 +40,18 @@ content/hadith.db.
 - In the cache and not in the database: 0.
 - In both, with different words: 0.
 
+## The chapter introductions
+
+- Chapter rows in the source's chapter lists: 2700.
+- Chapters with an introduction in the source: 572 (531 in the reading, 41 on pages with no narration).
+- Chapter rows in the database: 5225.
+- Introductions with different words: 0.
+
 ## The editor's markup is not the text
 
 - Narrations carrying an editor marker: 0.
 - Chapters carrying an editor marker: 0.
+- Chapter introductions carrying an editor marker: 0.
 
 ## No book was cut short by a page size
 
@@ -65,7 +73,8 @@ content/hadith.db.
 - The numbers the source does not publish. Where a book's range has
   numbers the source has no narration for, they are listed below as the
   source's own gaps, not as the app's.
-- The chapter introductions, which the app does not yet show.
+- The chapter introductions' English is the source's own translation.
+  The app does not add a translation of its own.
 
 ## Notes
 

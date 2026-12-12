@@ -3,6 +3,7 @@ package io.github.muntasimulhaque.hadith.tools
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -13,9 +14,12 @@ import java.io.File
  * Sunnah.com's API responses, read from content/raw/sunnah, cached by fetch.
  *
  * The shape is the API's own: a hadith carries per-language bodies and its
- * book and chapter, and a chapter carries per-language titles. The Arabic
- * body's HTML is turned into paragraphs and its text kept verbatim, the
- * Prophet glyph included (owner decision, 0.1).
+ * book and chapter, and a chapter endpoint carries the per-language titles
+ * and the author's introduction. The Arabic body's HTML is turned into
+ * paragraphs and its text kept verbatim, the Prophet glyph included (owner
+ * decision, 0.1). The introduction comes from the chapter endpoint, because
+ * the hadith endpoint does not carry it; a build that reads only hadiths has
+ * the chapter's title but not its opening (owner decision, 1.2).
  */
 class ApiSources(private val raw: File) {
 
@@ -65,6 +69,7 @@ class ApiSources(private val raw: File) {
                     )
                 )
                 val bookId = book["bookNumber"]!!.jsonPrimitive.content
+                val intros = chapterIntros(name, bookId)
                 val hadithFile = File(raw, "hadiths-" + name + "-" + bookId + ".json")
                 if (!hadithFile.isFile) continue
                 val rows = json.parseToJsonElement(hadithFile.readText()).jsonObject["data"]?.jsonArray ?: JsonArray(emptyList())
@@ -85,6 +90,7 @@ class ApiSources(private val raw: File) {
                     val chapterNumber = english?.jsonObject?.get("chapterNumber")?.jsonPrimitive?.content?.toIntOrNull() ?: 0
                     val chapterKey = name + "/" + number + "/" + chapterId
                     if (!chapterSeen.containsKey(chapterKey)) {
+                        val intro = intros[chapterId]
                         chapterSeen[chapterKey] = SourceChapter(
                             name,
                             number,
@@ -92,6 +98,8 @@ class ApiSources(private val raw: File) {
                             chapterNumber,
                             plain(chapterEn).ifEmpty { if (number == 0) "Introduction" else "Book " + number },
                             plain(chapterAr).ifEmpty { plain(chapterEn) },
+                            intro?.first.orEmpty(),
+                            intro?.second.orEmpty(),
                         )
                     }
                     val grades = english?.jsonObject?.get("grades")?.jsonArray ?: JsonArray(emptyList())
@@ -123,6 +131,33 @@ class ApiSources(private val raw: File) {
         }
         chapters.addAll(chapterSeen.values)
         return ContentSet("Sunnah.com API v1", collections, books, chapters, hadiths, dropped)
+    }
+
+    /**
+     * The chapter endpoint's introductions, by chapter id, for one book.
+     *
+     * The source's hadith rows name their chapter but do not repeat the
+     * chapter's own introduction; the chapters endpoint is where the author's
+     * opening lives. A chapter without an introduction is absent from the
+     * map, and a chapter the endpoint does not list (the development sets)
+     * keeps an empty one (owner decision, 1.2).
+     */
+    private fun chapterIntros(collection: String, bookId: String): Map<String, Pair<String, String>> {
+        val file = File(raw, "chapters-" + collection + "-" + bookId + ".json")
+        if (!file.isFile) return emptyMap()
+        val rows = json.parseToJsonElement(file.readText()).jsonObject["data"]?.jsonArray ?: return emptyMap()
+        val out = HashMap<String, Pair<String, String>>()
+        for (row in rows) {
+            val chapter = row.jsonObject
+            val id = chapter["chapterId"]?.jsonPrimitive?.content ?: continue
+            val languages = chapter["chapter"]?.jsonArray ?: continue
+            val english = languages.firstOrNull { it.jsonObject["lang"]?.jsonPrimitive?.content == "en" }
+            val arabic = languages.firstOrNull { it.jsonObject["lang"]?.jsonPrimitive?.content == "ar" }
+            val introEn = paragraphs(english?.jsonObject?.get("intro")?.jsonPrimitive?.contentOrNull.orEmpty())
+            val introAr = paragraphs(arabic?.jsonObject?.get("intro")?.jsonPrimitive?.contentOrNull.orEmpty())
+            if (introEn.isNotEmpty() || introAr.isNotEmpty()) out[id] = introEn to introAr
+        }
+        return out
     }
 
     /**
@@ -159,6 +194,9 @@ class ApiSources(private val raw: File) {
      * wrote a verse, and a book name printed its own tags. The same
      * extraction the body gets, collapsed to one line (owner decision, 0.9;
      * 0.6).
+     *
+     * The chapter introduction uses [paragraphs], not this: it is a body of
+     * prose, and its p elements are its paragraphs (owner decision, 1.2).
      */
     fun plain(html: String): String = paragraph(html).replace('\n', ' ').trim()
 

@@ -55,7 +55,7 @@ object StoreCards {
             frame = "01-reading",
             headline = "Open where you left off.",
             sub = "Offline. No ads. No account.",
-            alt = "A hadith in Arabic and English with its running head and the bar at the foot.",
+            alt = "A chapter's opening and its introduction, then the hadith in Arabic, with the running head and the bar at the foot.",
         ),
         Card(
             frame = "02-search",
@@ -85,7 +85,7 @@ object StoreCards {
             frame = "06-daily",
             headline = "One hadith a day.",
             sub = null,
-            alt = "The daily hadith page with its switch and the hour it arrives.",
+            alt = "The daily hadith's hour picker, 7 AM chosen, over the reading.",
         ),
         Card(
             frame = "07-night",
