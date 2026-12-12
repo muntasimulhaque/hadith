@@ -27,6 +27,23 @@ introduction is `Introduction, Narration n`, never `Book 0`.
 **The content.** `2026.12.12.4`, the same database and the same pin
 (`content-4ff65d55b0db`); no fetch.
 
+**The store set.** The eight frames and eight cards were captured at 1.4 on the
+three AVDs, phone, 7 inch, and 10 inch, after a clean install of the
+non-minified release. The 06 frame on each form shows the hour picker at 7 AM.
+The set is committed with the cards, and `tools cards --check` passes.
+
+**The hand-off.** Run 48983801752, tag `v1.4` at dbed2d1.
+`play-store/aab/hadith-1.4.aab`, **19,623,705 bytes**, SHA-256
+`0fcabe1863d4b4d018384f56b9f8a7469a4c9b753d5c27c0c91d1b0dfc2ba223`, and
+`jarsigner` says `jar verified.`; the signer's certificate SHA-256 is
+`53:7D:09:D2:03:00:12:9E:97:3B:79:45:31:6B:FE:24:CF:AD:CF:BC:77:EE:C5:22:9C:BF:30:17:0D:9D:E5:21`,
+the same upload key as 1.3. The bundle's gate ran against the pinned content
+downloaded by hash (`4ff65d55b0db`), 54,734,848 bytes, never the API.
+
+**The store note.**
+
+The page and the share card now name a hadith the way it is cited: Sahih al-Bukhari 8, with the book and its own number in parentheses. The grade is the collection's name, so the card no longer repeats Sahih, and the Muslim introduction reads Narration 1, not Book 0.
+
 ## 1.3
 
 **1.3 folds the combined numbers, names every chapter, and offers HadeethEnc's

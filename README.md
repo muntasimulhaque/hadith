@@ -92,6 +92,22 @@ gitignored.
 | `app/` | the shell, the daily hadith |
 | `tools/` | the content pipeline, the icon, the feature graphic |
 
+## The 1.4 hand-off
+
+Tag `v1.4` at dbed2d1, run 48983801752. The bundle is
+`play-store/aab/hadith-1.4.aab`, **19,623,705 bytes**, SHA-256
+`0fcabe1863d4b4d018384f56b9f8a7469a4c9b753d5c27c0c91d1b0dfc2ba223`. `jarsigner`
+says `jar verified.`, and the signer's certificate SHA-256 is
+`53:7D:09:D2:03:00:12:9E:97:3B:79:45:31:6B:FE:24:CF:AD:CF:BC:77:EE:C5:22:9C:BF:30:17:0D:9D:E5:21`,
+the same upload key as 1.3. The bundle's gate ran against the pinned content
+downloaded by hash (`4ff65d55b0db`), 54,734,848 bytes, never the API. The store
+set was captured at 1.4 on the three AVDs, eight frames and eight cards each,
+and is committed.
+
+The store note:
+
+The page and the share card now name a hadith the way it is cited: Sahih al-Bukhari 8, with the book and its own number in parentheses. The grade is the collection's name, so the card no longer repeats Sahih, and the Muslim introduction reads Narration 1, not Book 0.
+
 ## License
 
 The code is MIT, in [`LICENSE`](LICENSE). The content keeps its own terms, in

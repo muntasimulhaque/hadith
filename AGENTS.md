@@ -42,8 +42,10 @@ as a dead letter.
    `owner decision, <version>`; a trap goes under Traps below; a change to the
    release procedure goes under Release; the release notes stay current in
    `RELEASES.md`; the map below is checked against `settings.gradle.kts`; and
-   the tree is clean. The README is not a diary: it carries no status section,
-   no version history, and no hand-off record, now or ever.
+   the tree is clean. The README is not a diary: it carries no status section
+   and no version history. It carries the current release's hand-off record,
+   replaced at the next release; `RELEASES.md` keeps the history (owner
+   decision, 1.4).
 
 ## The law
 
