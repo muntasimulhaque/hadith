@@ -72,13 +72,13 @@ the day the next release ships.
 
 | Card | Headline | Alt text |
 | --- | --- | --- |
-| 01-reading | Open where you left off. | A chapter's opening and its introduction, then the hadith in Arabic, with the running head and the bar at the foot. |
+| 01-reading | Open where you left off. | A chapter's opening and its introduction, then the hadith in Arabic, with the running head, the bar at the foot, and the explanation where the source covers it. |
 | 02-search | A word finds the hadith. | Search results for mercy with the found word washed in the translation. |
 | 03-contents | Two books, one reading. | Contents with Sahih al-Bukhari, Sahih Muslim, Last Read, and Saved above the books. |
 | 04-chapters | The author's own chapters. | A book's chapters with the Arabic title and the hadith each begins at. |
 | 05-saved | Keep what you read. | Saved hadith and Last Read, newest first. |
 | 06-daily | One hadith a day. | The daily hadith's hour picker, 7 AM chosen, over the reading. |
-| 07-night | A page for the night. | The same reading on the night page. |
+| 07-night | A page for the night. | The same reading on the night page, with the explanation where the source covers it. |
 | 08-share | A hadith to send. | The share sheet with the hadith's card preview and its two actions. |
 
 The first card also carries the sub-line "Offline. No ads. No account."
