@@ -659,7 +659,10 @@ form factors by hand, compose the cards, and commit both sets:
    `adb shell wm density 320`, the same 600 dp page.
 3. 10 inch: `quran_tablet10` stood up in portrait with
    `adb shell settings put system accelerometer_rotation 0` then
-   `adb shell settings put system user_rotation 1`, 1800 by 2560.
+   `adb shell settings put system user_rotation 1`, 1800 by 2560. Set the
+   rotation after the first unlock and check the capture is 1800 by 2560: the
+   AVD can return to auto-rotate as it settles, and a 2560 by 1800 frame is the
+   landscape one.
 
 On the 10 inch, disable the Google app for the capture
 (`adb shell pm disable-user --user 0 com.google.android.googlequicksearchbox`);
