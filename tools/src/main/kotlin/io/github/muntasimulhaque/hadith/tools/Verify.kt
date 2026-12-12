@@ -1,5 +1,6 @@
 package io.github.muntasimulhaque.hadith.tools
 
+import io.github.muntasimulhaque.hadith.core.Reference
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -67,9 +68,15 @@ class Verify(private val root: File) {
         line("  that every narration the source publishes is present, unchanged, and")
         line("  readable; it cannot prove that the source's page and the printed book")
         line("  agree, and it does not edit a word to try.")
-        line("- The numbers the source does not publish. Where a book's range has")
-        line("  numbers the source has no narration for, they are listed below as the")
-        line("  source's own gaps, not as the app's.")
+        line("- The numbers the source does not publish. A combined narration")
+        line("  carries its several numbers in one row, and the reading keeps that")
+        line("  string. Where a book's range has no narration and no combined number,")
+        line("  the number is listed below as the source's own gap, not as the app's.")
+        line("- A number another edition prints is not necessarily this book's")
+        line("  number: the two Sahihs have several numbering schemes, and a hadith")
+        line("  numbered 1824 in one edition can be a different book in another.")
+        line("  The app keeps Sunnah.com's numbering and does not borrow a text for")
+        line("  a number from a different scheme.")
         line("- The chapter introductions' English is the source's own translation.")
         line("  The app does not add a translation of its own.")
         line("")
@@ -99,9 +106,13 @@ class Verify(private val root: File) {
         line("## " + collection)
         line("")
         val books = readObject(File(raw, "books-" + collection + ".json"))["data"]!!.jsonArray
+        val collectionRow = readObject(File(raw, "collection-" + collection + ".json"))
+        val sourceTotal = collectionRow["totalHadith"]?.jsonPrimitive?.int ?: 0
+        val sourceAvailable = collectionRow["totalAvailableHadith"]?.jsonPrimitive?.int ?: 0
         var expected = 0
         var rows = 0
         var numberedGaps = 0
+        var combinedRefs = 0
         val seenNumbers = HashMap<String, String>()
         val booksWithoutFile = ArrayList<String>()
         val duplicateNumbers = ArrayList<String>()
@@ -166,11 +177,19 @@ class Verify(private val root: File) {
                     emptyEnglishRefs.add(collection + ":" + number)
                 }
             }
-            // The numbers inside the book's own range: the source may leave some
-            // unused, and every unused one is a fact to print, not to hide.
+            // The numbers inside the book's own range: a number can be the
+            // first of a combined narration, or a later name inside one. Only
+            // a number the source neither publishes nor folds into another
+            // row is a gap (owner decision, 1.3).
             val bases = numbers.mapNotNull { it.takeWhile { c -> c.isDigit() }.toIntOrNull() }.toSortedSet()
+            val aliasBases = numbers.flatMap { Reference.aliases(it) }
+                .mapNotNull { it.takeWhile { c -> c.isDigit() }.toIntOrNull() }
+                .toSortedSet()
             if (bases.isNotEmpty() && first > 0 && last >= first) {
-                val missing = (first..last).filter { it !in bases }
+                val flagged = (first..last).filter { it !in bases }
+                val combined = flagged.filter { it in aliasBases }
+                val missing = flagged.filter { it !in aliasBases }
+                combinedRefs += combined.size
                 if (missing.isNotEmpty()) {
                     numberedGaps += missing.size
                     notes.add(collection + " book " + id + ": the source publishes no narration for " + missing.size + " number(s) in " + first + ".." + last + ": " + missing.take(12).joinToString(", ") + (if (missing.size > 12) ", ..." else ""))
@@ -179,6 +198,11 @@ class Verify(private val root: File) {
         }
 
         line("- Books the source lists: " + books.size + ".")
+        if (sourceTotal > 0) {
+            line("- Narrations the source records: " + sourceTotal + ".")
+            line("- Narrations the source makes available: " + sourceAvailable + ".")
+            line("- Narrations the source records but does not serve: " + (sourceTotal - sourceAvailable) + ".")
+        }
         line("- Narrations the source's book records name: " + expected + ".")
         line("- Narrations fetched into the cache: " + rows + ".")
         line("- Narrations the database holds: " + countIn(db, collection) + ".")
@@ -186,7 +210,14 @@ class Verify(private val root: File) {
         line("- Numbers repeated across books: " + duplicateNumbers.size + ".")
         line("- Rows without Arabic: " + emptyArabic + ".")
         line("- Rows without English: " + emptyEnglish + (if (emptyEnglishRefs.isEmpty()) "." else " (" + emptyEnglishRefs.joinToString(", ") + ")."))
-        line("- Numbers the source leaves unused inside a book's range: " + numberedGaps + ", listed under Notes.")
+        if (emptyEnglish > 0) {
+            notes.add(
+                collection + ": " + emptyEnglish + " narration(s) have no English text in the source; " +
+                    "the reading names the gap on the page instead of drawing an empty block."
+            )
+        }
+        line("- Numbers the source folds into a combined narration: " + combinedRefs + ", carried in the row's number string.")
+        line("- Numbers the source neither publishes nor combines: " + numberedGaps + ", listed under Notes.")
         line("- Narrations whose number lies outside their own book's range: " + outOfRange + (if (outOfRangeExamples.isEmpty()) "." else " (" + outOfRangeExamples.joinToString(", ") + ")."))
         line("- Book number ranges that overlap: " + rangeOverlaps + ".")
         line("- Narrations the source labels by name rather than number: " + namedLabels.size + (if (namedLabels.isEmpty()) "." else " (" + namedLabels.take(3).joinToString(", ") + " ...)."))

@@ -1,10 +1,10 @@
 {
-  "tag": "content-58eb38d913c8",
+  "tag": "content-4ff65d55b0db",
   "asset": "hadith.db",
   "manifest": "manifest.json",
-  "sha256": "58eb38d913c8bff367a6b2b329ff51a2a6f428112190f53eb63eaa07827eafc5",
-  "bytes": 51011584,
-  "contentVersion": "2026.12.12.1",
+  "sha256": "4ff65d55b0db4aa333e2b855611e4557634772b924c96dd62fbdec35636eba8f",
+  "bytes": 54734848,
+  "contentVersion": "2026.12.12.4",
   "source": "Sunnah.com API v1",
   "note": "The database a release downloads and verifies; published once by hand from a proved build."
 }

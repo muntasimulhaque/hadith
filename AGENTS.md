@@ -77,10 +77,12 @@ as a dead letter.
    action; a proposal is merged by hand after the gates (owner decision, 0.3).
 4. **The text is untouchable.** Not one byte of hadith text, chapter title,
    chapter introduction, or translation is edited by hand or by code in the
-   app. Content changes only
-   through `tools/`, from Sunnah.com's own API for the Arabic and the
-   English, and every
-   build records its source, the date it was read, the counts the source
+   app. The reading's text changes only through `tools/`, from Sunnah.com's
+   own API for the Arabic and the English. An optional explanation may come
+   from HadeethEnc.com's versioned workbook; it is stored in its own table,
+   shown unchanged in its own sheet with credit, and never enters the
+   reading's Arabic, English, chapter title, introduction, or numbering.
+   Every build records its sources, the dates they were read, the counts they
    reported, and the database's checksum in `content/manifest.json`. The
    numbering is Sunnah.com's, verbatim, suffixes included.
 5. **The app must not crash.** No `!!`, no unchecked casts, no swallowed
@@ -165,15 +167,15 @@ as a dead letter.
 | `core/` | pure JVM Kotlin, no `android.*`: the reference, the collections, the search normalization, the search query, the match finder, the title match, the read models |
 | `data/` | read-only access to the content database (copied from the assets on first run, its search index built by `tools` and shipped inside the file), the saved list, the last read history, the reading position, the preferences |
 | `ui/` | the theme (paper, night, and the verdigris), the type, the hand-drawn glyphs, the shared shapes (the sheet, the text button and its chosen tab, the icon button, the choice row, the switch row) |
-| `feature-reading/` | the page, its one bar (the turn's arrows and the five acts), the running head, the chapter head, the first paint, the share card and its preview |
+| `feature-reading/` | the page, its one bar (the turn's arrows and the five acts), the running head, the chapter head, the first paint, the share card and its preview, the explanation sheet |
 | `feature-search/` | the search sheet, its field, its filter, and its result rows |
 | `feature-browse/` | Contents (the four doors, the two books' books, a book's chapters, Last Read, and Saved, one level at a time) |
 | `feature-settings/` | the reading controls over a live preview, the daily hadith, Settings, About, and Privacy |
 | `app/` | the shell: the activity, the view model that holds the one state, the last read history, and the open sheet, the screen that composes the features and hosts the sheets, the share choice, the daily hadith's scheduler, worker, receiver, and notification, the frozen names |
 | `benchmark/` | the macrobenchmark module and the baseline profile generator, run on the owner's emulator |
-| `tools/` | the offline pipeline (`--args="help"` lists it): `fetch` reads Sunnah.com's API and `fetch --dev` the two public sets for the development database, `build` writes the database and the manifest, `checkdb` and `search` are the content gates, `icon` draws the mark, `graphic` draws the store's feature graphic, `cards` composes the store cards from the captured frames |
+| `tools/` | the offline pipeline (`--args="help"` lists it): `fetch` reads Sunnah.com's API and `fetch --dev` the two public sets for the development database, `explanations` reads HadeethEnc's workbook and cards, `build` writes the database and the manifest, `checkdb` and `search` are the content gates, `icon` draws the mark, `graphic` draws the store's feature graphic, `cards` composes the store cards from the captured frames |
 | `play-store/aab/` | the one bundle staged for the store, named for its version, with its `.sha256`; gitignored |
-| `content/` | the built `hadith.db` and its `manifest.json` and `audit-report.md` (all build outputs, gitignored); `verification.md`, the proof of the fetched content; `raw/` is local and gitignored and holds every API response the database was built from |
+| `content/` | the built `hadith.db` and its `manifest.json` and `audit-report.md` (all build outputs, gitignored); `verification.md`, the proof of the fetched content; `raw/` is local and gitignored and holds every API response the database was built from, and `raw/hadeethenc/` the explanation workbook and cards |
 | `licenses/` | the SIL Open Font License 1.1 the font families ship under, and `content/permissions/` with every publisher's written permission and its request |
 | `play-store/` | the listing, the icon, the feature graphic, the frames, and the store cards, eight per form factor: phone, 7 inch, and 10 inch |
 | `docs/` | the Pages site and the privacy policy Play links to; Pages serves `main` at `/docs`, at https://muntasimulhaque.github.io/hadith/privacy.html, and that page must answer 200 before a store submission |
@@ -218,6 +220,10 @@ as a dead letter.
   the share card prints it as the last word of its rubric, for a reader who
   meets the hadith out of context, and About says it once (owner decision,
   1.0; 0.6; 0.3; 0.1 printed it on every row).
+- **the explanation**: HadeethEnc's optional note on one hadith, with its
+  benefits, grade, references, and version, shown in its own sheet and never
+  in the reading's text. The page offers it only when the source covers that
+  narration (owner decision, 1.3).
 - **the deck**: the daily hadith's deck. Every hadith of the two books short
   enough to fit a notification, shuffled by a fixed seed and dealt by the day
   number, reshuffled every pass, so nothing about it is stored and every
@@ -368,8 +374,9 @@ as a dead letter.
 - **The public hadith datasets are not the text.** `fawazahmed0/hadith-api`
   renumbers Sahih Muslim from 1 to 7563 and leaves 203 of its English
   narrations empty; the Hugging Face set tagged MIT lacks 311 numbers of
-  Sahih al-Bukhari. Neither is shipped, and neither is a source: the database
-  is built from Sunnah.com's API and from nothing else (owner decision, 0.1).
+  Sahih al-Bukhari. Neither is shipped, and neither is a source for the
+  reading: the reading's text is built from Sunnah.com's API, and the optional
+  explanations are a separate table from HadeethEnc (owner decision, 1.3; 0.1).
 - **A book's page size is what the gateway takes.** Book 16 of Bukhari answers
   504 at 25 and 100 rows and 200 at 10; a page that fails abandons that attempt
   and the book starts again one size down.
@@ -393,6 +400,31 @@ as a dead letter.
   the hadiths alike. The row shows the chapter's number and its first
   narration, never a title borrowed from another dataset (owner decision,
   0.8).
+- **A combined number is one narration, not a gap.** Sunnah.com writes
+  "299, 300, 301" as one `hadithNumber`; the pipeline keeps that whole string
+  in `hadith.number`, and `hadith_alias` maps each name to it. The 305 Bukhari
+  and 16 Muslim numbers the old verification called unused were aliases: 305
+  Bukhari and 14 Muslim fold into another row, and 0 and 2 are true gaps. A
+  reader who types the second number must land on the row that carries it, or
+  the reference system has lost a name the source published (owner decision,
+  1.3).
+- **A number another edition prints is not this book's number.** The two
+  Sahihs have several numbering schemes: a hadith numbered 1824 in one
+  edition can be a different book in another. The app keeps Sunnah.com's
+  numbering and never borrows a text for a number from a different scheme
+  (owner decision, 1.3).
+- **A placeholder title is not a title.** The source leaves some chapter
+  titles empty; the pipeline used to fill them with "Book N". The database
+  now keeps the empty title, and the reading draws the app's own "Chapter N"
+  or "Introduction". `checkdb` fails a release build over `title_en = 'Book '
+  || book_number` (owner decision, 1.3).
+- **HadeethEnc's workbook has no reference; its card does.** The versioned
+  English workbook carries the explanation and benefits but no Bukhari or
+  Muslim number. `tools explanations` reads each row's own card for its
+  `reference` lines, then `build` maps those numbers to `hadith.sort`. The
+  explanation is a separate table and sheet, never a change to the reading.
+  The English workbook is 1.25.0: 2,328 rows, 1,692 matched (owner decision,
+  1.3).
 - **Kitab's Semibold cut is a subset.** It lacks the Prophet glyph and some
   Latin marks that the Regular and Bold cuts carry. The chapter head uses the
   Bold cut; a future face change must be proved against every chapter title

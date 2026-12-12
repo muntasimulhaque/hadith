@@ -63,6 +63,7 @@ import io.github.muntasimulhaque.hadith.data.ContentState
 import io.github.muntasimulhaque.hadith.feature.browse.BrowseSheet
 import io.github.muntasimulhaque.hadith.feature.browse.BrowseStrings
 import io.github.muntasimulhaque.hadith.feature.reading.ContentProblem
+import io.github.muntasimulhaque.hadith.feature.reading.ExplanationSheet
 import io.github.muntasimulhaque.hadith.feature.reading.FirstPaint
 import io.github.muntasimulhaque.hadith.feature.reading.ReadingScreen
 import io.github.muntasimulhaque.hadith.feature.reading.ShareCard
@@ -200,6 +201,7 @@ private fun Reading(model: MainViewModel) {
         onSettings = { model.sheet(Sheet.Settings) },
         onSave = { state.hadith?.let { model.toggleSaved(it.reference) } },
         onShare = { if (state.hadith != null) model.sheet(Sheet.Share) },
+        onExplanation = { if (state.explanation != null) model.sheet(Sheet.Explanation) },
     )
 
     when (val sheet = state.sheet) {
@@ -284,6 +286,12 @@ private fun Reading(model: MainViewModel) {
                     onFailed = { model.snackbar(cardFailed) },
                     onDismiss = model::closeSheet,
                 )
+            }
+        }
+        Sheet.Explanation -> {
+            val explanation = state.explanation
+            if (explanation != null) {
+                ExplanationSheet(explanation, onDismiss = model::closeSheet)
             }
         }
         Sheet.About -> AboutSheet(
@@ -498,6 +506,7 @@ private fun settingsStrings(): SettingsStrings = SettingsStrings(
     back = stringResource(SettingsR.string.settings_back),
     aboutBody = stringResource(SettingsR.string.about_body),
     aboutSource = stringResource(SettingsR.string.about_content_source),
+    aboutExplanation = stringResource(SettingsR.string.about_explanation_source),
     aboutGrade = stringResource(SettingsR.string.about_grade),
     aboutFonts = stringResource(SettingsR.string.about_fonts),
     aboutLicense = stringResource(SettingsR.string.about_version_license),

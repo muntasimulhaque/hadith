@@ -11,7 +11,7 @@ object Build {
     enum class Mode { Api, Fixture, Dev }
 
     fun run(root: File, mode: Mode, version: String? = null): Int {
-        val set = when (mode) {
+        var set = when (mode) {
             Mode.Fixture -> Fixture.read()
             Mode.Dev -> DevSources(File(root, "content/raw/dev")).read()
             Mode.Api -> ApiSources(File(root, "content/raw/sunnah")).read()
@@ -19,6 +19,14 @@ object Build {
         if (set.hadiths.isEmpty()) {
             println("the source has no hadith: " + set.source)
             return 1
+        }
+        if (mode == Mode.Api) {
+            val (explanationVersion, _) = Explanations.meta(root)
+            val explanations = Explanations.read(root)
+            if (explanations.isNotEmpty()) {
+                set = set.copy(explanations = explanations, explanationVersion = explanationVersion)
+                println("explanations: " + explanations.size + " rows, version " + explanationVersion)
+            }
         }
         val now = Instant.now().atZone(ZoneOffset.UTC)
         val contentVersion = version?.takeIf { it.isNotBlank() }

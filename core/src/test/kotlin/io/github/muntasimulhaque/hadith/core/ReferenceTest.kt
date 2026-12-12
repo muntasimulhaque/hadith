@@ -63,6 +63,16 @@ class ReferenceTest {
         assertEquals("a", reference.suffix)
     }
     @Test
+    fun `a combined number names each of its numbers`() {
+        assertEquals(listOf("299", "300", "301"), Reference.aliases("299, 300, 301"))
+        assertEquals(listOf("1206b", "1206c"), Reference.aliases("1206b,c"))
+        assertEquals(listOf("2769a", "2769b"), Reference.aliases("2769a, b"))
+        assertEquals(listOf("1697", "1698a"), Reference.aliases("1697/1698a"))
+        assertEquals(listOf("5709", "5710", "5711", "5712"), Reference.aliases("5709-5712"))
+        assertEquals(emptyList<String>(), Reference.aliases("1"))
+    }
+
+    @Test
     fun `an absurd reference is refused instead of stored`() {
         assertEquals(null, Reference.parse("bukhari:" + "1".repeat(65)))
     }

@@ -111,13 +111,26 @@ class SearchRepository(private val query: Query) {
         hadith(Reference(collection, base.toString() + suffix)) ?: firstWithBase(collection.id, base)
     }
 
-    fun hadith(reference: Reference): Hadith? =
-        query.run(
+    fun hadith(reference: Reference): Hadith? {
+        val exact = query.run(
             "SELECT collection_id, number, sort, book_number, chapter_id, in_book_number, arabic, english, grade_en, grade_ar " +
                 "FROM hadith WHERE collection_id = ? AND number = ?",
             reference.collection.id,
             reference.number,
         ).use { rows -> if (rows.next()) read(rows) else null }
+        if (exact != null) return exact
+        val canonical = query.run(
+            "SELECT number FROM hadith_alias WHERE collection_id = ? AND alias = ?",
+            reference.collection.id,
+            reference.number,
+        ).use { rows -> if (rows.next()) rows.string(0) else null } ?: return null
+        return query.run(
+            "SELECT collection_id, number, sort, book_number, chapter_id, in_book_number, arabic, english, grade_en, grade_ar " +
+                "FROM hadith WHERE collection_id = ? AND number = ?",
+            reference.collection.id,
+            canonical,
+        ).use { rows -> if (rows.next()) read(rows) else null }
+    }
 
     fun hadithAt(sort: Int): Hadith? =
         query.run(

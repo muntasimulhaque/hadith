@@ -98,6 +98,19 @@ class ReadingRepositoryTest {
     }
 
     @Test
+    fun `a combined number opens the narration that carries it`() {
+        val connection = openContent()
+        assumeTrue(connection != null)
+        connection!!.use {
+            assumeTrue(!it.isFixtureDatabase())
+            val reading = ReadingRepository(JdbcQuery(it))
+            val hadith = reading.hadith(Reference(Collection.Bukhari, "300"))
+            assertNotNull(hadith)
+            assertEquals("299, 300, 301", hadith!!.reference.number)
+        }
+    }
+
+    @Test
     fun `a chapter is found by its book and its id`() {
         val connection = openContent()
         assumeTrue(connection != null)

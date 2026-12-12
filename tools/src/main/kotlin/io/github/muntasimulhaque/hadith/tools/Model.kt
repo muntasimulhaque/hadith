@@ -1,7 +1,16 @@
 package io.github.muntasimulhaque.hadith.tools
 
 /** One collection as a source reports it. */
-data class SourceCollection(val id: String, val titleEn: String, val titleAr: String, val translator: String)
+data class SourceCollection(
+    val id: String,
+    val titleEn: String,
+    val titleAr: String,
+    val translator: String,
+    /** What the source says it has, readable or not. */
+    val totalHadith: Int = 0,
+    /** What the source says it can serve today. */
+    val availableHadith: Int = 0,
+)
 
 /** One inner book of a collection. */
 data class SourceBook(val collection: String, val number: Int, val titleEn: String, val titleAr: String)
@@ -39,6 +48,25 @@ data class SourceHadith(
     val gradedBy: String?,
 )
 
+/**
+ * One explanation from HadeethEnc, keyed by the source's own reference.
+ *
+ * The explanation is an optional layer over the reading, not a second
+ * narration: the reading's Arabic and English stay Sunnah.com's, and this
+ * text is shown in its own sheet, unchanged and credited (owner decision, 1.3).
+ */
+data class SourceExplanation(
+    val id: String,
+    val reference: String,
+    val titleEn: String,
+    val hadithEn: String,
+    val explanationEn: String,
+    val benefitsEn: String,
+    val gradeEn: String,
+    val takhrijEn: String,
+    val link: String,
+)
+
 /** Everything a build writes, whichever source it read. */
 data class ContentSet(
     val source: String,
@@ -48,6 +76,10 @@ data class ContentSet(
     val hadiths: List<SourceHadith>,
     /** Narrations the source had no readable text for, counted per collection. */
     val dropped: Map<String, Int> = emptyMap(),
+    /** Optional explanations, already matched to the source's references. */
+    val explanations: List<SourceExplanation> = emptyList(),
+    /** The explanation workbook's own version, when one was read. */
+    val explanationVersion: String = "",
 )
 
 /**

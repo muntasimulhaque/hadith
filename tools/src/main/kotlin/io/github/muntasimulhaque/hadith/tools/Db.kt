@@ -1,5 +1,6 @@
 package io.github.muntasimulhaque.hadith.tools
 
+import io.github.muntasimulhaque.hadith.core.Reference
 import java.io.File
 
 /**
@@ -15,7 +16,7 @@ import java.io.File
  */
 object Db {
 
-    const val SCHEMA_VERSION = 2
+    const val SCHEMA_VERSION = 3
 
     fun write(file: File, set: ContentSet, contentVersion: String, fixture: String, builtAt: String): Stats {
         val stats = Stats()
@@ -69,6 +70,23 @@ object Db {
                     grade_ar TEXT,
                     graded_by TEXT,
                     UNIQUE (collection_id, number)
+                );
+                CREATE TABLE hadith_alias (
+                    collection_id TEXT NOT NULL,
+                    alias TEXT NOT NULL,
+                    number TEXT NOT NULL,
+                    PRIMARY KEY (collection_id, alias)
+                );
+                CREATE TABLE explanation (
+                    sort INTEGER PRIMARY KEY REFERENCES hadith(sort),
+                    source TEXT NOT NULL,
+                    version TEXT NOT NULL,
+                    explanation_en TEXT NOT NULL,
+                    benefits_en TEXT NOT NULL,
+                    grade_en TEXT NOT NULL,
+                    takhrij_en TEXT NOT NULL,
+                    sources_en TEXT NOT NULL,
+                    link TEXT NOT NULL
                 );
                 """.trimIndent()
             )
@@ -139,6 +157,22 @@ object Db {
                     }
                 }
 
+                // One narration can carry several numbers. The hadith row
+                // keeps the source's whole string; this table lets a reader
+                // who types any one of them land on that row (owner decision, 1.3).
+                db.prepare(
+                    "INSERT OR IGNORE INTO hadith_alias (collection_id, alias, number) VALUES (?, ?, ?)"
+                ).use { insert ->
+                    for (hadith in sorted) {
+                        for (alias in Reference.aliases(hadith.number)) {
+                            insert.setString(1, hadith.collection)
+                            insert.setString(2, alias)
+                            insert.setString(3, hadith.number)
+                            insert.executeUpdate()
+                        }
+                    }
+                }
+
                 // A chapter whose page is only an introduction has no
                 // narration: it is not in the reading, and Browse must not
                 // offer a door that opens nothing (owner decision, 0.1).
@@ -183,6 +217,8 @@ object Db {
                     }
                 }
 
+                val explanationMatched = if (set.explanations.isEmpty()) 0 else attachExplanations(db, set)
+
                 db.prepare("INSERT INTO meta (key, value) VALUES (?, ?)").use { insert ->
                     val rows = listOf(
                         "content_version" to contentVersion,
@@ -192,9 +228,17 @@ object Db {
                         "schema" to SCHEMA_VERSION.toString(),
                         "bukhari_total" to stats.bukhari.toString(),
                         "muslim_total" to stats.muslim.toString(),
+                        "source_total_bukhari" to (set.collections.firstOrNull { it.id == "bukhari" }?.totalHadith ?: 0).toString(),
+                        "source_available_bukhari" to (set.collections.firstOrNull { it.id == "bukhari" }?.availableHadith ?: 0).toString(),
+                        "source_total_muslim" to (set.collections.firstOrNull { it.id == "muslim" }?.totalHadith ?: 0).toString(),
+                        "source_available_muslim" to (set.collections.firstOrNull { it.id == "muslim" }?.availableHadith ?: 0).toString(),
                         "dropped_bukhari" to (set.dropped["bukhari"] ?: 0).toString(),
                         "dropped_muslim" to (set.dropped["muslim"] ?: 0).toString(),
                         "chapters_skipped" to skipped.toString(),
+                        "hadeethenc_version" to set.explanationVersion,
+                        "hadeethenc_rows" to set.explanations.size.toString(),
+                        "hadeethenc_matched" to explanationMatched.toString(),
+                        "hadeethenc_source" to "HadeethEnc.com",
                     )
                     for ((key, value) in rows) {
                         insert.setString(1, key)
@@ -258,6 +302,78 @@ object Db {
             stats.bytes = file.length()
         }
         return stats
+    }
+
+    /**
+     * Attach HadeethEnc's explanations to the narrations their own references
+     * name. The explanation is a separate row, never a change to the reading.
+     * A reference may cover a range, and the same hadith may be cited by more
+     * than one explanation; the first one wins (owner decision, 1.3).
+     */
+    private fun attachExplanations(db: Sqlite, set: ContentSet): Int {
+        var matched = 0
+        db.prepare(
+            "INSERT OR IGNORE INTO explanation (sort, source, version, explanation_en, benefits_en, " +
+                "grade_en, takhrij_en, sources_en, link) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+        ).use { insert ->
+            for (explanation in set.explanations) {
+                val refs = references(explanation.reference)
+                if (refs.isEmpty()) continue
+                val sources = refs.joinToString("; ") { sourceLabel(it.first, it.second) }
+                for ((collection, range) in refs) {
+                    val sorts = ArrayList<Int>()
+                    db.prepare(
+                        "SELECT sort FROM hadith WHERE collection_id = ? AND base_number BETWEEN ? AND ?"
+                    ).use { find ->
+                        find.setString(1, collection)
+                        find.setInt(2, range.first)
+                        find.setInt(3, range.last)
+                        find.executeQuery().use { rows ->
+                            while (rows.next()) sorts.add(rows.getInt(1))
+                        }
+                    }
+                    for (sort in sorts) {
+                        insert.setInt(1, sort)
+                        insert.setString(2, "HadeethEnc.com")
+                        insert.setString(3, set.explanationVersion)
+                        insert.setString(4, explanation.explanationEn)
+                        insert.setString(5, explanation.benefitsEn)
+                        insert.setString(6, explanation.gradeEn)
+                        insert.setString(7, explanation.takhrijEn)
+                        insert.setString(8, sources)
+                        insert.setString(9, explanation.link)
+                        matched += insert.executeUpdate()
+                    }
+                }
+            }
+        }
+        return matched
+    }
+
+    /** The Bukhari and Muslim numbers HadeethEnc's reference lines name. */
+    private fun references(text: String): List<Pair<String, IntRange>> {
+        val out = ArrayList<Pair<String, IntRange>>()
+        for (line in text.lines()) {
+            val collection = when {
+                line.contains("صحيح البخاري") -> "bukhari"
+                line.contains("صحيح مسلم") -> "muslim"
+                else -> continue
+            }
+            val match = Regex("\\((\\d+)(?:\\s*-\\s*(\\d+))?\\)").findAll(line).lastOrNull() ?: continue
+            val start = match.groupValues[1].toIntOrNull() ?: continue
+            val end = match.groupValues[2].toIntOrNull() ?: start
+            if (end >= start && end - start <= 100) out.add(collection to (start..end))
+        }
+        return out.distinct()
+    }
+
+    private fun sourceLabel(collection: String, range: IntRange): String {
+        val name = if (collection == "bukhari") "Bukhari " else "Muslim "
+        return name + if (range.first == range.last) {
+            range.first.toString()
+        } else {
+            range.first.toString() + "-" + range.last.toString()
+        }
     }
 
     class Stats {

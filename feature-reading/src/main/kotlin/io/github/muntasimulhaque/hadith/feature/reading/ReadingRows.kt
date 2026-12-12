@@ -35,10 +35,13 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import io.github.muntasimulhaque.hadith.core.Book
 import io.github.muntasimulhaque.hadith.core.Chapter
+import io.github.muntasimulhaque.hadith.core.Explanation
 import io.github.muntasimulhaque.hadith.core.Hadith
 import io.github.muntasimulhaque.hadith.core.bareArabic
 import io.github.muntasimulhaque.hadith.core.bareEnglish
+import io.github.muntasimulhaque.hadith.core.labelNumber
 import io.github.muntasimulhaque.hadith.core.paragraphs
+import io.github.muntasimulhaque.hadith.ui.kit.TextButton
 import io.github.muntasimulhaque.hadith.ui.kit.withProphetsMark
 import io.github.muntasimulhaque.hadith.ui.theme.LocalPalette
 import io.github.muntasimulhaque.hadith.ui.theme.Space
@@ -64,6 +67,7 @@ data class ReadingPage(
     val book: Book?,
     val chapter: Chapter?,
     val chapterStart: Boolean,
+    val explanation: Explanation? = null,
 )
 
 /**
@@ -92,6 +96,7 @@ fun ReadingPageView(
     onShowBar: () -> Unit = {},
     onBarScroll: (Float) -> Float = { 0f },
     onBarSettled: () -> Unit = {},
+    onExplanation: () -> Unit = {},
 ) {
     val palette = LocalPalette.current
     val density = LocalDensity.current
@@ -163,13 +168,7 @@ fun ReadingPageView(
                 book = page.book?.titleEn,
                 number = hadith.reference.number,
             )
-            val headChapter = page.chapter?.takeIf {
-                page.chapterStart && (
-                    !(it.bareArabic && it.bareEnglish) ||
-                        it.introAr.isNotBlank() ||
-                        (translation && it.introEn.isNotBlank())
-                    )
-            }
+            val headChapter = page.chapter?.takeIf { page.chapterStart }
             val headShown = headChapter != null
             if (headChapter != null) {
                 ChapterHead(headChapter, step, translation)
@@ -186,6 +185,16 @@ fun ReadingPageView(
                 )
             }
             if (translation) {
+                if (englishParagraphs.isEmpty() && hadith.english.isBlank()) {
+                    Text(
+                        stringResource(R.string.reading_translation_missing),
+                        style = uiMuted(),
+                        color = palette.muted,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = afterArabic),
+                    )
+                }
                 englishParagraphs.forEachIndexed { index, paragraph ->
                     val narrator = index == 0 && paragraph.startsWith("Narrated") &&
                         paragraph.trimEnd().endsWith(":")
@@ -197,6 +206,16 @@ fun ReadingPageView(
                             .fillMaxWidth()
                             .padding(top = if (index == 0) afterArabic else englishGap),
                     )
+                }
+            }
+            if (page.explanation != null) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(top = afterArabic),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    TextButton(stringResource(R.string.reading_explanation), onExplanation)
                 }
             }
         }
@@ -249,9 +268,9 @@ fun runningHeadText(collection: String, book: String?, number: String): String {
  * teal; the English title is the body's size in SemiBold and muted. The pair
  * sits close, with more air below it than above, so the narration begins
  * after a section break and not as another paragraph. It appears only on the
- * chapter's first page. A chapter the source left untitled draws nothing; the
- * running head already says where the reader is (owner decision, 0.9; 0.8;
- * 0.3; 0.7).
+ * chapter's first page. A chapter the source left untitled draws the app's
+ * own chapter number, never a title borrowed from another edition: the reader
+ * still knows a chapter has begun (owner decision, 1.3; 0.9; 0.8; 0.3; 0.7).
  *
  * The introduction is the chapter endpoint's own text, set one step under the
  * reading so it is the author's voice beside the narration and not a second
@@ -267,9 +286,10 @@ fun ChapterHead(chapter: Chapter, step: Int, translation: Boolean) {
     val introEnglish = remember(chapter.introEn) { paragraphs(chapter.introEn) }
     val showArabic = !chapter.bareArabic && chapter.titleAr.isNotBlank()
     val showEnglish = !chapter.bareEnglish && chapter.titleEn.isNotBlank()
+    val showLabel = !showArabic && !showEnglish
     val showIntroArabic = introArabic.isNotEmpty()
     val showIntroEnglish = translation && introEnglish.isNotEmpty()
-    if (!showArabic && !showEnglish && !showIntroArabic && !showIntroEnglish) return
+    if (!showArabic && !showEnglish && !showLabel && !showIntroArabic && !showIntroEnglish) return
     val introStep = (step - 1).coerceAtLeast(1)
     val density = LocalDensity.current
     val top = with(density) { chapterTopGap(step).toDp() }
@@ -285,7 +305,7 @@ fun ChapterHead(chapter: Chapter, step: Int, translation: Boolean) {
             .fillMaxWidth()
             .padding(top = top, bottom = bottom),
     ) {
-        if (showArabic || showEnglish) {
+        if (showArabic || showEnglish || showLabel) {
             Column(
                 Modifier
                     .fillMaxWidth()
@@ -312,6 +332,19 @@ fun ChapterHead(chapter: Chapter, step: Int, translation: Boolean) {
                             .padding(top = if (showArabic) languageGap else 0.dp),
                     )
                 }
+                if (showLabel) {
+                    Text(
+                        if (chapter.labelNumber.isEmpty()) {
+                            stringResource(R.string.reading_chapter_introduction_label)
+                        } else {
+                            stringResource(R.string.reading_chapter_number, chapter.labelNumber)
+                        },
+                        style = chapterEnglish(step),
+                        color = palette.muted,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
         }
         if (showIntroArabic || showIntroEnglish) {
@@ -322,7 +355,7 @@ fun ChapterHead(chapter: Chapter, step: Int, translation: Boolean) {
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = if (showArabic || showEnglish) titleGap else 0.dp),
+                    .padding(top = if (showArabic || showEnglish || showLabel) titleGap else 0.dp),
             )
             introArabic.forEachIndexed { index, paragraph ->
                 Text(

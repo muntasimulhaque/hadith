@@ -44,6 +44,8 @@ class ApiSources(private val raw: File) {
                     languages.firstOrNull { it.jsonObject["lang"]?.jsonPrimitive?.content == "ar" }
                         ?.jsonObject?.get("title")?.jsonPrimitive?.content ?: name,
                     translators[name] ?: "",
+                    collection["totalHadith"]?.jsonPrimitive?.content?.toIntOrNull() ?: 0,
+                    collection["totalAvailableHadith"]?.jsonPrimitive?.content?.toIntOrNull() ?: 0,
                 )
             )
             val bookRows = json.parseToJsonElement(File(raw, "books-" + name + ".json").readText()).jsonObject["data"]!!.jsonArray
@@ -87,7 +89,11 @@ class ApiSources(private val raw: File) {
                     val arabic = languages.firstOrNull { it.jsonObject["lang"]?.jsonPrimitive?.content == "ar" }
                     val chapterEn = english?.jsonObject?.get("chapterTitle")?.jsonPrimitive?.content.orEmpty()
                     val chapterAr = arabic?.jsonObject?.get("chapterTitle")?.jsonPrimitive?.content.orEmpty()
-                    val chapterNumber = english?.jsonObject?.get("chapterNumber")?.jsonPrimitive?.content?.toIntOrNull() ?: 0
+                    // The chapter id is the source's own number inside the
+                    // book: "17.01" is the first part of chapter 17, and the
+                    // hadith's chapterNumber can be the part alone. The id's
+                    // head is the number the reader needs (owner decision, 1.3).
+                    val chapterNumber = chapterId.substringBefore('.').toIntOrNull() ?: 0
                     val chapterKey = name + "/" + number + "/" + chapterId
                     if (!chapterSeen.containsKey(chapterKey)) {
                         val intro = intros[chapterId]
@@ -96,7 +102,7 @@ class ApiSources(private val raw: File) {
                             number,
                             chapterId,
                             chapterNumber,
-                            plain(chapterEn).ifEmpty { if (number == 0) "Introduction" else "Book " + number },
+                            plain(chapterEn),
                             plain(chapterAr).ifEmpty { plain(chapterEn) },
                             intro?.first.orEmpty(),
                             intro?.second.orEmpty(),

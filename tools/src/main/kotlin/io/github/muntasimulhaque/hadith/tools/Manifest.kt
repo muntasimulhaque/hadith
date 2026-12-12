@@ -23,7 +23,8 @@ object Manifest {
             "authors. The English translation of Sahih al-Bukhari is by Muhammad Muhsin Khan; of Sahih " +
             "Muslim by Abdul Hamid Siddiqui. Text and numbering are used as Sunnah.com publishes them, " +
             "with credit, in this free app; API access requested of Sunnah.com " +
-            "(github.com/sunnah-com/api/issues/4664)."
+            "(github.com/sunnah-com/api/issues/4664). The optional explanations are from HadeethEnc.com, " +
+            "used unchanged, with their version and credit."
 
     class Counts(
         var hadith: Int = 0,
@@ -31,12 +32,15 @@ object Manifest {
         var books: Int = 0,
         var chapters: Int = 0,
         var introductions: Int = 0,
+        var total: Int = 0,
+        var available: Int = 0,
     )
 
     fun write(root: File, contentVersion: String, fixture: String, readAt: String) {
         val db = File(root, "content/hadith.db")
         val sha = sha256(db)
         val counts = counts(db)
+        val explanations = explanations(db)
         val manifest = buildJsonObject {
             put("contentVersion", contentVersion)
             put("source", if (fixture == "false") "Sunnah.com API v1 (https://api.sunnah.com/v1)" else DEV_SOURCE)
@@ -51,6 +55,17 @@ object Manifest {
                     put("sha256", sha)
                 }
             )
+            if (explanations.isNotEmpty()) {
+                put(
+                    "explanations",
+                    buildJsonObject {
+                        put("source", explanations["source"].orEmpty())
+                        put("version", explanations["version"].orEmpty())
+                        put("rows", explanations["rows"]?.toIntOrNull() ?: 0)
+                        put("matched", explanations["matched"]?.toIntOrNull() ?: 0)
+                    }
+                )
+            }
             put(
                 "counts",
                 buildJsonObject {
@@ -63,6 +78,13 @@ object Manifest {
                                 put("books", numbers.books)
                                 put("chapters", numbers.chapters)
                                 put("introductions", numbers.introductions)
+                                // What the source says it has, against what
+                                // the app can carry. The difference is the
+                                // source's own unfinished pages, not a
+                                // narration the pipeline dropped (owner
+                                // decision, 1.3).
+                                if (numbers.total > 0) put("totalHadith", numbers.total)
+                                if (numbers.available > 0) put("availableHadith", numbers.available)
                             }
                         )
                     }
@@ -71,7 +93,7 @@ object Manifest {
         }
         File(root, "content/manifest.json")
             .writeText(Json { prettyPrint = true }.encodeToString(manifest) + System.lineSeparator())
-        File(root, "content/audit-report.md").writeText(audit(fixture, readAt, sha, db.length(), counts, db))
+        File(root, "content/audit-report.md").writeText(audit(fixture, readAt, sha, db.length(), counts, explanations, db))
     }
 
     fun sha256(file: File): String {
@@ -85,6 +107,20 @@ object Manifest {
             }
         }
         return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    private fun explanations(db: File): Map<String, String> {
+        Sqlite(db).use { sqlite ->
+            val out = HashMap<String, String>()
+            sqlite.connection.createStatement().use { statement ->
+                statement.executeQuery(
+                    "SELECT key, value FROM meta WHERE key LIKE 'hadeethenc_%'"
+                ).use { rows ->
+                    while (rows.next()) out[rows.getString(1).removePrefix("hadeethenc_")] = rows.getString(2)
+                }
+            }
+            return out
+        }
     }
 
     private fun counts(db: File): Map<String, Counts> {
@@ -101,6 +137,16 @@ object Manifest {
                 for ((id, counts) in out) {
                     statement.executeQuery("SELECT COUNT(*) FROM book WHERE collection_id = '" + id + "'").use { rows ->
                         if (rows.next()) counts.books = rows.getInt(1)
+                    }
+                    statement.executeQuery(
+                        "SELECT key, value FROM meta WHERE key IN ('source_total_" + id + "', 'source_available_" + id + "')"
+                    ).use { rows ->
+                        while (rows.next()) {
+                            when (rows.getString(1)) {
+                                "source_total_" + id -> counts.total = rows.getString(2).toIntOrNull() ?: 0
+                                "source_available_" + id -> counts.available = rows.getString(2).toIntOrNull() ?: 0
+                            }
+                        }
                     }
                     statement.executeQuery("SELECT COUNT(*) FROM chapter WHERE collection_id = '" + id + "'").use { rows ->
                         if (rows.next()) counts.chapters = rows.getInt(1)
@@ -123,6 +169,7 @@ object Manifest {
         sha: String,
         bytes: Long,
         counts: Map<String, Counts>,
+        explanations: Map<String, String>,
         db: File,
     ): String {
         val text = StringBuilder()
@@ -134,15 +181,35 @@ object Manifest {
         )
         text.appendLine("The newest source response was read at " + readAt + ".")
         text.appendLine()
-        text.appendLine("| Collection | Hadith | Base numbers | Books | Chapters | Introductions |")
-        text.appendLine("| --- | --- | --- | --- | --- | --- |")
+        text.appendLine("| Collection | Hadith | Base numbers | Books | Chapters | Introductions | Source total | Source available |")
+        text.appendLine("| --- | --- | --- | --- | --- | --- | --- | --- |")
         for ((id, numbers) in counts) {
             text.appendLine(
                 "| " + id + " | " + numbers.hadith + " | " + numbers.baseNumbers + " | " +
-                    numbers.books + " | " + numbers.chapters + " | " + numbers.introductions + " |"
+                    numbers.books + " | " + numbers.chapters + " | " + numbers.introductions + " | " +
+                    numbers.total + " | " + numbers.available + " |"
             )
         }
         text.appendLine()
+        for ((id, numbers) in counts) {
+            if (numbers.total > 0) {
+                text.appendLine(
+                    "The source reports " + numbers.total + " " + id + " records and makes " +
+                        numbers.available + " available; " + (numbers.total - numbers.available) +
+                        " are not served."
+                )
+            }
+        }
+        text.appendLine()
+        if (explanations.isNotEmpty()) {
+            text.appendLine(
+                "Explanations: " + (explanations["rows"] ?: "0") + " rows from " +
+                    (explanations["source"] ?: "HadeethEnc.com") + " version " +
+                    (explanations["version"] ?: "unknown") + "; " +
+                    (explanations["matched"] ?: "0") + " matched to a narration."
+            )
+            text.appendLine()
+        }
         Sqlite(db).use { sqlite ->
             sqlite.connection.createStatement().use { statement ->
                 val suffixed = LinkedHashMap<String, Int>()
@@ -165,6 +232,15 @@ object Manifest {
                     "Narrations without an English text: " +
                         (if (emptyEnglish.isEmpty()) "none." else emptyEnglish.entries.joinToString(", ") { it.key + " " + it.value } + ".")
                 )
+                var combinedRows = 0
+                statement.executeQuery("SELECT COUNT(*) FROM hadith WHERE instr(number, ',') > 0").use { rows ->
+                    if (rows.next()) combinedRows = rows.getInt(1)
+                }
+                var aliases = 0
+                statement.executeQuery("SELECT COUNT(*) FROM hadith_alias").use { rows ->
+                    if (rows.next()) aliases = rows.getInt(1)
+                }
+                text.appendLine("Combined-reference aliases: " + aliases + ", across " + combinedRows + " rows.")
                 text.appendLine()
                 text.appendLine("## Spot checks")
                 text.appendLine()

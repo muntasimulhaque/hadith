@@ -31,6 +31,7 @@
     <string name="about_feedback">Send feedback</string>
     <string name="about_body">Hadith: The Prophet\'s Guidance is free, offline, and open source. It has no ads, no account, and no tracking.</string>
     <string name="about_content_source">The Arabic text and the English translation of Sahih al-Bukhari (Muhsin Khan) and Sahih Muslim (Abdul Hamid Siddiqui) are from Sunnah.com, with its numbering.</string>
+    <string name="about_explanation_source">The explanation shown on a hadith is from HadeethEnc.com, with its own reference and grade.</string>
     <string name="about_grade">Both Sahih al-Bukhari and Sahih Muslim are Sahih throughout, as Sunnah.com records them. The reading prints no grade; the share card carries it for a reader who meets the hadith out of context.</string>
     <string name="about_fonts">Kitab, Inter, and Literata are used under the SIL Open Font License 1.1.</string>
     <string name="about_version_license">Version %1$s · MIT license</string>

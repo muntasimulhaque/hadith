@@ -94,6 +94,7 @@ data class SettingsStrings(
     val back: String,
     val aboutBody: String,
     val aboutSource: String,
+    val aboutExplanation: String,
     val aboutGrade: String,
     val aboutFonts: String,
     val aboutLicense: String,
@@ -440,6 +441,7 @@ fun AboutSheet(ui: SettingsUi, strings: SettingsStrings, onDismiss: () -> Unit) 
     ) {
         Text(strings.aboutBody, style = uiLabel(), color = palette.ink)
         Text(strings.aboutSource, style = uiMuted(), color = palette.muted, modifier = Modifier.padding(top = 10.dp))
+        Text(strings.aboutExplanation, style = uiMuted(), color = palette.muted, modifier = Modifier.padding(top = 10.dp))
         Text(strings.aboutGrade, style = uiMuted(), color = palette.muted, modifier = Modifier.padding(top = 10.dp))
         Text(strings.aboutFonts, style = uiMuted(), color = palette.muted, modifier = Modifier.padding(top = 10.dp))
         Text(String.format(strings.aboutLicense, ui.version), style = uiMuted(), color = palette.muted, modifier = Modifier.padding(top = 10.dp))

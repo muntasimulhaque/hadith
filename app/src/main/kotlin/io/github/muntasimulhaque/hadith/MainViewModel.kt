@@ -11,6 +11,7 @@ import io.github.muntasimulhaque.hadith.core.Book
 import io.github.muntasimulhaque.hadith.core.Chapter
 import io.github.muntasimulhaque.hadith.core.ChapterPlace
 import io.github.muntasimulhaque.hadith.core.Collection
+import io.github.muntasimulhaque.hadith.core.Explanation
 import io.github.muntasimulhaque.hadith.core.Hadith
 import io.github.muntasimulhaque.hadith.core.Normalize
 import io.github.muntasimulhaque.hadith.core.Reference
@@ -63,6 +64,7 @@ data class AppState(
     val hadith: Hadith? = null,
     val book: Book? = null,
     val chapter: Chapter? = null,
+    val explanation: Explanation? = null,
     val saved: List<String> = emptyList(),
     val savedHadiths: List<Hadith> = emptyList(),
     val sheet: Sheet = Sheet.None,
@@ -88,6 +90,7 @@ sealed interface Sheet {
     data object Browse : Sheet
     data object Settings : Sheet
     data object Share : Sheet
+    data object Explanation : Sheet
     data object About : Sheet
     data object Privacy : Sheet
     data object Daily : Sheet
@@ -370,7 +373,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val book = graph.reading.bookOf(hadith)
         val chapter = graph.reading.chapterOf(hadith.reference)
         val chapterStart = chapter != null && chapter.sort == hadith.sort
-        return ReadingPage(hadith, book, chapter, chapterStart)
+        val explanation = graph.reading.explanation(hadith)
+        return ReadingPage(hadith, book, chapter, chapterStart, explanation)
     }
 
     private fun applyOpen(current: AppState, opened: Opened, offset: Int, from: Sheet): AppState {
@@ -388,6 +392,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             hadith = opened.hadith,
             book = opened.page.book,
             chapter = opened.page.chapter,
+            explanation = opened.page.explanation,
             sheet = Sheet.None,
             returnSheet = from.takeIf { it != Sheet.None },
             search = searchTitles(current.search),
@@ -450,6 +455,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 hadith = page.hadith,
                 book = page.book,
                 chapter = page.chapter,
+                explanation = page.explanation,
                 browse = current.browse.copy(
                     current = page.chapter?.place,
                     currentReference = page.hadith.reference,

@@ -74,6 +74,7 @@ fun ReadingScreen(
     onSettings: () -> Unit,
     onSave: () -> Unit,
     onShare: () -> Unit,
+    onExplanation: () -> Unit,
 ) {
     if (pageCount <= 0) return
     val palette = LocalPalette.current
@@ -175,6 +176,7 @@ fun ReadingScreen(
                         onBarSettled = {
                             if (index == pagerState.currentPage) bar.settle(scope, reducedMotion)
                         },
+                        onExplanation = onExplanation,
                     )
                 }
             }

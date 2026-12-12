@@ -118,6 +118,54 @@ class CheckDb(private val root: File, private val release: Boolean) {
                 statement.executeQuery("SELECT COUNT(*) FROM hadith WHERE trim(arabic) = ''").use { rows ->
                     if (rows.next() && rows.getInt(1) > 0) return fail(rows.getInt(1).toString() + " hadith have no Arabic text")
                 }
+                // The source itself leaves one narration without an English
+                // text: muslim:2525a. It is a known gap, not a silent one;
+                // the reading says so on the page, and no other row may join
+                // it (owner decision, 1.3).
+                statement.executeQuery(
+                    "SELECT COUNT(*) FROM hadith WHERE trim(english) = '' AND NOT (collection_id = 'muslim' AND number = '2525a')"
+                ).use { rows ->
+                    if (rows.next() && rows.getInt(1) > 0) {
+                        return fail(rows.getInt(1).toString() + " hadith have no English text besides muslim:2525a")
+                    }
+                }
+                // A combined number is one row with several names. Every name
+                // in the source's string must have an alias, and every alias
+                // must point at a row that exists (owner decision, 1.3).
+                statement.executeQuery(
+                    "SELECT COUNT(*) FROM hadith h WHERE instr(h.number, ',') > 0 AND NOT EXISTS (" +
+                        "SELECT 1 FROM hadith_alias a WHERE a.collection_id = h.collection_id AND a.number = h.number)"
+                ).use { rows ->
+                    if (rows.next() && rows.getInt(1) > 0) return fail(rows.getInt(1).toString() + " combined numbers have no aliases")
+                }
+                statement.executeQuery(
+                    "SELECT COUNT(*) FROM hadith_alias a WHERE NOT EXISTS (" +
+                        "SELECT 1 FROM hadith h WHERE h.collection_id = a.collection_id AND h.number = a.number)"
+                ).use { rows ->
+                    if (rows.next() && rows.getInt(1) > 0) return fail(rows.getInt(1).toString() + " aliases point at no narration")
+                }
+                statement.executeQuery(
+                    "SELECT COUNT(*) FROM explanation e WHERE trim(explanation_en) = '' OR NOT EXISTS (" +
+                        "SELECT 1 FROM hadith h WHERE h.sort = e.sort)"
+                ).use { rows ->
+                    if (rows.next() && rows.getInt(1) > 0) {
+                        return fail(rows.getInt(1).toString() + " explanations are empty or point at no narration")
+                    }
+                }
+                if (fixture == "false") {
+                    statement.executeQuery(
+                        "SELECT COUNT(*) FROM chapter WHERE title_en = 'Book ' || book_number"
+                    ).use { rows ->
+                        if (rows.next() && rows.getInt(1) > 0) {
+                            return fail(rows.getInt(1).toString() + " chapter(s) carry a placeholder book title")
+                        }
+                    }
+                    statement.executeQuery(
+                        "SELECT number FROM hadith_alias WHERE collection_id = 'bukhari' AND alias = '300'"
+                    ).use { rows ->
+                        if (!rows.next()) return fail("bukhari:300 does not resolve to its combined narration")
+                    }
+                }
                 // The API's editor markers are markup, not the text. The
                 // pipeline removes them; this gate keeps a future extractor
                 // from shipping one to the reader (owner decision, 0.8).

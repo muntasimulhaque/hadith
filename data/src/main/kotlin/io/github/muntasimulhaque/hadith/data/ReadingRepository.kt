@@ -4,6 +4,7 @@ import io.github.muntasimulhaque.hadith.core.Book
 import io.github.muntasimulhaque.hadith.core.Chapter
 import io.github.muntasimulhaque.hadith.core.ChapterPlace
 import io.github.muntasimulhaque.hadith.core.Collection
+import io.github.muntasimulhaque.hadith.core.Explanation
 import io.github.muntasimulhaque.hadith.core.Hadith
 import io.github.muntasimulhaque.hadith.core.Reference
 import java.util.concurrent.ConcurrentHashMap
@@ -93,13 +94,31 @@ class ReadingRepository(private val query: Query) {
         }
     }
 
-    fun hadith(reference: Reference): Hadith? =
-        query.run(
+    fun hadith(reference: Reference): Hadith? {
+        val exact = query.run(
             "SELECT collection_id, number, sort, book_number, chapter_id, in_book_number, arabic, english, " +
                 "grade_en, grade_ar FROM hadith WHERE collection_id = ? AND number = ?",
             reference.collection.id,
             reference.number,
         ).use { rows -> if (rows.next()) read(rows) else null }
+        if (exact != null) return exact
+        // One narration can carry several numbers. A reader who types the
+        // second one lands on the row that holds them all (owner decision, 1.3).
+        val canonical = aliasNumber(reference.collection, reference.number) ?: return null
+        return query.run(
+            "SELECT collection_id, number, sort, book_number, chapter_id, in_book_number, arabic, english, " +
+                "grade_en, grade_ar FROM hadith WHERE collection_id = ? AND number = ?",
+            reference.collection.id,
+            canonical,
+        ).use { rows -> if (rows.next()) read(rows) else null }
+    }
+
+    private fun aliasNumber(collection: Collection, alias: String): String? =
+        query.run(
+            "SELECT number FROM hadith_alias WHERE collection_id = ? AND alias = ?",
+            collection.id,
+            alias,
+        ).use { rows -> if (rows.next()) rows.string(0) else null }
 
     /** The first narration of a book, or of a collection when [book] is null. */
     fun firstOf(collection: Collection, book: Int? = null): Hadith? =
@@ -125,6 +144,24 @@ class ReadingRepository(private val query: Query) {
 
     /** The book a hadith stands in. */
     fun bookOf(hadith: Hadith): Book? = booksOf(hadith.reference.collection)[hadith.bookNumber]
+
+    /** HadeethEnc's explanation, when the optional layer covers this page. */
+    fun explanation(hadith: Hadith): Explanation? =
+        query.run(
+            "SELECT explanation_en, benefits_en, grade_en, takhrij_en, sources_en, link, version " +
+                "FROM explanation WHERE sort = ?",
+            hadith.sort.toString(),
+        ).use { rows ->
+            if (!rows.next()) null else Explanation(
+                text = rows.string(0),
+                benefits = rows.string(1),
+                grade = rows.string(2),
+                takhrij = rows.string(3),
+                sources = rows.string(4),
+                link = rows.string(5),
+                version = rows.string(6),
+            )
+        }
 
     /**
      * A collection's size, from the book table's own counts. Counting the

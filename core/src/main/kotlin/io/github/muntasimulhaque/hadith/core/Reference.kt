@@ -26,6 +26,33 @@ data class Reference(val collection: Collection, val number: String) {
          * Parses `bukhari:1`, `muslim:8a`, `bukhari:1008, 1009`, and
          * `muslim:Introduction 8`.
          */
+        /**
+         * The numbers a combined source number names, one by one.
+         *
+         * Sunnah.com writes one narration under several numbers, as
+         * "299, 300, 301" or "1206b,c". The reading keeps the whole string;
+         * this is the list a lookup by any one of them needs (owner decision, 1.3).
+         * A single number has no aliases.
+         */
+        fun aliases(number: String): List<String> {
+            val range = Regex("^(\\d+)\\s*-\\s*(\\d+)(.*)$").matchEntire(number.trim())
+            if (range != null && !number.contains(',') && !number.contains('/')) {
+                val start = range.groupValues[1].toIntOrNull()
+                val end = range.groupValues[2].toIntOrNull()
+                val tail = range.groupValues[3]
+                if (start != null && end != null && end >= start && end - start <= 100) {
+                    return (start..end).map { it.toString() + tail }
+                }
+                return emptyList()
+            }
+            val parts = number.split(',', '/').map { it.trim() }.filter { it.isNotEmpty() }
+            if (parts.size <= 1) return emptyList()
+            val base = parts.first().takeWhile { it.isDigit() }
+            return parts.mapIndexed { index, part ->
+                if (index == 0 || part.firstOrNull()?.isDigit() == true) part else base + part
+            }
+        }
+
         fun parse(text: String): Reference? {
             val colon = text.indexOf(':')
             if (colon <= 0) return null

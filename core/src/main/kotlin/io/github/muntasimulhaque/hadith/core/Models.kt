@@ -37,6 +37,20 @@ data class Chapter(
     val introAr: String = "",
 )
 
+/**
+ * HadeethEnc's explanation of one narration: an optional layer, shown in its
+ * own sheet, never mixed into the reading's text (owner decision, 1.3).
+ */
+data class Explanation(
+    val text: String,
+    val benefits: String,
+    val grade: String,
+    val takhrij: String,
+    val sources: String,
+    val link: String,
+    val version: String,
+)
+
 /** One of the book's inner books. */
 data class Book(
     val collection: Collection,
@@ -56,5 +70,21 @@ val Hadith.place: ChapterPlace get() = ChapterPlace(bookNumber, chapterId)
 /** True when the source gave the chapter no Arabic title: a bare bab. */
 val Chapter.bareArabic: Boolean get() = titleAr.trim() == "باب"
 
-/** True when the source gave the chapter no English title: the book's own name. */
-val Chapter.bareEnglish: Boolean get() = titleEn.trim() == "Book $bookNumber"
+/** True when the source gave the chapter no English title: a bare bab. */
+val Chapter.bareEnglish: Boolean get() = titleEn.trim().isEmpty() || titleEn.trim() == "Book $bookNumber"
+
+/**
+ * The number a chapter's own heading can name when the source left it
+ * untitled. The id's head is the author's chapter number; the tail is the
+ * sub-chapter, and a trailing 00 is the chapter itself (owner decision, 1.3).
+ */
+val Chapter.labelNumber: String
+    get() {
+        val head = chapterId.substringBefore('.').trim()
+        val tail = chapterId.substringAfter('.', "").trim()
+        return when {
+            head.isEmpty() || head == "0" -> ""
+            tail.isEmpty() || tail == "0" || tail == "00" -> head
+            else -> head + "." + tail
+        }
+    }

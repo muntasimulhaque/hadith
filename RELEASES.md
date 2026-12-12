@@ -4,6 +4,57 @@ Every release of Hadith: The Prophet's Guidance, newest first, the current
 release included. The reason a decision was made lives in the KDoc beside the
 code it decided, tagged `owner decision`, and in `git log`.
 
+## 1.3
+
+**1.3 folds the combined numbers, names every chapter, and offers HadeethEnc's
+explanation.**
+
+**A combined number is one narration.** Sunnah.com writes one narration under
+several numbers, as `299, 300, 301`; the reading already kept the whole string,
+but a reader who typed the second number could not land on it, and the
+verification called the aliases unused. The database now has a `hadith_alias`
+table, the reader's reference resolves any name in the string, and
+`content/verification.md` separates the numbers the source folds into a combined
+narration, 305 in Bukhari and 14 in Muslim, from the numbers it neither
+publishes nor combines, 0 in Bukhari and 2 in Muslim. The 305 Bukhari numbers
+were not lost hadiths. The two Muslim numbers, 1824 and 2483, are the source's
+own numbering gaps; another edition's 1824 is a different book, and the app does
+not borrow a text across numbering schemes.
+
+**A placeholder title is not a title.** The source leaves 67 chapter titles
+empty; the pipeline had filled them with `Book 65`. The database now keeps the
+empty title, and the reading draws the app's own `Chapter N` or `Introduction`
+on the chapter's first page. `checkdb` refuses a release database whose chapter
+title is the placeholder.
+
+**The one untranslated narration says so.** Muslim 2525a has Arabic and no
+English in the source. The reading now prints `The English translation of this
+narration is not in the source.` instead of an empty block. `checkdb` allows
+that one known gap and refuses any other.
+
+**HadeethEnc's explanation is in.** The English workbook, version 1.25.0, has
+2,328 selected hadiths with an explanation, benefits, grade, and takhrij.
+`tools explanations` reads each row's own card for its Bukhari and Muslim
+references; `build` maps 1,692 of them to the app's narrations. A page with an
+explanation carries one quiet `Explanation` button at its foot; the sheet shows
+HadeethEnc's words unchanged, its benefits, grade, references, and version. The
+explanation is a separate table and sheet, never part of the reading's Arabic,
+English, chapter title, introduction, or numbering. About credits
+HadeethEnc.com. The workbook has no Bangla layer in this release.
+
+**The content.** `2026.12.12.4`, read on 9 December 2026 and rebuilt from the
+cache on 12 December, so no request was made to Sunnah.com. It is
+`content-4ff65d55b0db`, **54,734,848 bytes**, SHA-256
+`4ff65d55b0db4aa333e2b855611e4557634772b924c96dd62fbdec35636eba8f`. The database
+grew 3,723,264 bytes, 7.3 percent, almost all of it the explanation table. The
+source reports 7,291 Bukhari records and 7,470 Muslim records; it makes 7,277
+and 7,459 available, so 14 and 11 are not served. The verification records both.
+
+**What is not done.** The signed bundle, the emulator speed gates, and the store
+capture are not part of this content change. The explanation button is a visible
+surface, so the eight frames and the cards need a fresh capture before a store
+submission. The Bangla layer is not in this release.
+
 ## 1.2
 
 **1.2 gives the card its corner, the doors their second line, and the page its
