@@ -71,6 +71,17 @@ rubric and the rounded preview, and the reading shows a chapter's
 introduction. The 01 card's alt text says the chapter's opening, and the 06
 card's says the hour picker it draws.
 
+**The hand-off.** Run 48935368800, tag `v1.2` at 4940ad7.
+`play-store/aab/hadith-1.2.aab`, **19,065,931 bytes**, SHA-256
+`6a90c7c96bbbcfa9b80278c84e097a07a688ac29b4205d179e631df224adb359`, and
+`jarsigner` says `jar verified.`; the signer's certificate SHA-256 is
+`53:7D:09:D2:03:00:12:9E:97:3B:79:45:31:6B:FE:24:CF:AD:CF:BC:77:EE:C5:22:9C:BF:30:17:0D:9D:E5:21`,
+the same upload key as 0.1 to 1.1. The bundle's gate ran against the pinned
+content downloaded by hash (`58eb38d913c8`), 51,011,584 bytes, never the API.
+The bundle carries the 21,960 rule profile cut before it. The store set was
+captured at 1.2 on the three AVDs, eight frames and eight cards each, and is
+committed.
+
 ## 1.1
 
 **1.1 gives the page back to the reader: the bar follows the scroll, the head
