@@ -19,4 +19,5 @@
     <string name="search_group_chapters">Chapters</string>
     <string name="search_group_hadith">Hadith</string>
     <string name="search_chapter_fallback">Chapter %1$d</string>
+    <string name="search_book_number">Book %1$d</string>
 </resources>

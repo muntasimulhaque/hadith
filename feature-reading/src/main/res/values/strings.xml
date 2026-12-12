@@ -3,7 +3,8 @@
     <string name="reading_contents">Contents</string>
     <string name="reading_search">Search</string>
     <string name="reading_text_settings">Settings</string>
-    <string name="reading_hadith_number">Hadith %1$s</string>
+    <string name="reading_in_book">Book %1$d, Hadith %2$d</string>
+    <string name="reading_introduction_narration">Narration %1$d</string>
     <string name="reading_chapter_introduction">The chapter\'s introduction</string>
     <string name="reading_chapter_number">Chapter %1$s</string>
     <string name="reading_chapter_introduction_label">Introduction</string>
@@ -23,7 +24,6 @@
     <string name="reading_problem_body">Nothing has been lost: your saved hadith and settings are untouched. If it keeps happening, close the app and open it again.</string>
     <string name="reading_problem_storage_body">This phone needs space for the text. Free some space and try again. Nothing has been lost: your saved hadith and settings are untouched.</string>
     <string name="reading_retry">Retry</string>
-    <string name="grade_sahih">Sahih</string>
     <string name="action_share">Share</string>
     <string name="action_save">Save</string>
     <string name="action_saved">Saved</string>

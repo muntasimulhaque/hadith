@@ -55,7 +55,7 @@ object StoreCards {
             frame = "01-reading",
             headline = "Open where you left off.",
             sub = "Offline. No ads. No account.",
-            alt = "A chapter's opening and its introduction, then the hadith in Arabic, with the running head and the bar at the foot.",
+            alt = "A chapter's opening and its introduction, then the hadith in Arabic, with the running head, the bar at the foot, and the explanation where the source covers it.",
         ),
         Card(
             frame = "02-search",
@@ -91,7 +91,7 @@ object StoreCards {
             frame = "07-night",
             headline = "A page for the night.",
             sub = null,
-            alt = "The same reading on the night page.",
+            alt = "The same reading on the night page, with the explanation where the source covers it.",
             face = Face.Night,
         ),
         Card(

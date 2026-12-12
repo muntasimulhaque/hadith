@@ -32,7 +32,7 @@
     <string name="about_body">Hadith: The Prophet\'s Guidance is free, offline, and open source. It has no ads, no account, and no tracking.</string>
     <string name="about_content_source">The Arabic text and the English translation of Sahih al-Bukhari (Muhsin Khan) and Sahih Muslim (Abdul Hamid Siddiqui) are from Sunnah.com, with its numbering.</string>
     <string name="about_explanation_source">The explanation shown on a hadith is from HadeethEnc.com, with its own reference and grade.</string>
-    <string name="about_grade">Both Sahih al-Bukhari and Sahih Muslim are Sahih throughout, as Sunnah.com records them. The reading prints no grade; the share card carries it for a reader who meets the hadith out of context.</string>
+    <string name="about_grade">Both Sahih al-Bukhari and Sahih Muslim are Sahih throughout, as Sunnah.com records them, so the collection\'s name is the grade. The reading and the share card print no separate grade.</string>
     <string name="about_fonts">Kitab, Inter, and Literata are used under the SIL Open Font License 1.1.</string>
     <string name="about_version_license">Version %1$s · MIT license</string>
     <string name="privacy_body">Hadith collects nothing. It declares no permission to reach the network, has no analytics, and has no account. Your saved hadith, the hadith you have read recently, your reading position, and your settings stay on this phone and leave it only when you uninstall the app. The one notification is the daily hadith, which you turn on yourself. When you tap Share, the app makes an image of the hadith in its cache, or prepares the hadith as text, and hands it to the app you choose. It does not upload it.</string>

@@ -550,8 +550,9 @@ private fun shareStrings(): ShareStrings = ShareStrings(
 private fun textCaption(context: Context, hadith: Hadith, book: Book?): String =
     buildString {
         // The text share reads exactly as the picture's head does: one rubric,
-        // the collection, the book, the number, and the grade (owner decision, 1.0;
-        // 0.9 built its own caption here).
+        // the collection and the number, the book, and the book's own number.
+        // The collection's name is the grade (owner decision, 1.4; 1.0; 0.9
+        // built its own caption here).
         append(ShareCard.rubric(context, hadith, book))
         append("\n\n").append(hadith.arabic)
         if (hadith.english.isNotBlank()) append("\n\n").append(hadith.english)

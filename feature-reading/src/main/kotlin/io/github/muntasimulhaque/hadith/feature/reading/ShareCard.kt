@@ -42,21 +42,21 @@ data class CardPreview(val bitmap: Bitmap, val width: Int, val height: Int)
  * The text is never truncated (owner decision, 0.7; 0.6 split a set).
  *
  * The head is one rubric, the reading page's own line read at the card's
- * scale: the collection, the book, the number, and the grade, separated by the
- * app's middot, `Sahih al-Bukhari · Revelation · Hadith 1 · Sahih`. It is
- * centered, one line or as many as it needs, with the reading's no-break
- * middots so the number never splits and no line opens with a separator. It
- * wraps when a long book name needs it and it is never cut, and it is
- * measured, so the narration begins a fixed distance under it however many
- * lines it took. The card prints no title of its own at the foot: the page is
- * the hadith, and the app's name is not evidence (owner decision, 1.2; 1.0;
- * 0.9 drew the grade beside the short reference and the app's name at the
- * foot).
+ * scale: the collection and the number, the book, and the book's own number in
+ * parentheses, separated by the app's middot, `Sahih al-Bukhari 1 · Revelation
+ * (Book 1, Hadith 1)`. It is centered, one line or as many as it needs, with
+ * the reading's no-break middots so the citation and the locator never split
+ * and no line opens with a separator. It wraps when a long book name or the
+ * locator needs it and it is never cut, and it is measured, so the narration
+ * begins a fixed distance under it however many lines it took. The card prints
+ * no title of its own at the foot: the page is the hadith, and the app's name
+ * is not evidence (owner decision, 1.4; 1.2; 1.0; 0.9 drew the grade beside
+ * the short reference and the app's name at the foot).
  *
- * The card is the one surface that prints the grade. The reading does not: a
- * constant "Sahih" on every page is noise. A recipient who meets the hadith out
- * of context needs it, and it is the last word of the rubric, after the number
- * it attests (owner decision, 1.0; 0.6).
+ * The card's collection name is the grade. The reading prints no grade: a
+ * constant "Sahih" on every page is noise. A recipient who
+ * meets the hadith out of context sees the Sahih in the name of the book, and
+ * the card does not repeat it (owner decision, 1.4; 1.0; 0.6).
  */
 object ShareCard {
 
@@ -180,7 +180,7 @@ object ShareCard {
         val collection: String,
         val book: String?,
         val number: String,
-        val grade: String,
+        val locator: String,
     )
 
     private fun rubricParts(context: Context, hadith: Hadith, book: Book?): Rubric = Rubric(
@@ -189,34 +189,39 @@ object ShareCard {
             else R.string.collection_bukhari
         ),
         book = book?.titleEn?.takeIf { it.isNotBlank() },
-        number = context.getString(R.string.reading_hadith_number, hadith.reference.number),
-        grade = hadith.gradeEn ?: context.getString(R.string.grade_sahih),
+        number = hadith.reference.number,
+        locator = if (hadith.bookNumber > 0) {
+            context.getString(R.string.reading_in_book, hadith.bookNumber, hadith.inBookNumber)
+        } else {
+            context.getString(R.string.reading_introduction_narration, hadith.inBookNumber)
+        },
     )
 
     /**
-     * The card's one line: the collection's own name, the book, the number, and
-     * the grade, in the reading page's order and with the app's middot
-     * (owner decision, 1.0). The words are plain: the text share gets spaces it
-     * can wrap on, and the card's own layout adds the no-break rule.
+     * The card's one line: the collection and the number, the book, and the
+     * book's own number, in the reading page's order and with the app's
+     * middot (owner decision, 1.4). The collection's name is the grade, so
+     * there is no separate grade word. The words are plain: the text share
+     * gets spaces it can wrap on, and the card's own layout adds the no-break
+     * rule.
      */
     fun rubric(context: Context, hadith: Hadith, book: Book?): String {
         val parts = rubricParts(context, hadith, book)
         return buildString {
-            append(parts.collection)
+            append(parts.collection).append(" ").append(parts.number)
             parts.book?.let { append(" · ").append(it) }
-            append(" · ").append(parts.number)
-            append(" · ").append(parts.grade)
+            if (parts.locator.isNotBlank()) append(" (").append(parts.locator).append(")")
         }
     }
 
     /**
-     * The card's head as the reading page builds its own: the no-break middots
-     * keep the number whole and keep a separator off the start of a line, and
-     * the grade is the last word (owner decision, 1.2).
+     * The card's head as the reading page builds its own: the citation and the
+     * locator stay whole, and a separator never opens a line (owner decision, 1.4;
+     * 1.2).
      */
     private fun cardRubric(context: Context, hadith: Hadith, book: Book?): String {
         val parts = rubricParts(context, hadith, book)
-        return runningHeadText(parts.collection, parts.book, parts.number) + "\u00A0· " + parts.grade
+        return runningHeadText(parts.collection, parts.book, parts.number, parts.locator)
     }
 
     private fun head(context: Context, rubric: String): StaticLayout =

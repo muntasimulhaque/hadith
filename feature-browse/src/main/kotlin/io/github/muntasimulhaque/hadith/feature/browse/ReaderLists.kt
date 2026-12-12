@@ -20,7 +20,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
@@ -38,8 +37,9 @@ import io.github.muntasimulhaque.hadith.ui.theme.uiSnippetEnglish
 
 /**
  * The reader's last places, newest first. A row names the hadith in one line,
- * the collection, the book, and the number, then gives the first lines of the
- * Arabic and, when the translation is on, the first line of the English. The
+ * the collection and the number as one citation, then the book, then gives the
+ * first lines of the Arabic and, when the translation is on, the first line of
+ * the English. The
  * text is a preview; the page is one tap away. The list carries the app's own
  * gap between rows, so twenty places read as twenty rows and not as one wall
  * of text. The current place wears the teal edge and tint
@@ -115,6 +115,10 @@ internal fun SavedList(
     }
 }
 
+/**
+ * A place row: the collection and the number as one citation, then the book.
+ * The citation stays whole; the book ellipsizes (owner decision, 1.4).
+ */
 @Composable
 private fun HadithRow(
     hadith: Hadith,
@@ -127,7 +131,7 @@ private fun HadithRow(
     val palette = LocalPalette.current
     val collection = if (hadith.reference.collection == Collection.Bukhari) strings.bukhari else strings.muslim
     val book = bookTitles[hadith.reference.collection.id + ":" + hadith.bookNumber]
-    val place = if (book.isNullOrBlank()) collection else collection + " · " + book
+    val citation = collection + " " + hadith.reference.number
     Row(
         Modifier
             .fillMaxWidth()
@@ -143,19 +147,21 @@ private fun HadithRow(
         Column(Modifier.weight(1f).padding(vertical = 2.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    place,
-                    style = runningHead(),
-                    color = palette.muted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                Text(
-                    " · " + stringResource(R.string.browse_hadith_number, hadith.reference.number),
+                    citation,
                     style = runningHead(),
                     color = palette.muted,
                     maxLines = 1,
                 )
+                if (!book.isNullOrBlank()) {
+                    Text(
+                        " · " + book,
+                        style = runningHead(),
+                        color = palette.muted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                }
             }
             Text(
                 preview(hadith.arabic),

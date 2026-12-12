@@ -17,7 +17,7 @@ The code is the source of truth. Every settled decision lives in the KDoc
 beside the thing it decided, tagged `owner decision`, so
 `git grep "owner decision"` is the record of why the app is the way it is:
 the teal that carries the chapters and the state of a control, the five text
-sizes, the running head on one line, and the bar that never covers the
+sizes, the running head's one citation, and the bar that never covers the
 text. The code that draws a decision and the test that measures it
 keep it honest, and a decision that moves is edited where it lives.
 
@@ -216,10 +216,10 @@ as a dead letter.
   paper. A translation of a heading is muted ink (owner decision, 1.0; 0.9;
   0.6; 0.1 used a red rubric, and the Quran app owns the lapis).
 - **the grade**: a hadith's authenticity as Sunnah.com records it. Every
-  narration of the two Sahihs is graded Sahih, so the page prints no grade;
-  the share card prints it as the last word of its rubric, for a reader who
-  meets the hadith out of context, and About says it once (owner decision,
-  1.0; 0.6; 0.3; 0.1 printed it on every row).
+  narration of the two Sahihs is graded Sahih, so the collection's name is the
+  grade: neither the page nor the share card prints a separate grade. The
+  explanation sheet prints HadeethEnc's grade, its own source's, and About says
+  it once (owner decision, 1.4; 1.0; 0.6; 0.3; 0.1 printed it on every row).
 - **the explanation**: HadeethEnc's optional note on one hadith, with its
   benefits, grade, references, and version, shown in its own sheet and never
   in the reading's text. The page offers it only when the source covers that
@@ -254,22 +254,25 @@ as a dead letter.
   The swipe is the reading's frequent move; the arrows are the single-pointer
   alternative, and the page's custom actions are the accessibility alternative
   (owner decision, 0.8; 0.7 put the turn at the foot).
-- **the running head**: the page's quiet first line, the collection, the book,
-  and the hadith's number as one centered line, all in muted ink, inside the
-  text and scrolling with it. The line wraps when a long book needs it; nothing
-  is ellipsized and the number is never split. It is the page's own number, not
-  a folio at the foot (owner decision, 1.1; 0.9; 0.8; 0.7 put the number on a
-  second line).
+- **the running head**: the page's quiet first line, the collection and the
+  hadith's number as one centered citation, then the book, then the book's own
+  number in parentheses, all in muted ink, inside the text and scrolling with
+  it. The line wraps when a long book or the locator needs it; nothing is
+  ellipsized, the citation never splits, and the locator stays whole. It is the
+  page's own number, not a folio at the foot (owner decision, 1.4; 1.1; 0.9;
+  0.8; 0.7 put the number on a second line).
 - **the share card**: the hadith as one picture, 1080 wide, the Arabic then the
   English, and at its head one centered rubric read at the card's scale: the
-  collection, the book, the number, and the grade, separated by the app's
-  middot, with the reading's no-break spaces, wrapping when a long book name
-  needs it and never cut. One image whose height grows with the hadith and
+  collection and the number, the book, and the book's own number in
+  parentheses, separated by the app's middot, with the reading's no-break
+  spaces, wrapping when a long book name or the locator needs it and never
+  cut. The collection's name is the grade, so the rubric carries no separate
+  grade. One image whose height grows with the hadith and
   never cuts the text, and nothing at its foot. The card is drawn in bands when
   it is long, so the app never holds the whole page; the sheet's preview is the
   whole card, scaled to fit the glass and never scrolled, and it wears the
   card's corner on the glass, not in the file. The text share carries the same
-  hadith, rubric first (owner decision, 1.2; 1.1; 1.0; 0.7; 0.6 made a set).
+  hadith, rubric first (owner decision, 1.4; 1.2; 1.1; 1.0; 0.7; 0.6 made a set).
 - **Contents**: the sheet that holds the four doors (the two collections, Last
   Read, and Saved), then a book's chapters, one level at a time. It opens on
   the reader's own collection, with the four doors as the first thing; the four
@@ -279,10 +282,10 @@ as a dead letter.
   chapters keep the book's name as a small level label, and the current book
   and chapter are marked (owner decision, 1.2; 1.1; 0.9; 0.8; 0.7).
 - **Last Read**: the reader's last 20 places, newest first, kept on the phone
-  as references. A row names the collection, the book, and the number on one
-  line, then previews the first lines; the current place is marked. Tapping
-  the current row leaves the page where it is; the others open at their first
-  line (owner decision, 0.8; 0.7).
+  as references. A row names the collection and the number as one citation,
+  then the book, on one line, then previews the first lines; the current place
+  is marked. Tapping the current row leaves the page where it is; the others
+  open at their first line (owner decision, 0.8; 0.7).
 - **Saved**: the hadith the reader kept, newest first, inside Contents. A row
   is the same place row as Last Read's and carries no bookmark: the way to
   unsave is on the hadith's own page, and Undo follows (owner decision, 0.8;
@@ -371,6 +374,12 @@ as a dead letter.
   several narrations; Sahih al-Bukhari has a few (`402b`, `690b`). The number
   is stored and shown as a string, verbatim, and ordered by its position in
   the book, never by the digits alone.
+- **An in-book number is a book's own count, and the introduction has no book
+  number.** Sunnah.com's in-book reference counts within the book; it is not
+  the collection's number, and it is not the old USC-MSA number. The Muslim
+  introduction is `Introduction, Narration n`, and its book number is 0, so a
+  format that prints `Book 0` is wrong. The app's `in_book_number` is the row's
+  position in its book, dense 1..N, and `checkdb` holds it (owner decision, 1.4).
 - **The public hadith datasets are not the text.** `fawazahmed0/hadith-api`
   renumbers Sahih Muslim from 1 to 7563 and leaves 203 of its English
   narrations empty; the Hugging Face set tagged MIT lacks 311 numbers of

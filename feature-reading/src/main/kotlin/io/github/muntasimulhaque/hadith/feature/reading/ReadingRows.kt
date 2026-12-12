@@ -166,7 +166,9 @@ fun ReadingPageView(
             ReadingRunningHead(
                 collection = collectionTitle,
                 book = page.book?.titleEn,
+                bookNumber = hadith.bookNumber,
                 number = hadith.reference.number,
+                inBookNumber = hadith.inBookNumber,
             )
             val headChapter = page.chapter?.takeIf { page.chapterStart }
             val headShown = headChapter != null
@@ -223,20 +225,33 @@ fun ReadingPageView(
 }
 
 /**
- * The page's running head: the collection, the book, and the hadith's number
- * as one centered line. It is metadata, not a heading, so it is Inter and
- * muted, the number in the same ink as the rest (owner decision, 0.9; 0.8;
- * 0.7). The line wraps when a long book needs it; nothing is ellipsized, and
- * the number is not cut (owner decision, 1.1; 0.9 made the number a fixed end
- * and cut the title).
+ * The page's running head: the collection and the hadith's number as one
+ * citation, then the book, then the book's own number in parentheses. It is
+ * metadata, not a heading, so it is Inter and muted, the number in the same
+ * ink as the rest (owner decision, 1.4; 1.1; 0.9; 0.8; 0.7). The line wraps
+ * when a long book or the locator needs it; nothing is ellipsized, the
+ * citation never splits, and the locator stays whole (owner decision, 1.4;
+ * 1.1; 0.9 made the number a fixed end and cut the title).
  */
 @Composable
-fun ReadingRunningHead(collection: String, book: String?, number: String) {
+fun ReadingRunningHead(
+    collection: String,
+    book: String?,
+    bookNumber: Int,
+    number: String,
+    inBookNumber: Int,
+) {
+    val locator = if (bookNumber > 0) {
+        stringResource(R.string.reading_in_book, bookNumber, inBookNumber)
+    } else {
+        stringResource(R.string.reading_introduction_narration, inBookNumber)
+    }
     Text(
         runningHeadText(
             collection = collection,
             book = book,
-            number = stringResource(R.string.reading_hadith_number, number),
+            number = number,
+            locator = locator,
         ),
         style = runningHead(),
         color = LocalPalette.current.muted,
@@ -246,18 +261,16 @@ fun ReadingRunningHead(collection: String, book: String?, number: String) {
 }
 
 /**
- * The head's one string. The spaces around a middot are no-break, so a line
- * never opens with a separator, and the number is no-break too, so it is never
- * split: the title wraps and the whole credential moves with the last word
- * before it (owner decision, 1.1).
+ * The head's one string. The citation's space is no-break, so the collection
+ * and the number stay together; the spaces around a middot are no-break, so a
+ * line never opens with a separator; and the locator's spaces are no-break, so
+ * it stays whole. The book is what wraps (owner decision, 1.4; 1.1).
  */
-fun runningHeadText(collection: String, book: String?, number: String): String {
-    val head = if (book.isNullOrBlank()) {
-        collection
-    } else {
-        collection + "\u00A0· " + book
-    }
-    return head + "\u00A0·\u00A0" + number.replace(" ", "\u00A0")
+fun runningHeadText(collection: String, book: String?, number: String, locator: String): String {
+    val citation = collection + "\u00A0" + number.replace(" ", "\u00A0")
+    val place = if (book.isNullOrBlank()) "" else "\u00A0· " + book
+    val located = if (locator.isBlank()) "" else "\u00A0(" + locator.replace(" ", "\u00A0") + ")"
+    return citation + place + located
 }
 
 /**

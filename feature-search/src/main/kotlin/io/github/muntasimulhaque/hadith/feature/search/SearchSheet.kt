@@ -291,8 +291,10 @@ private fun BookResultRow(book: Book, collection: String, onClick: () -> Unit) {
     ) {
         Column(Modifier.weight(1f)) {
             Text(book.titleEn, style = uiRowTitle(), color = palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // A book's number is not a hadith's number, so the row says Book
+            // (owner decision, 1.4).
             Text(
-                collection + " · " + book.number,
+                collection + " · " + stringResource(R.string.search_book_number, book.number),
                 style = uiMuted(),
                 color = palette.muted,
                 modifier = Modifier.padding(top = 2.dp),

@@ -177,10 +177,10 @@ fun chapterEnglish(step: Int): TextStyle = TextStyle(
 )
 
 /**
- * The page's running head: the collection and the book, then the hadith's
- * number. It is the app's voice, not the book's, so it is Inter, small and
- * letterspaced; the number is the line's quiet end, in the same muted ink
- * (owner decision, 0.9; 0.7 had it in the teal).
+ * The page's running head: the collection and the number, then the book and
+ * the book's own number. It is the app's voice, not the book's, so it is
+ * Inter, small and letterspaced; the citation is in the same muted ink
+ * (owner decision, 1.4; 0.9; 0.7 had it in the teal).
  */
 fun runningHead(): TextStyle = TextStyle(
     fontFamily = Inter,

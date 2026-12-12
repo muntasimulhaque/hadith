@@ -4,6 +4,29 @@ Every release of Hadith: The Prophet's Guidance, newest first, the current
 release included. The reason a decision was made lives in the KDoc beside the
 code it decided, tagged `owner decision`, and in `git log`.
 
+## 1.4
+
+**1.4 names a hadith the way it is cited, and the collection's name is the grade.**
+
+**The citation comes first.** The page's head, the share card, and the text
+share now read `Sahih al-Bukhari 8 · Belief (Book 2, Hadith 1)`. The
+collection-wide number is attached to the collection; the book's own number is
+in parentheses after the book's name. The old head put the collection-wide
+number after the book with the word `Hadith`, which read as a book-local
+number: on Bukhari 8 the book's own number is 1, not 8.
+
+**The grade is the collection's name.** Both books are Sahih throughout, as
+Sunnah.com records them, so the share card no longer ends with a separate
+`Sahih` and the reading still prints no grade. About says it, and the
+explanation sheet keeps HadeethEnc's own grade.
+
+**The in-book number is held.** Every book's in-book numbers are 1 to N, and
+`checkdb` refuses a release database where they are not. The Muslim
+introduction is `Introduction, Narration n`, never `Book 0`.
+
+**The content.** `2026.12.12.4`, the same database and the same pin
+(`content-4ff65d55b0db`); no fetch.
+
 ## 1.3
 
 **1.3 folds the combined numbers, names every chapter, and offers HadeethEnc's

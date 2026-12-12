@@ -115,6 +115,22 @@ class CheckDb(private val root: File, private val release: Boolean) {
                         }
                     }
                 }
+                // A book's own number is its narration's place in the book,
+                // dense 1..N; the reading prints it, and the daily offer's
+                // threshold reads it (owner decision, 1.4).
+                statement.executeQuery(
+                    "SELECT collection_id, book_number, COUNT(*), MIN(in_book_number), MAX(in_book_number), COUNT(DISTINCT in_book_number) " +
+                        "FROM hadith GROUP BY collection_id, book_number"
+                ).use { rows ->
+                    while (rows.next()) {
+                        val collection = rows.getString(1)
+                        val book = rows.getInt(2)
+                        val count = rows.getInt(3)
+                        if (rows.getInt(4) != 1 || rows.getInt(5) != count || rows.getInt(6) != count) {
+                            return fail(collection + " book " + book + " has in-book numbers that are not 1 to " + count)
+                        }
+                    }
+                }
                 statement.executeQuery("SELECT COUNT(*) FROM hadith WHERE trim(arabic) = ''").use { rows ->
                     if (rows.next() && rows.getInt(1) > 0) return fail(rows.getInt(1).toString() + " hadith have no Arabic text")
                 }

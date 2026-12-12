@@ -16,8 +16,9 @@ network connection: the whole text is on your phone from the first tap.
 
 The reading opens on the hadith you left, at the line you left, one hadith to
 a page, in the books' own order, with the authors' chapter titles and their
-introductions in their place. A page turns with a swipe or an arrow; the book and the hadith's number
-stand at the head of the page. Save keeps a hadith for later, and Share makes
+introductions in their place. A page turns with a swipe or an arrow; the
+collection's number, the book, and the book's own number stand at the head of
+the page. Save keeps a hadith for later, and Share makes
 it a picture or a text you can send, with the Arabic, the English, and its
 reference on it.
 
