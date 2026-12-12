@@ -21,6 +21,14 @@ release, and `search` runs the queries the plan names against the file.
 Sunnah.com, Sahih Muslim and the chapter titles). It is stamped `dev`, it is
 never committed, and `checkdb --release` refuses it.
 
+**The explanation layer.** HadeethEnc.com's versioned English workbook is
+optional enrichment, not a second narration. `tools explanations` reads the
+workbook and each row's own card for its Bukhari and Muslim references;
+`tools build` writes a separate `explanation` table keyed by the narration's
+sort. The reading's Arabic, English, chapter titles, introductions, and
+numbering stay Sunnah.com's, and the app shows the explanation unchanged in
+its own sheet with HadeethEnc.com's version and credit.
+
 **One translation.** The app carries the English translation and no other.
 A second translation is not switched off; it is absent, and the app has no
 setting that would choose it.

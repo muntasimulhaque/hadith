@@ -28,8 +28,10 @@ trackers, and nothing collected.
 
 Sahih al-Bukhari and Sahih Muslim, in Arabic with the English translations of
 Muhsin Khan and Abdul Hamid Siddiqui, and the authors' chapter titles, built
-from Sunnah.com's API with its numbering. The interface speaks English, and
-only English: one language, no language setting (owner decision, 0.1).
+from Sunnah.com's API with its numbering. An optional explanation from
+HadeethEnc.com is offered on the narrations it covers, in its own sheet and
+with its own credit. The interface speaks English, and only English: one
+language, no language setting (owner decision, 0.1).
 
 ## The reading
 
